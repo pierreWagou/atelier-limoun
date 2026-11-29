@@ -5,8 +5,6 @@ procs:
   site:
     shell: npm run dev
     cwd: site
-    env:
-      STRAPI_URL: http://localhost:1337
   tests:
     shell: npx vitest
     cwd: site

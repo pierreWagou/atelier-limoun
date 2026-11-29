@@ -1,10 +1,10 @@
 {
   "kind": "collectionType",
-  "collectionName": "projects",
+  "collectionName": "galeries",
   "info": {
-    "displayName": "Project",
-    "singularName": "project",
-    "pluralName": "projects"
+    "displayName": "Galerie",
+    "singularName": "galerie",
+    "pluralName": "galeries"
   },
   "options": {
     "draftAndPublish": true

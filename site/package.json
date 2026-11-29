@@ -3,7 +3,7 @@
   "type": "module",
   "version": "0.0.1",
   "engines": {
-    "node": ">=22.22.0"
+    "node": "22.x"
   },
   "scripts": {
     "dev": "astro dev",
@@ -15,7 +15,8 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
-    "astro": "^7.4.0"
+    "astro": "^7.4.0",
+    "marked": "^18.3.0"
   },
   "devDependencies": {
     "@astrojs/check": "0.9.10",

@@ -1,41 +1,67 @@
 ---
+import CtaContact from '../components/CtaContact.astro';
+import GalerieCarousel from '../components/GalerieCarousel.astro';
+import PrestationCard from '../components/PrestationCard.astro';
 import Base from '../layouts/Base.astro';
-import { getHome, getProjects, mediaUrl } from '../lib/strapi';
+import { renderCmsContent } from '../lib/markdown';
+import { getGaleries, getGlobal, getHome, getPage, getPrestations, mediaUrl } from '../lib/strapi';
 
 const home = await getHome();
-const projects = await getProjects();
-const hero = mediaUrl(home.heroImage?.data);
+const galeries = await getGaleries();
+const prestations = await getPrestations().catch(() => []);
+const global = await getGlobal().catch(() => null);
+// Homepage hero prefers a dedicated `accueil` page when one exists,
+// otherwise falls back to the home singleton (the normal case).
+const accueil = await getPage('accueil').catch(() => null);
+const hero = mediaUrl(accueil?.heroImage ?? home.heroImage);
+const title = accueil?.title ?? home.title ?? 'Atelier Limoun';
+const subtitle = accueil ? undefined : (home.subtitle ?? undefined);
 const intro = home.intro;
+const contactPage = await getPage('contact').catch(() => null);
 ---
 
-<Base title={home.title ?? 'Atelier Limoun'} description={home.subtitle ?? undefined}>
-  <section class="hero">
-    <h1>{home.title}</h1>
-    {home.subtitle && <p class="subtitle">{home.subtitle}</p>}
-    {hero && <img src={hero} alt={home.heroImage?.data?.alternativeText ?? ''} />}
+<Base title={title} description={subtitle}>
+  <section class="hero hero-split">
+    {
+      hero && (
+        <img
+          class="hero-image"
+          src={hero}
+          alt={accueil?.title ?? home.heroImage?.alternativeText ?? ''}
+        />
+      )
+    }
+    <div class="hero-text">
+      {
+        accueil?.content ? (
+          <div class="content" set:html={renderCmsContent(accueil.content)} />
+        ) : (
+          <>
+            <h1>{home.title}</h1>
+            {home.subtitle && <p class="subtitle">{home.subtitle}</p>}
+            {intro && <div class="content" set:html={intro} />}
+          </>
+        )
+      }
+    </div>
   </section>
 
-  {intro && <div class="content" set:html={intro} />}
-
   {
-    projects.length > 0 && (
-      <section>
-        <h2>Projets récents</h2>
-        <ul class="project-grid">
-          {projects.slice(0, 6).map((project) => {
-            const cover = mediaUrl(project.coverImage?.data);
-            return (
-              <li class="project-card">
-                <a href={`/projets/${project.slug}`}>
-                  {cover && <img src={cover} alt={project.title ?? ''} loading="lazy" />}
-                  <h2>{project.title}</h2>
-                  {project.description && <p>{project.description}</p>}
-                </a>
-              </li>
-            );
-          })}
+    prestations.length > 0 && (
+      <section aria-label="Prestations">
+        <h2 class="section-title">Prestations</h2>
+        <ul class="prestation-grid">
+          {prestations.map((prestation) => (
+            <li>
+              <PrestationCard prestation={prestation} />
+            </li>
+          ))}
         </ul>
       </section>
     )
   }
+
+  <GalerieCarousel galeries={galeries} />
+
+  <CtaContact email={global?.contactEmail} contactPath={contactPage ? '/contact' : null} />
 </Base>

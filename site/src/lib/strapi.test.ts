@@ -53,10 +53,10 @@ describe('mediaUrl', () => {
 describe('strapiFetch', () => {
   it('calls the expected endpoint without auth headers by default', async () => {
     mockFetchOnce({ data: [] });
-    const { getProjects } = await loadClient();
-    await getProjects();
+    const { getGaleries } = await loadClient();
+    await getGaleries();
     expect(fetch).toHaveBeenCalledWith(
-      `${STRAPI}/api/projects?sort=order:asc&populate=coverImage`,
+      `${STRAPI}/api/galeries?sort=order:asc&populate=coverImage`,
       { headers: {} },
     );
   });
@@ -64,8 +64,8 @@ describe('strapiFetch', () => {
   it('sends a bearer token when STRAPI_TOKEN is set', async () => {
     vi.stubEnv('STRAPI_TOKEN', 'my-token');
     mockFetchOnce({ data: [] });
-    const { getProjects } = await loadClient();
-    await getProjects();
+    const { getGaleries } = await loadClient();
+    await getGaleries();
     expect(fetch).toHaveBeenCalledWith(expect.any(String), {
       headers: { Authorization: 'Bearer my-token' },
     });
@@ -86,13 +86,29 @@ describe('strapiFetch', () => {
 });
 
 describe('slug queries', () => {
-  it('URL-encodes the slug in project lookups', async () => {
+  it('URL-encodes the slug in galerie lookups', async () => {
     mockFetchOnce({ data: [] });
-    const { getProject } = await loadClient();
-    await getProject('café & thé');
+    const { getGalerie } = await loadClient();
+    await getGalerie('café & thé');
     expect(fetch).toHaveBeenCalledWith(
       expect.stringContaining('filters[slug][$eq]=caf%C3%A9%20%26%20th%C3%A9'),
       expect.anything(),
     );
+  });
+
+  it('fetches the prestation list with hero images', async () => {
+    mockFetchOnce({ data: [] });
+    const { getPrestations } = await loadClient();
+    await getPrestations();
+    expect(fetch).toHaveBeenCalledWith(
+      `${STRAPI}/api/prestations?fields=title,slug,intro,excerpt&populate=heroImage`,
+      { headers: {} },
+    );
+  });
+
+  it('returns null when the prestation slug is unknown', async () => {
+    mockFetchOnce({ data: [] });
+    const { getPrestation } = await loadClient();
+    await expect(getPrestation('inconnu')).resolves.toBeNull();
   });
 });

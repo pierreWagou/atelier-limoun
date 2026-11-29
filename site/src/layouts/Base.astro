@@ -1,6 +1,7 @@
 ---
 import '../styles/global.css';
-import { getGlobal } from '../lib/strapi';
+import SocialLinks from '../components/SocialLinks.astro';
+import { getGlobal, getPages, mediaUrl } from '../lib/strapi';
 
 interface Props {
   title: string;
@@ -10,6 +11,15 @@ interface Props {
 const { title, description } = Astro.props;
 const global = await getGlobal().catch(() => null);
 const siteName = global?.siteName ?? 'Atelier Limoun';
+const logo = global?.logo ? mediaUrl(global.logo) : null;
+const pageSlugs = await getPages()
+  .then((pages) => pages.map((page) => page.slug))
+  .catch(() => [] as (string | undefined)[]);
+const contactHref = pageSlugs.includes('contact')
+  ? '/contact'
+  : global?.contactEmail
+    ? `mailto:${global.contactEmail}`
+    : null;
 ---
 
 <!doctype html>
@@ -19,35 +29,63 @@ const siteName = global?.siteName ?? 'Atelier Limoun';
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title} — {siteName}</title>
     {description && <meta name="description" content={description} />}
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="theme-color" content="#faf8f5" />
   </head>
   <body>
     <header class="site-header">
-      <a href="/" class="site-title">{siteName}</a>
-      <nav>
-        <a href="/projets">Projets</a>
-        {
-          global?.socialLinks?.map((link) => (
-            <a href={link.url} rel="me noopener" target="_blank">
-              {link.network}
-            </a>
-          ))
-        }
+      <a href="/" class="site-logo">
+        {logo ? (
+          <img src={logo} alt={siteName} width="180" height="60" />
+        ) : (
+          siteName
+        )}
+      </a>
+      <nav class="site-nav">
+        <a href="/">Accueil</a>
+        <a href="/toiles">Toiles</a>
+        <a href="/papeterie">Papeterie</a>
+        <a href="/galerie">Galerie</a>
+        {contactHref && <a href={contactHref}>Contact</a>}
       </nav>
     </header>
     <main>
       <slot />
     </main>
     <footer class="site-footer">
-      <p>{global?.footerText ?? siteName}</p>
-      {
-        global?.contactEmail && (
-          <p>
-            <a href={`mailto:${global.contactEmail}`}>{global.contactEmail}</a>
-            {global.contactPhone && <> · {global.contactPhone}</>}
-          </p>
-        )
-      }
+      {logo && (
+        <a href="/" class="footer-logo" aria-label={siteName}>
+          <img src={logo} alt="" width="140" height="47" loading="lazy" />
+        </a>
+      )}
+      <p class="footer-icons">
+        <SocialLinks links={global?.socialLinks} />
+        {global?.contactEmail && (
+          <a href={`mailto:${global.contactEmail}`}>
+            <svg
+              viewBox="0 0 24 24"
+              width="20"
+              height="20"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+              <polyline points="22,6 12,13 2,6" />
+            </svg>
+            <span class="sr-only">{global.contactEmail}</span>
+          </a>
+        )}
+      </p>
+      <p>
+        {global?.footerText ?? siteName}
+        {global?.contactPhone && <> · {global.contactPhone}</>}
+      </p>
     </footer>
   </body>
 </html>

@@ -1,0 +1,26 @@
+---
+import Base from '../../layouts/Base.astro';
+import { getGaleries, mediaUrl } from '../../lib/strapi';
+
+const galeries = await getGaleries();
+---
+
+<Base title="Galerie">
+  <h1>Galerie</h1>
+  <ul class="gallery-grid">
+    {
+      galeries.map((galerie) => {
+        const cover = mediaUrl(galerie.coverImage);
+        return (
+          <li class="gallery-card">
+            <a href={`/galerie/${galerie.slug}`}>
+              {cover && <img src={cover} alt={galerie.title ?? ''} loading="lazy" />}
+              <h2>{galerie.title}</h2>
+              {galerie.description && <p>{galerie.description}</p>}
+            </a>
+          </li>
+        );
+      })
+    }
+  </ul>
+</Base>

@@ -1,0 +1,27 @@
+---
+import { mediaUrl, type StrapiPrestation } from '../lib/strapi';
+
+interface Props {
+  prestation: StrapiPrestation;
+}
+
+const { prestation } = Astro.props;
+const cover = mediaUrl(prestation.heroImage);
+---
+
+<article class="prestation-card">
+  <a class="prestation-card-link" href={`/${prestation.slug}`}>
+    <figure class="prestation-figure">
+      {
+        cover ? (
+          <img src={cover} alt={prestation.title ?? ''} loading="lazy" />
+        ) : (
+          <span class="prestation-placeholder" aria-hidden="true" />
+        )
+      }
+      <figcaption class="prestation-overlay">{prestation.title}</figcaption>
+    </figure>
+    {prestation.excerpt && <p class="prestation-excerpt">{prestation.excerpt}</p>}
+    <span class="more-link">En savoir +</span>
+  </a>
+</article>

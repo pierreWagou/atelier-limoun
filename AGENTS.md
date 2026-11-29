@@ -3,7 +3,13 @@
 ## Project
 
 Showcase website for a friend's craft atelier — `atelier-limoun.fr`.
-Astro 7 static site (`site/`) + Strapi 5 headless CMS (`cms/`; SQLite locally, Postgres in prod) on a single VPS behind Dokploy and Cloudflare. The site is built from the CMS API at deploy time — editorial content lives in the CMS, not in the repo. The owner edits content herself through the Strapi admin UI; she is non-technical and must never be routed to code or git.
+Astro 7 static site (`site/`) + Strapi 5 headless CMS (`cms/`) on a single VPS behind Dokploy and Cloudflare. Human onboarding lives in the [README](README.md).
+
+## Source of truth
+
+- **The CMS owns content, the site owns design.** Editorial copy, images, prices, and testimonials live in Strapi and are fetched at build time — never hardcode them in components.
+- The agent **may reorganize CMS content** (entries, components, media) to fit the site structure, using the `strapi-mcp` server (repo `opencode.json`, local CMS). Content edits are normal work, not schema drift: keep copy verbatim, publish what the site reads, delete what the site no longer renders.
+- Schema changes still follow the CMS contract below — content changes don't.
 
 ## Rules
 
@@ -19,7 +25,7 @@ Astro 7 static site (`site/`) + Strapi 5 headless CMS (`cms/`; SQLite locally, P
 
 ### CMS contract
 
-- The site reads `/api/global`, `/api/home`, `/api/pages`, `/api/projects` through `site/src/lib/strapi.ts`.
+- The site reads `/api/global`, `/api/home`, `/api/pages`, `/api/galeries`, and `/api/prestations` through `site/src/lib/strapi.ts` (see the `cms` skill for the full content model).
 - Any content-type schema change must update, in the same change: that client, the bootstrap seed (`cms/src/index.ts`), and the E2E specs if they touch the affected content.
 - Public API permissions are read-only (granted in bootstrap) — never grant write access to the public role.
 - E2E specs assert plumbing against the demo seed content ("Exemple de projet", "a-propos"); keep them independent of editorial content the owner changes weekly.

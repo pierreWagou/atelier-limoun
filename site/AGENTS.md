@@ -1,5 +1,7 @@
 ## Development
 
+Design lives here; content comes from the CMS — see the root AGENTS.md and the `cms` skill before changing what pages display.
+
 When starting the dev server, use background mode:
 
 ```

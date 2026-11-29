@@ -1,0 +1,31 @@
+---
+import { renderCmsContent } from '../lib/markdown';
+import type { StrapiFormule } from '../lib/strapi';
+
+interface Props {
+  formules: StrapiFormule[];
+}
+
+const { formules } = Astro.props;
+---
+
+{
+  formules.length > 0 && (
+    <section aria-label="Formules">
+      <h2>Formules</h2>
+      <ul class="formule-grid">
+        {formules.map((formule) => (
+          <li class="formule-card">
+            <h3>{formule.name}</h3>
+            {formule.description && (
+              <div class="content" set:html={renderCmsContent(formule.description)} />
+            )}
+            {formule.price && (
+              <p class="formule-price">{formule.price}</p>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}

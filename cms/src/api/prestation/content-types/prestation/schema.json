@@ -1,0 +1,52 @@
+{
+  "kind": "collectionType",
+  "collectionName": "prestations",
+  "info": {
+    "displayName": "Prestation",
+    "singularName": "prestation",
+    "pluralName": "prestations"
+  },
+  "options": {
+    "draftAndPublish": true
+  },
+  "attributes": {
+    "title": {
+      "type": "string",
+      "required": true
+    },
+    "slug": {
+      "type": "uid",
+      "targetField": "title",
+      "required": true
+    },
+    "intro": {
+      "type": "richtext"
+    },
+    "excerpt": {
+      "type": "text",
+      "description": "Short card text shown on the home page"
+    },
+    "heroImage": {
+      "type": "media",
+      "allowedTypes": ["images"]
+    },
+    "steps": {
+      "type": "component",
+      "repeatable": true,
+      "component": "prestation.step"
+    },
+    "formules": {
+      "type": "component",
+      "repeatable": true,
+      "component": "prestation.formule"
+    },
+    "testimonials": {
+      "type": "component",
+      "repeatable": true,
+      "component": "prestation.testimonial"
+    },
+    "practicalDetails": {
+      "type": "richtext"
+    }
+  }
+}

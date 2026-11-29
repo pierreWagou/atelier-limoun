@@ -1,0 +1,25 @@
+---
+import type { StrapiTestimonial } from '../lib/strapi';
+
+interface Props {
+  testimonials: StrapiTestimonial[];
+}
+
+const { testimonials } = Astro.props;
+---
+
+{
+  testimonials.length > 0 && (
+    <section aria-label="Témoignages">
+      <h2>Les mots d'amour de nos mariés</h2>
+      <ul class="testimonial-grid">
+        {testimonials.map((t) => (
+          <li class="testimonial">
+            <blockquote>{t.quote}</blockquote>
+            {t.author && <p class="testimonial-author">— {t.author}</p>}
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}

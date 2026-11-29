@@ -1,0 +1,35 @@
+---
+import Base from '../layouts/Base.astro';
+import { mediaUrl, type StrapiPrestation } from '../lib/strapi';
+import Formules from './Formules.astro';
+import Steps from './Steps.astro';
+import Testimonials from './Testimonials.astro';
+
+interface Props {
+  prestation: StrapiPrestation;
+}
+
+const { prestation } = Astro.props;
+const hero = mediaUrl(prestation.heroImage);
+---
+
+<Base title={prestation.title ?? 'Prestation'}>
+  <section class="hero">
+    <h1>{prestation.title}</h1>
+    {hero && <img src={hero} alt={prestation.title ?? ''} />}
+    {prestation.intro && <div class="content" set:html={prestation.intro} />}
+  </section>
+
+  <Steps steps={prestation.steps ?? []} />
+  <Formules formules={prestation.formules ?? []} />
+  <Testimonials testimonials={prestation.testimonials ?? []} />
+
+  {
+    prestation.practicalDetails && (
+      <section aria-label="Détails pratiques">
+        <h2>Détails pratiques</h2>
+        <div class="content" set:html={prestation.practicalDetails} />
+      </section>
+    )
+  }
+</Base>

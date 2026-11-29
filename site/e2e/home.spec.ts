@@ -1,19 +1,66 @@
 import { expect, test } from '@playwright/test';
 
-test('home renders hero and recent projects', async ({ page }) => {
+test('home renders hero and recent galerie', async ({ page }) => {
   const pageErrors: Error[] = [];
   page.on('pageerror', (err) => pageErrors.push(err));
 
   await page.goto('/');
 
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Projets récents' })).toBeVisible();
-  await expect(page.getByRole('link', { name: /Exemple de projet/ })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Accueil' })).toBeVisible();
+  const galerie = page.getByRole('region', { name: 'Galerie' });
+  await expect(galerie.getByRole('heading', { level: 2 })).toBeVisible();
+  await expect(galerie.getByRole('link', { name: /Exemple de galerie/ })).toBeVisible();
 
   expect(pageErrors).toEqual([]);
 });
 
+test('home shows prestation cards and contact CTA', async ({ page }) => {
+  await page.goto('/');
+
+  const prestations = page.getByRole('region', { name: 'Prestations' });
+  await expect(page.getByRole('heading', { name: 'Prestations' })).toBeVisible();
+  await expect(prestations.getByRole('link', { name: /Toiles/ })).toBeVisible();
+  await expect(prestations.getByRole('link', { name: /Papeterie/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Une question ?' })).toBeVisible();
+  await expect(
+    page.getByRole('region', { name: 'Contact' }).getByRole('link', { name: 'Nous contacter' }),
+  ).toHaveAttribute('href', '/contact');
+});
+
+test('contact page is reachable from the CTA', async ({ page }) => {
+  await page.goto('/');
+  await page
+    .getByRole('region', { name: 'Contact' })
+    .getByRole('link', { name: 'Nous contacter' })
+    .click();
+  await expect(page).toHaveURL('/contact');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Contact');
+});
+
 test('global contact info is shown in the footer', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('link', { name: 'contact@atelier-limoun.fr' })).toBeVisible();
+  await expect(
+    page.getByRole('contentinfo').getByRole('link', { name: 'contact@atelier-limoun.fr' }),
+  ).toBeVisible();
+});
+
+test('header shows the site brand (logo image or name)', async ({ page }) => {
+  await page.goto('/');
+  await expect(
+    page.getByRole('banner').getByRole('link', { name: 'Atelier Limoun' }),
+  ).toBeVisible();
+});
+
+test('head declares favicon, touch icon and theme color', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('link[rel="icon"][href="/favicon-32x32.png"]')).toHaveCount(1);
+  await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveCount(1);
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#faf8f5');
+});
+
+test('footer shows the social links with icons', async ({ page }) => {
+  await page.goto('/');
+  const instagram = page.getByRole('contentinfo').getByRole('link', { name: 'Instagram' });
+  await expect(instagram).toBeVisible();
+  await expect(instagram).toHaveAttribute('href', 'https://instagram.com/atelier.limoun');
 });

@@ -1,0 +1,32 @@
+---
+import PrestationPage from '../components/PrestationPage.astro';
+import Base from '../layouts/Base.astro';
+import { renderCmsContent } from '../lib/markdown';
+import { getPage, getPrestation, mediaUrl } from '../lib/strapi';
+
+// Structured entry first, owner's prose page second, fallback last.
+const prestation = await getPrestation('toiles').catch(() => null);
+const page = prestation ? null : await getPage('peinture-de-mariage').catch(() => null);
+const hero = page ? mediaUrl(page.heroImage) : null;
+---
+
+{
+  prestation ? (
+    <PrestationPage prestation={prestation} />
+  ) : page ? (
+    <Base title={page.title ?? 'Toiles'}>
+      <section class="hero">
+        <h1>{page.title}</h1>
+        {hero && <img src={hero} alt={page.title ?? ''} />}
+        {page.content && <div class="content" set:html={renderCmsContent(page.content)} />}
+      </section>
+    </Base>
+  ) : (
+    <Base title="Toiles">
+      <section class="hero">
+        <h1>Toiles</h1>
+        <p>Contenu en cours de préparation — revenez bientôt.</p>
+      </section>
+    </Base>
+  )
+}

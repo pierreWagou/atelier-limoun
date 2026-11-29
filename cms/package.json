@@ -8,6 +8,7 @@
     "check": "tsc --noEmit",
     "console": "strapi console",
     "deploy": "strapi deploy",
+    "transfer": "strapi transfer",
     "dev": "strapi develop",
     "develop": "strapi develop",
     "start": "strapi start",
@@ -34,7 +35,7 @@
     "typescript": "^5"
   },
   "engines": {
-    "node": ">=20.0.0 <=26.x.x",
+    "node": "22.x",
     "npm": ">=6.0.0"
   },
   "strapi": {

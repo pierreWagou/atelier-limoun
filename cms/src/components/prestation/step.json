@@ -1,0 +1,16 @@
+{
+  "collectionName": "components_prestation_steps",
+  "info": {
+    "displayName": "Step",
+    "icon": "list-ol"
+  },
+  "attributes": {
+    "title": {
+      "type": "string",
+      "required": true
+    },
+    "text": {
+      "type": "text"
+    }
+  }
+}

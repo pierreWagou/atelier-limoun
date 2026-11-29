@@ -1,0 +1,36 @@
+---
+import Base from '../../layouts/Base.astro';
+import { getGalerie, getGaleries, mediaUrl } from '../../lib/strapi';
+
+export async function getStaticPaths() {
+  const galeries = await getGaleries();
+  return galeries.map((galerie) => ({ params: { slug: galerie.slug } }));
+}
+
+const { slug } = Astro.params;
+const galerie = await getGalerie(slug!);
+
+const cover = mediaUrl(galerie?.coverImage);
+const gallery = galerie?.gallery ?? [];
+---
+
+<Base title={galerie?.title ?? 'Galerie'} description={galerie?.description ?? undefined}>
+  <article>
+    <h1>{galerie?.title}</h1>
+    {galerie?.description && <p class="subtitle">{galerie.description}</p>}
+    {cover && <img src={cover} alt={galerie?.title ?? ''} />}
+    {
+      gallery.length > 0 && (
+        <div class="gallery">
+          {gallery.map((image) => (
+            <img
+              src={mediaUrl(image)}
+              alt={image.alternativeText ?? galerie?.title ?? ''}
+              loading="lazy"
+            />
+          ))}
+        </div>
+      )
+    }
+  </article>
+</Base>

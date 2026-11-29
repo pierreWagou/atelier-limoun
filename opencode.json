@@ -1,0 +1,16 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "strapi-mcp": {
+        "type": "remote",
+        "url": "http://localhost:1337/mcp",
+        "protocol": "legacy",
+        "oauth": false,
+        "headers": {
+          "Authorization": "Bearer {env:STRAPI_MCP_TOKEN}"
+        }
+      }
+    }
+  }
+}

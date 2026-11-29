@@ -27,8 +27,9 @@ export default defineConfig({
       'link',
       {
         rel: 'icon',
-        type: 'image/svg+xml',
-        href: `${process.env.VITEPRESS_BASE ?? '/'}favicon.svg`,
+        type: 'image/png',
+        sizes: '32x32',
+        href: `${process.env.VITEPRESS_BASE ?? '/'}favicon-32x32.png`,
       },
     ],
   ],

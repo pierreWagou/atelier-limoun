@@ -1,0 +1,36 @@
+---
+interface Props {
+  email?: string | null;
+  contactPath?: string | null;
+}
+
+const { email, contactPath } = Astro.props;
+---
+
+<section class="cta-contact" aria-label="Contact">
+  <h2>Une question ?</h2>
+  {
+    contactPath ? (
+      <>
+        <p>
+          <a class="cta-button" href={contactPath}>
+            Nous contacter
+          </a>
+        </p>
+        {email && (
+          <p>
+            ou par email : <a href={`mailto:${email}`}>{email}</a>
+          </p>
+        )}
+      </>
+    ) : email ? (
+      <p>
+        <a class="cta-button" href={`mailto:${email}`}>
+          Nous contacter
+        </a>
+      </p>
+    ) : (
+      <p>Contactez-nous pour discuter de votre projet.</p>
+    )
+  }
+</section>

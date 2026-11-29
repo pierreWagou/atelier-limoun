@@ -1,0 +1,28 @@
+---
+import type { StrapiStep } from '../lib/strapi';
+
+interface Props {
+  steps: StrapiStep[];
+}
+
+const { steps } = Astro.props;
+---
+
+{
+  steps.length > 0 && (
+    <section aria-label="Fonctionnement">
+      <h2>Fonctionnement</h2>
+      <ol class="steps">
+        {steps.map((step) => (
+          <li class="step">
+            <span class="step-text">
+              <strong>{step.title}</strong>
+              {step.text && <span> — {step.text}</span>}
+            </span>
+            <span class="step-check" aria-hidden="true">✓</span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  )
+}

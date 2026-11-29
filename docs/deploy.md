@@ -12,6 +12,16 @@ staging.atelierlimoun.fr    → staging site (tracks main, prod CMS content)
 deploy.atelierlimoun.fr     → Dokploy dashboard
 ```
 
+## Tiers & promotion
+
+|  | Local | Staging | Production |
+|---|---|---|---|
+| CMS | `localhost:1337`, sqlite, demo seed or pulled copy | `staging-cms.*`, own throwaway DB | `cms.atelierlimoun.fr`, Postgres, owner-edited |
+| Site builds against | local CMS (or prod URL in `site/.env`) | **prod CMS content** | prod CMS |
+| Purpose | schema + design work | review code against real content | the live site |
+
+The rule: **code travels `main` → staging (auto-deploy) → prod (manual deploy); content lives in prod and is pulled down, never pushed up** (except the empty-DB seed). The friend edits prod directly and never sees staging. To work locally against her content: `CMS_PULL_TOKEN=<transfer-token> npm run cms:setup` (see the `cms` skill) — after deploying current code to the source CMS, since transfer requires matching schemas.
+
 ## 1. VPS (one-time, reproducible via Ansible)
 
 The VPS baseline (users, SSH hardening, swap, UFW, fail2ban, auto-updates)
@@ -413,7 +423,7 @@ unrecognized sessions before re-registering.
 
 Primary path (chosen 2026-10, versioned in git): the Strapi lifecycle code
 (`cms/src/api/*/content-types/*/lifecycle.ts` → `cms/src/api/shared/rebuild.ts`)
-POSTs to `SITE_REBUILD_URL` on every Page/Project publish. Set on the `cms`
+POSTs to `SITE_REBUILD_URL` on every Page/Galerie publish. Set on the `cms`
 app:
 
 - `SITE_REBUILD_URL` = the **site** app's Dokploy deploy hook URL (app →
@@ -427,7 +437,7 @@ method/auth/body vs `rebuild.ts`'s POST + optional Bearer — adapt
 client in the same change).
 
 Alternative (UI-only, no env): Strapi admin → Settings → Webhooks → create a
-`site-rebuild` webhook, same URL, events Create & Update for Page + Project.
+`site-rebuild` webhook, same URL, events Create & Update for Page + Galerie.
 
 ## 5. CMS security
 
@@ -449,5 +459,5 @@ IP, no open web ports) and protected by the Strapi login. Additionally:
 ## Handover (your friend)
 
 1. Go to `cms.atelierlimoun.fr`, log in (account created by you).
-2. **Home** for the landing page, **Project** to add projects (images via the media library), **Page** for static pages.
+2. **Home** for the landing page, **Galerie** to add gallery entries (images via the media library), **Page** for static pages.
 3. Click **Publish** → the site auto-rebuilds in ~1 min.

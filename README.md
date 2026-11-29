@@ -17,7 +17,7 @@ Showcase website for Atelier Limoun, a craft atelier. Content is edited by the a
 
 ## Overview
 
-- **Headless CMS** — Strapi 5 admin at `cms.atelier-limoun.fr`; the owner writes pages and projects through the UI
+- **Headless CMS** — Strapi 5 admin at `cms.atelier-limoun.fr`; the owner writes pages and gallery entries through the UI
 - **Static by default** — Astro builds the public site from the content API; nothing dynamic to secure or scale
 - **One-VPS deploy** — Dokploy orchestrates both apps + Postgres behind Traefik with automatic HTTPS
 - **PR previews** — every pull request gets its own instance on `*.preview.atelier-limoun.fr`
@@ -97,16 +97,25 @@ In the mprocs TUI: `Tab`/`n`/`p` move between panes, `r` restarts the focused pa
 
 Without mise: install Node matching `.node-version`, then `npm install` in `/`, `site/`, `cms/`, and copy each app's `.env.example` to `.env`.
 
+### Pulling production content (optional)
+
+The local CMS boots with demo seed data — enough for schema work, tests, and CI. To work against a prod copy: put the transfer token in `cms/.env` as `CMS_PULL_TOKEN`, then `npm run cms:setup` (wipe + refresh + admin setup) or `npm run cms:refresh` (update in place). `npm run cms:admin` ensures the dev login on its own. Details live in the `cms` skill; the token flow is: deploy current code first, create a Transfer token in the source admin, pull, revoke.
+
+### MCP access (opencode)
+
+The repo `opencode.json` connects to the local CMS for content work — see the `cms` skill for the dev token and usage. The token value is public by design (dev-only, non-production DBs).
+
 ## Development
 
 ### Content types
 
 | Type | Shape |
 |---|---|
-| **Global settings** | singleton — site name, contact, social links, footer |
+| **Global settings** | singleton — site name, contact, logo, social links, footer |
 | **Home** | singleton — title, subtitle, hero image, intro |
+| **Prestation** | title, slug, intro, hero, excerpt, steps, formules, testimonials, practical details |
 | **Page** | draft & publish — title, slug, rich content, hero |
-| **Project** | draft & publish — title, slug, description, cover + gallery, `order` |
+| **Galerie** | draft & publish — title, slug, description, cover + gallery, `order` |
 
 The CMS bootstrap seeds demo content on first boot and grants public **read-only** API access.
 
@@ -122,7 +131,7 @@ E2E specs assert **plumbing** (pages render, navigation works, no console errors
 
 ### CMS → site flow
 
-The site reads `/api/global`, `/api/home`, `/api/pages`, `/api/projects` through `site/src/lib/strapi.ts` at build time. Changing a content type means updating, in one change: the schema, the bootstrap seed, the client, and the affected specs (see [AGENTS.md](AGENTS.md)).
+The site is built from the CMS API at deploy time — content lives in Strapi, design in `site/`. The endpoint list, the content model, and the schema-change checklist live in [AGENTS.md](AGENTS.md) and the `cms` skill.
 
 ### Documentation
 
@@ -134,6 +143,10 @@ The [docs site](https://pierreWagou.github.io/atelier-limoun/) (VitePress, GitHu
 |---|---|
 | Setup | `mise run setup` |
 | Dev | `mise run dev` |
+| Reseed local CMS | `rm cms/.tmp/data.db` + restart the cms pane (bootstrap re-seeds demo + dev admin) |
+| Setup from prod (one token) | `npm run cms:setup` (token from `cms/.env`) |
+| Refresh prod content | `npm run cms:refresh` (token from `cms/.env`) |
+| Ensure dev login | `npm run cms:admin` (stop the cms pane first) |
 | Lint | `npm run lint` (JS/TS/CSS) + `npm run lint:ansible` (VPS playbooks) |
 | Typecheck | `npm run check` |
 | Unit tests | `npm run test` |

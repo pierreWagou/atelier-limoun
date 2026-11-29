@@ -1,0 +1,55 @@
+---
+import { mediaUrl, type StrapiEntity } from '../lib/strapi';
+
+interface Props {
+  galeries: StrapiEntity[];
+}
+
+const { galeries } = Astro.props;
+---
+
+{
+  galeries.length > 0 && (
+    <section aria-label="Galerie">
+      <h2 class="section-title">Galerie</h2>
+      <div class="carousel-wrap">
+        <button class="carousel-btn" type="button" data-scroll="prev" aria-label="Galerie précédente">
+          ‹
+        </button>
+        <ul class="gallery-carousel">
+          {galeries.slice(0, 6).map((galerie) => {
+            const cover = mediaUrl(galerie.coverImage);
+            return (
+              <li class="carousel-card">
+                <a class="carousel-card-link" href={`/galerie/${galerie.slug}`}>
+                  {cover && <img src={cover} alt={galerie.title ?? ''} loading="lazy" />}
+                  <h3>{galerie.title}</h3>
+                  {galerie.description && <p>{galerie.description}</p>}
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+        <button class="carousel-btn" type="button" data-scroll="next" aria-label="Galerie suivante">
+          ›
+        </button>
+      </div>
+      <p class="carousel-more">
+        <a href="/galerie">Découvrir la galerie</a>
+      </p>
+    </section>
+  )
+}
+
+<script>
+  for (const wrap of document.querySelectorAll('.carousel-wrap')) {
+    const list = wrap.querySelector('.gallery-carousel');
+    if (!(list instanceof HTMLElement)) continue;
+    for (const btn of wrap.querySelectorAll('.carousel-btn')) {
+      btn.addEventListener('click', () => {
+        const dir = (btn as HTMLElement).dataset.scroll === 'prev' ? -1 : 1;
+        list.scrollBy({ left: dir * list.clientWidth * 0.8, behavior: 'smooth' });
+      });
+    }
+  }
+</script>

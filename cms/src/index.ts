@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import type { Core } from '@strapi/strapi';
 
 const PUBLIC_READ_ACTIONS = [
@@ -7,8 +8,10 @@ const PUBLIC_READ_ACTIONS = [
   'api::home.home.findOne',
   'api::page.page.find',
   'api::page.page.findOne',
-  'api::project.project.find',
-  'api::project.project.findOne',
+  'api::prestation.prestation.find',
+  'api::prestation.prestation.findOne',
+  'api::galerie.galerie.find',
+  'api::galerie.galerie.findOne',
 ];
 
 async function grantPublicRead({ strapi }: { strapi: Core.Strapi }) {
@@ -32,52 +35,321 @@ async function grantPublicRead({ strapi }: { strapi: Core.Strapi }) {
   strapi.log.info('Public read permissions granted for content APIs');
 }
 
+function isUniqueViolation(err: unknown): boolean {
+  const e = err as { name?: string; message?: string };
+  return e?.name === 'ValidationError' && /unique/i.test(e?.message ?? '');
+}
+
 async function seedDemoContent({ strapi }: { strapi: Core.Strapi }) {
-  const existing = await strapi.documents('api::project.project').findMany();
+  if (process.env.SEED_DEMO === 'false') return;
+
+  try {
+    let seeded = false;
+
+    const hasGlobal = await strapi.documents('api::global.global').findMany({ limit: 1 });
+    if (hasGlobal.length === 0) {
+      await strapi.documents('api::global.global').create({
+        data: {
+          siteName: 'Atelier Limoun',
+          tagline: 'Créations artisanales',
+          contactEmail: 'contact@atelier-limoun.fr',
+          footerText: 'Atelier Limoun — tous droits réservés',
+          socialLinks: [{ network: 'instagram', url: 'https://instagram.com/atelier.limoun' }],
+        },
+      });
+      seeded = true;
+    }
+
+    const hasHome = await strapi.documents('api::home.home').findMany({ limit: 1 });
+    if (hasHome.length === 0) {
+      await strapi.documents('api::home.home').create({
+        data: {
+          title: 'Atelier Limoun',
+          subtitle: 'Créations artisanales sur mesure',
+          intro: "<p>Bienvenue à l'Atelier Limoun. Découvrez nos créations et notre galerie.</p>",
+        },
+      });
+      seeded = true;
+    }
+
+    const demoGalerie = await strapi.documents('api::galerie.galerie').findMany({
+      filters: { slug: 'exemple-de-galerie' },
+    });
+    if (demoGalerie.length === 0) {
+      const galerie = await strapi.documents('api::galerie.galerie').create({
+        data: {
+          title: 'Exemple de galerie',
+          slug: 'exemple-de-galerie',
+          description: 'Un exemple de démonstration — remplacez-le depuis le CMS.',
+          order: 1,
+        },
+      });
+      await strapi.documents('api::galerie.galerie').publish({
+        documentId: galerie.documentId,
+      });
+      seeded = true;
+    }
+
+    const demoPage = await strapi.documents('api::page.page').findMany({
+      filters: { slug: 'a-propos' },
+    });
+    if (demoPage.length === 0) {
+      const page = await strapi.documents('api::page.page').create({
+        data: {
+          title: 'À propos',
+          slug: 'a-propos',
+          content: "<p>Page de démonstration. Éditez-la depuis l'admin du CMS.</p>",
+        },
+      });
+      await strapi.documents('api::page.page').publish({ documentId: page.documentId });
+      seeded = true;
+    }
+
+    if (await seedDemoPages({ strapi })) seeded = true;
+    await seedPrestations({ strapi });
+
+    if (seeded) strapi.log.info('Demo content seeded');
+  } catch (err) {
+    if (isUniqueViolation(err)) {
+      strapi.log.warn('Demo seed collided with a concurrent boot; skipping the duplicate.');
+      return;
+    }
+    throw err;
+  }
+}
+
+interface AdminUserService {
+  exists(): Promise<boolean>;
+  createFirstAdmin(attributes: {
+    firstname: string;
+    lastname: string;
+    email: string;
+    password: string;
+  }): Promise<unknown>;
+}
+
+// Creates the initial super-admin from env on empty databases (local dev).
+// Skips silently when an admin already exists — production and staging are unaffected either way. Falls back to a dev-only default
+// outside production so a fresh clone logs in with zero configuration.
+// Only real credentials stay in env, never in git.
+async function seedAdminUser({ strapi }: { strapi: Core.Strapi }) {
+  const userService = strapi.service('admin::user') as AdminUserService;
+  if (await userService.exists()) return;
+
+  const email = process.env.SEED_ADMIN_EMAIL ?? 'dev@atelierlimoun.fr';
+  const password = process.env.SEED_ADMIN_PASSWORD;
+  if (!password) {
+    if (process.env.NODE_ENV === 'production') {
+      strapi.log.info(
+        'No admin user yet: create one at /admin or set SEED_ADMIN_EMAIL/SEED_ADMIN_PASSWORD',
+      );
+      return;
+    }
+    strapi.log.warn(
+      'Creating default dev admin (dev@atelierlimoun.fr) — development only, never use in production',
+    );
+    await userService.createFirstAdmin({
+      firstname: 'Atelier',
+      lastname: 'Dev',
+      email,
+      password: 'Dev12345',
+    });
+    return;
+  }
+
+  await userService.createFirstAdmin({
+    firstname: process.env.SEED_ADMIN_FIRSTNAME ?? 'Admin',
+    lastname: process.env.SEED_ADMIN_LASTNAME ?? '',
+    email,
+    password,
+  });
+  strapi.log.info(`Admin user created for ${email}`);
+}
+
+async function seedDemoPages({ strapi }: { strapi: Core.Strapi }) {
+  // Demo helpers for E2E: only on databases without any pages, so existing
+  // editorial content (local dev, staging, prod) never gains demo entries.
+  const existingPages = await strapi.documents('api::page.page').findMany({ limit: 1 });
+  if (existingPages.length > 0) return false;
+
+  const seeds = [
+    {
+      title: 'Accueil',
+      slug: 'accueil',
+      content:
+        '<h1>Accueil</h1><p><strong>Donner vie à votre plus belle histoire</strong></p><p>Page de démonstration.</p>',
+    },
+    {
+      title: 'Contact',
+      slug: 'contact',
+      content: '<p><strong>Faisons connaissance</strong></p><p>Page de démonstration.</p>',
+    },
+  ];
+
+  let seeded = false;
+  for (const data of seeds) {
+    const existing = await strapi.documents('api::page.page').findMany({
+      filters: { slug: data.slug },
+    });
+    if (existing.length > 0) continue;
+    const entry = await strapi.documents('api::page.page').create({ data });
+    await strapi.documents('api::page.page').publish({ documentId: entry.documentId });
+    seeded = true;
+  }
+  return seeded;
+}
+
+async function seedPrestations({ strapi }: { strapi: Core.Strapi }) {
+  const existing = await strapi.documents('api::prestation.prestation').findMany();
   if (existing.length > 0) return;
 
-  await strapi.documents('api::global.global').create({
-    data: {
-      siteName: 'Atelier Limoun',
-      tagline: 'Créations artisanales',
-      contactEmail: 'contact@atelier-limoun.fr',
-      footerText: 'Atelier Limoun — tous droits réservés',
+  const seeds = [
+    {
+      title: 'Toiles',
+      slug: 'toiles',
+      excerpt: 'Une toile créée en direct, sous vos yeux et ceux de vos invités.',
+      steps: [
+        { title: 'Premier contact', text: 'Parlez-nous de votre projet et de vos envies.' },
+        { title: 'Croquis', text: 'Nous préparons une esquisse sur mesure.' },
+        { title: 'Réalisation', text: 'La toile prend vie dans notre atelier.' },
+        { title: 'Livraison', text: 'Votre toile, prête à accrocher.' },
+      ],
+      formules: [
+        {
+          name: 'Live',
+          description: 'Création en direct lors de votre événement.',
+          price: 'Sur devis',
+        },
+        {
+          name: 'Atelier',
+          description: 'Commande sur mesure réalisée à l’atelier.',
+          price: 'Sur devis',
+        },
+      ],
+      testimonials: [
+        { quote: 'Une toile magnifique, merci !', author: 'Marie' },
+        { quote: 'Un moment inoubliable pendant notre mariage.', author: 'Sophie' },
+        { quote: 'Nous la regardons chaque jour avec bonheur.', author: 'Camille' },
+      ],
     },
-  });
-
-  await strapi.documents('api::home.home').create({
-    data: {
-      title: 'Atelier Limoun',
-      subtitle: 'Créations artisanales sur mesure',
-      intro: "<p>Bienvenue à l'Atelier Limoun. Découvrez nos créations et nos projets récents.</p>",
+    {
+      title: 'Papeterie',
+      slug: 'papeterie',
+      excerpt: 'Faire-part et papeterie de mariage, dessinés sur mesure.',
+      steps: [
+        { title: 'Premier contact', text: 'Parlez-nous de votre projet et de vos envies.' },
+        { title: 'Maquette', text: 'Nous préparons une maquette personnalisée.' },
+        { title: 'Impression', text: 'Impression soignée sur papier de qualité.' },
+        { title: 'Livraison', text: 'Votre papeterie, prête à envoyer.' },
+      ],
+      formules: [
+        {
+          name: 'Essentiel',
+          description: 'Faire-part seul, design sur mesure.',
+          price: 'Sur devis',
+        },
+        {
+          name: 'Faire-part + suite',
+          description: 'Faire-part, menus et marque-places assortis.',
+          price: 'Sur devis',
+        },
+        {
+          name: 'Jour J complet',
+          description: 'Toute la papeterie du mariage, du faire-part aux remerciements.',
+          price: 'Sur devis',
+        },
+      ],
+      testimonials: [
+        { quote: 'Une papeterie à notre image, merci !', author: 'Léa' },
+        { quote: 'Des détails que nos invités ont adorés.', author: 'Emma' },
+        { quote: 'Tout était parfait, du début à la fin.', author: 'Chloé' },
+      ],
     },
-  });
+  ];
 
-  const project = await strapi.documents('api::project.project').create({
-    data: {
-      title: 'Exemple de projet',
-      slug: 'exemple-de-projet',
-      description: 'Un projet de démonstration — remplacez-le depuis le CMS.',
-      order: 1,
-    },
-  });
-  await strapi.documents('api::project.project').publish({ documentId: project.documentId });
+  for (const data of seeds) {
+    const entry = await strapi.documents('api::prestation.prestation').create({ data });
+    await strapi.documents('api::prestation.prestation').publish({
+      documentId: entry.documentId,
+    });
+  }
+}
 
-  const page = await strapi.documents('api::page.page').create({
-    data: {
-      title: 'À propos',
-      slug: 'a-propos',
-      content: "<p>Page de démonstration. Éditez-la depuis l'admin du CMS.</p>",
-    },
-  });
-  await strapi.documents('api::page.page').publish({ documentId: page.documentId });
+const DEV_MCP_TOKEN_NAME = 'local-mcp';
+const DEV_MCP_TOKEN_VALUE = 'atelier-limoun-dev-mcp-token';
 
-  strapi.log.info('Demo content seeded');
+// Seeds a dev-only admin token for the MCP endpoint (`/mcp`), so a fresh
+// clone works with opencode with no manual token creation. Only fires on
+// databases without that token, never in production. The value is public by
+// design (documented in the README) — real tokens stay in env / Dokploy.
+async function seedDevMcpToken({ strapi }: { strapi: Core.Strapi }) {
+  const existing = await strapi.db
+    .query('admin::api-token')
+    .findOne({ where: { name: DEV_MCP_TOKEN_NAME } });
+  if (existing) return;
+
+  if (process.env.NODE_ENV === 'production') {
+    strapi.log.info('No local-mcp token: create an admin token in /admin for MCP access');
+    return;
+  }
+
+  const owner = await strapi.db.query('admin::user').findOne({ where: {}, orderBy: { id: 'asc' } });
+  if (!owner) return;
+
+  const rawToken = process.env.SEED_MCP_TOKEN ?? DEV_MCP_TOKEN_VALUE;
+  const salt = strapi.config.get('admin.apiToken.salt', '') as string;
+  const accessKey = crypto.createHmac('sha512', salt).update(rawToken).digest('hex');
+  let token: { id: number };
+  try {
+    token = await strapi.db.query('admin::api-token').create({
+      data: {
+        name: DEV_MCP_TOKEN_NAME,
+        description: 'Dev-only token for local MCP access',
+        kind: 'admin',
+        accessKey,
+        lifespan: null,
+        expiresAt: null,
+        adminUserOwner: owner.id,
+      },
+    });
+  } catch (err) {
+    if (isUniqueViolation(err)) {
+      strapi.log.warn('Dev MCP token collided with a concurrent boot; keeping the existing one.');
+      return;
+    }
+    throw err;
+  }
+
+  // Mirror the super-admin permissions so the token can manage all content types.
+  const superAdminRole = await strapi.db
+    .query('admin::role')
+    .findOne({ where: { code: 'strapi-super-admin' } });
+  if (superAdminRole) {
+    const rolePerms = await strapi.db
+      .query('admin::permission')
+      .findMany({ where: { role: superAdminRole.id } });
+    for (const perm of rolePerms) {
+      await strapi.db.query('admin::permission').create({
+        data: {
+          action: perm.action,
+          subject: perm.subject,
+          properties: perm.properties,
+          conditions: perm.conditions,
+          role: null,
+          apiToken: token.id,
+        },
+      });
+    }
+  }
+
+  strapi.log.warn('Created dev MCP token "local-mcp" — development only, never use in production');
 }
 
 export default {
   async bootstrap({ strapi }: { strapi: Core.Strapi }) {
     await grantPublicRead({ strapi });
+    await seedAdminUser({ strapi });
     await seedDemoContent({ strapi });
+    await seedDevMcpToken({ strapi });
   },
 };

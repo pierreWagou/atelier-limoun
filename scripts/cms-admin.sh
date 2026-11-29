@@ -1,11 +1,7 @@
 #!/bin/sh
-# Ensure the local dev admin + MCP token exist (development only).
-# Boots Strapi once so bootstrap creates them, verifies, shuts down.
-# Touches no content — safe to run any time.
 set -eu
 cd "$(dirname "$0")/.."
 
-# Pick up PORT / DATABASE_FILENAME / SEED_* from the gitignored local env file.
 if [ -f cms/.env ]; then
   set -a
   # shellcheck disable=SC1091

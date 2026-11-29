@@ -1,10 +1,7 @@
 #!/bin/sh
-# Refresh local content in place (development only): transfer from the source
-# CMS without wiping first. Token and source come from cms/.env (gitignored).
 set -eu
 cd "$(dirname "$0")/.."
 
-# Pick up CMS_PULL_TOKEN / CMS_PULL_FROM from the gitignored local env file.
 if [ -f cms/.env ]; then
   set -a
   # shellcheck disable=SC1091

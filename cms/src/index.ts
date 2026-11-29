@@ -128,10 +128,7 @@ interface AdminUserService {
   }): Promise<unknown>;
 }
 
-// Creates the initial super-admin from env on empty databases (local dev).
-// Skips silently when an admin already exists — production and staging are unaffected either way. Falls back to a dev-only default
-// outside production so a fresh clone logs in with zero configuration.
-// Only real credentials stay in env, never in git.
+// Dev-only fallback password outside production; real credentials stay in env.
 async function seedAdminUser({ strapi }: { strapi: Core.Strapi }) {
   const userService = strapi.service('admin::user') as AdminUserService;
   if (await userService.exists()) return;
@@ -167,8 +164,7 @@ async function seedAdminUser({ strapi }: { strapi: Core.Strapi }) {
 }
 
 async function seedDemoPages({ strapi }: { strapi: Core.Strapi }) {
-  // Demo helpers for E2E: only on databases without any pages, so existing
-  // editorial content (local dev, staging, prod) never gains demo entries.
+  // Only on databases without any pages, so existing content never gains demo entries.
   const existingPages = await strapi.documents('api::page.page').findMany({ limit: 1 });
   if (existingPages.length > 0) return false;
 
@@ -278,10 +274,7 @@ async function seedPrestations({ strapi }: { strapi: Core.Strapi }) {
 const DEV_MCP_TOKEN_NAME = 'local-mcp';
 const DEV_MCP_TOKEN_VALUE = 'atelier-limoun-dev-mcp-token';
 
-// Seeds a dev-only admin token for the MCP endpoint (`/mcp`), so a fresh
-// clone works with opencode with no manual token creation. Only fires on
-// databases without that token, never in production. The value is public by
-// design (documented in the README) — real tokens stay in env / Dokploy.
+// Dev-only token value is public by design; never created in production.
 async function seedDevMcpToken({ strapi }: { strapi: Core.Strapi }) {
   const existing = await strapi.db
     .query('admin::api-token')
@@ -320,7 +313,6 @@ async function seedDevMcpToken({ strapi }: { strapi: Core.Strapi }) {
     throw err;
   }
 
-  // Mirror the super-admin permissions so the token can manage all content types.
   const superAdminRole = await strapi.db
     .query('admin::role')
     .findOne({ where: { code: 'strapi-super-admin' } });

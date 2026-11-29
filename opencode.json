@@ -10,6 +10,14 @@
         "headers": {
           "Authorization": "Bearer {env:STRAPI_MCP_TOKEN}"
         }
+      },
+      "dokploy": {
+        "type": "local",
+        "command": ["npx", "-y", "@dokploy/mcp"],
+        "environment": {
+          "DOKPLOY_URL": "https://deploy.atelierlimoun.fr",
+          "DOKPLOY_API_KEY": "{env:DOKPLOY_API_KEY}"
+        }
       }
     }
   }

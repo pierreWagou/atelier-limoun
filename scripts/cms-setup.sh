@@ -1,11 +1,7 @@
 #!/bin/sh
-# One-token local setup (development only): wipe sqlite, pull production
-# content, ensure the dev admin exists. Requires a single env variable:
-# CMS_PULL_TOKEN (short-lived transfer token from the source admin panel).
 set -eu
 cd "$(dirname "$0")/.."
 
-# Pick up PORT / DATABASE_FILENAME from the gitignored local env file.
 if [ -f cms/.env ]; then
   set -a
   # shellcheck disable=SC1091

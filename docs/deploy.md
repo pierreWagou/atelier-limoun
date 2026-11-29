@@ -64,6 +64,12 @@ the keys are public by design. Granting someone access = adding their pubkey
 to `vps_users` via PR. To point at a different address in an emergency
 (e.g. a fresh IP before DNS cutover): `ATELIER_LIMOUN_VPS_HOST=<ip>`.
 
+Unattended upgrades never reboot (single VPS — an untimely reboot mid-build
+or mid-transfer is worse than a pending kernel): reboot manually and check
+the site afterwards. Galaxy collections (`ansible/requirements.yml`) install
+automatically before `lint:ansible` when missing — re-run
+`mise run ops:collections` by hand after bumping versions.
+
 ### The dedicated atelier-limoun SSH key
 
 VPS access uses its own keypair — never a personal or work key — so revoking

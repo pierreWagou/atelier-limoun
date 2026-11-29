@@ -1,6 +1,5 @@
 ---
-# Restarted only when the jail config changed.
-# Skipped in check mode (see the enable task: the unit may not exist yet).
+# Skipped in check mode: the unit may not exist yet.
 - name: Restart fail2ban
   ansible.builtin.service:
     name: fail2ban

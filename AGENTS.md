@@ -36,6 +36,12 @@ Astro 7 static site (`site/`) + Strapi 5 headless CMS (`cms/`) on a single VPS b
 - The ops runbook (VPS, DNS, Dokploy, rebuild webhook, backups, handover) lives in `docs/deploy.md`.
 - The docs site builds via `mise run docs:build` (VitePress, a `docs/` devDependency) and deploys through `.github/workflows/docs.yml` to GitHub Pages. `docs/index.md` includes the README — keep that include working when restructuring either file.
 
+### Code style
+
+- Code should be self-documenting. Keep a short comment only when the line itself isn't explicit enough (non-obvious why, surprising behavior, version quirks).
+- Long explanations don't belong in code — move them to the right doc (`README.md` for dev env, `docs/deploy.md` for ops, the `cms` skill for content workflows) and leave at most a pointer.
+- No dead code, no commented-out code.
+
 ### Secrets
 
 - Never commit secrets. Only `.env.example` files are tracked; real `.env` files are gitignored; production secrets live in Dokploy env vars.

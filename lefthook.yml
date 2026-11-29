@@ -21,7 +21,7 @@ pre-commit:
       # lefthook version requires at least one directory under **/, so a lone
       # ansible/**/* pattern would silently skip ansible/site.yml,
       # ansible/inventory.yml and ansible/requirements.yml.
-      run: npm run lint:ansible
+      run: mise run lint:ansible
       glob:
         - "ansible/*.yml"
         - "ansible/*.yaml"
@@ -30,9 +30,9 @@ pre-commit:
 pre-push:
   jobs:
     - name: vitest
-      run: npm run test
+      run: mise run test
       # unit tests are fast (<1s); E2E stays in CI (needs built site + Strapi)
     - name: typecheck-site
-      run: npm run check:site
+      run: mise run check:site
     - name: typecheck-cms
-      run: npm run check:cms
+      run: mise run check:cms

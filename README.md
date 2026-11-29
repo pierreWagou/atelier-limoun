@@ -62,10 +62,9 @@ atelier-limoun/
 │   ├── edit.md         # French editing guide — the page to hand the atelier owner
 │   └── deploy.md       # VPS + Dokploy ops runbook
 ├── AGENTS.md           # rules for AI coding agents (cross-harness)
-├── package.json        # the command registry — every cross-app command
 ├── lefthook.yml        # git hooks (pre-commit, pre-push)
 ├── .github/workflows/  # CI (lint, typecheck, unit, E2E)
-├── mise.toml           # contributor tasks (setup, dev, test)
+├── mise.toml           # the command registry + tool versions (setup, dev, test, …)
 ├── mprocs.yaml         # dev services
 ├── biome.jsonc         # formatting + linting
 └── gitleaks.toml       # secret detection rules
@@ -76,7 +75,7 @@ atelier-limoun/
 ### Prerequisites
 
 - [mise](https://mise.jdx.dev) — manages Node.js version, standalone CLIs (biome, lefthook, gitleaks, mprocs, …) and dev tasks (npm comes with Node).
-  Install, then activate it in your shell **once** (puts mise tools on `PATH` — required for `npm run lint`, `npm run lint:ansible`, `gitleaks`, and direct `ansible-*` calls):
+  Install, then activate it in your shell **once** (puts mise tools on `PATH` — required for `mise run lint`, `mise run lint:ansible`, `gitleaks`, and direct `ansible-*` calls):
 
   ```bash
   echo 'eval "$(mise activate zsh)"' >> ~/.zshrc   # macOS default; use bash + ~/.bashrc on Linux
@@ -95,15 +94,15 @@ mise run dev
 
 In the mprocs TUI: `Tab`/`n`/`p` move between panes, `r` restarts the focused pane, `q` kills it, `Q` quits everything.
 
-Without mise: install Node matching `.node-version`, then `npm install` in `/`, `site/`, `cms/`, copy each app's `.env.example` to `.env`, and install biome + lefthook manually (they are mise-managed by default — see `mise.toml`).
+Without mise: install Node matching `.node-version`, then `npm ci` in `site/`, `cms/`, and `docs/`, copy each app's `.env.example` to `.env`, install biome + lefthook manually, and run the per-app npm scripts directly (see `mise.toml` for the equivalent commands).
 
 ### Pulling production content (optional)
 
-The local CMS boots with demo seed data — enough for schema work, tests, and CI. To work against a prod copy: put the transfer token in `cms/.env` as `CMS_PULL_TOKEN`, then `npm run cms:setup` (wipe + refresh + admin setup) or `npm run cms:refresh` (update in place). `npm run cms:admin` ensures the dev login on its own. Details live in the `cms` skill; the token flow is: deploy current code first, create a Transfer token in the source admin, pull, revoke.
+The local CMS boots with demo seed data — enough for schema work, tests, and CI. To work against a prod copy: put the transfer token in `cms/.env` as `CMS_PULL_TOKEN`, then `mise run cms:setup` (wipe + refresh + admin setup) or `mise run cms:refresh` (update in place). `mise run cms:admin` ensures the dev login on its own. Details live in the `cms` skill; the token flow is: deploy current code first, create a Transfer token in the source admin, pull, revoke.
 
 ### MCP access (opencode)
 
-The repo `.opencode/opencode.json` connects to the local CMS for content work — see the `cms` skill for the dev token and usage. The token value is public by design (dev-only, non-production DBs).
+The repo `opencode.json` connects to the local CMS for content work — see the `cms` skill for the dev token and usage. The token value is public by design (dev-only, non-production DBs).
 
 ## Development
 
@@ -135,7 +134,7 @@ The site is built from the CMS API at deploy time — content lives in Strapi, d
 
 ### Documentation
 
-The [docs site](https://pierreWagou.github.io/atelier-limoun/) (VitePress, GitHub Pages) hosts the ops runbook and the **French editing guide** — [that page](https://pierreWagou.github.io/atelier-limoun/edit) is what you hand to the atelier owner. Build it locally with `npm run docs:dev`.
+The [docs site](https://pierreWagou.github.io/atelier-limoun/) (VitePress, GitHub Pages) hosts the ops runbook and the **French editing guide** — [that page](https://pierreWagou.github.io/atelier-limoun/edit) is what you hand to the atelier owner. Build it locally with `mise run docs:dev`.
 
 ## Quick Reference
 
@@ -144,15 +143,15 @@ The [docs site](https://pierreWagou.github.io/atelier-limoun/) (VitePress, GitHu
 | Setup | `mise run setup` |
 | Dev | `mise run dev` |
 | Reseed local CMS | `rm cms/.tmp/data.db` + restart the cms pane (bootstrap re-seeds demo + dev admin) |
-| Setup from prod (one token) | `npm run cms:setup` (token from `cms/.env`) |
-| Refresh prod content | `npm run cms:refresh` (token from `cms/.env`) |
-| Ensure dev login | `npm run cms:admin` (stop the cms pane first) |
-| Lint | `npm run lint` (JS/TS/CSS) + `npm run lint:ansible` (VPS playbooks) |
-| Typecheck | `npm run check` |
-| Unit tests | `npm run test` |
-| E2E | `npm run test:e2e` |
-| Secret scan | `npm run secret-scan` |
-| Docs | `npm run docs:dev` |
+| Setup from prod (one token) | `mise run cms:setup` (token from `cms/.env`) |
+| Refresh prod content | `mise run cms:refresh` (token from `cms/.env`) |
+| Ensure dev login | `mise run cms:admin` (stop the cms pane first) |
+| Lint | `mise run lint` (JS/TS/CSS) + `mise run lint:ansible` (VPS playbooks) |
+| Typecheck | `mise run check` |
+| Unit tests | `mise run test` |
+| E2E | `mise run test:e2e` |
+| Secret scan | `mise run secret-scan` |
+| Docs | `mise run docs:dev` |
 
 ## License
 

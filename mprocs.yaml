@@ -15,4 +15,5 @@ procs:
     shell: npx tsc --watch --noEmit
     cwd: cms
   docs:
-    shell: npm run docs:dev
+    shell: npm run dev
+    cwd: docs

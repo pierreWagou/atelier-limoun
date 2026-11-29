@@ -21,7 +21,7 @@ Conventions: `~~double-tilde~~` segments in richtext are author notes — stripp
 
 ## Working with content (via `strapi-mcp`)
 
-The repo `.opencode/opencode.json` points the server at the local CMS (`http://localhost:1337/mcp`, `oauth: false`, `Authorization: Bearer {env:STRAPI_MCP_TOKEN}`). The dev token is seeded (`local-mcp`, full admin permissions); export `STRAPI_MCP_TOKEN=atelier-limoun-dev-mcp-token` and check `opencode mcp list`.
+The repo `opencode.json` points the server at the local CMS (`http://localhost:1337/mcp`, `oauth: false`, `Authorization: Bearer {env:STRAPI_MCP_TOKEN}`). The dev token is seeded (`local-mcp`, full admin permissions); export `STRAPI_MCP_TOKEN=atelier-limoun-dev-mcp-token` and check `opencode mcp list`.
 
 - **Read first**: `get_*` / `list_*` (filter by `slug` for pages/prestations). Media: `media_list_assets` (numeric ids), no uploads over MCP — add files via the admin UI, then reference them.
 - **Write**: `write_*`, `create_*`, `update_*`, then `publish_*` (drafts are invisible to the site until published). Single types merge create/update into `write_*`.
@@ -31,9 +31,9 @@ The repo `.opencode/opencode.json` points the server at the local CMS (`http://l
 
 | Goal | Command | Notes |
 |---|---|---|
-| Prod copy, one token | `npm run cms:setup` (token in `cms/.env`) | wipes DB → refresh → admin setup |
-| Refresh in place | `npm run cms:refresh` | overwrites content, keeps DB file |
-| Ensure dev login | `npm run cms:admin` (stop the cms pane first) | boots once, creates dev admin + token if missing |
+| Prod copy, one token | `mise run cms:setup` (token in `cms/.env`) | wipes DB → refresh → admin setup |
+| Refresh in place | `mise run cms:refresh` | overwrites content, keeps DB file |
+| Ensure dev login | `mise run cms:admin` (stop the cms pane first) | boots once, creates dev admin + token if missing |
 
 Staging refreshes itself nightly from prod via a Dokploy Scheduled Job — see the “Staging content sync” section in `docs/deploy.md` (nothing to run by hand).
 

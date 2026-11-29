@@ -8,15 +8,15 @@ Astro 7 static site (`site/`) + Strapi 5 headless CMS (`cms/`) on a single VPS b
 ## Source of truth
 
 - **The CMS owns content, the site owns design.** Editorial copy, images, prices, and testimonials live in Strapi and are fetched at build time — never hardcode them in components.
-- The agent **may reorganize CMS content** (entries, components, media) to fit the site structure, using the `strapi-mcp` server (repo `.opencode/opencode.json`, local CMS). Content edits are normal work, not schema drift: keep copy verbatim, publish what the site reads, delete what the site no longer renders.
+- The agent **may reorganize CMS content** (entries, components, media) to fit the site structure, using the `strapi-mcp` server (repo `opencode.json`, local CMS). Content edits are normal work, not schema drift: keep copy verbatim, publish what the site reads, delete what the site no longer renders.
 - Schema changes still follow the CMS contract below — content changes don't.
 
 ## Rules
 
 ### Commands & gates
 
-- Root `package.json` is **the command registry** (`lint`, `lint:fix`, `lint:ansible`, `lint:ansible:fix`, `check`, `check:site`, `check:cms`, `test`, `test:e2e`, `secret-scan`, `setup`). lefthook, CI and mise must call these scripts, never re-spell the underlying commands. Exception: pre-commit jobs in `lefthook.yml` keep raw `biome`/`gitleaks` invocations because they need `{staged_files}` substitution — hook plumbing, not a portable primitive.
-- Before finishing any task, keep the gates green: `npm run lint`, `npm run lint:ansible`, `npm run check`, `npm run test`. CI additionally runs the Playwright smoke against a seeded CMS.
+- `mise.toml` tasks are **the command registry** (`lint`, `lint:fix`, `lint:ansible`, `lint:ansible:fix`, `check`, `check:site`, `check:cms`, `test`, `test:e2e`, `secret-scan`, `setup`, `cms:setup`, `cms:refresh`, `cms:admin`, `docs:dev`, `docs:build`, `ops:*`). lefthook, CI and contributors must call these tasks, never re-spell the underlying commands. Exception: pre-commit jobs in `lefthook.yml` keep raw tool invocations (`biome … {staged_files}`, `gitleaks …`) — hook plumbing, not a portable primitive. Per-app work stays in each app's own `package.json` scripts and is invoked directly (`npm run dev --prefix site`).
+- Before finishing any task, keep the gates green: `mise run lint`, `mise run lint:ansible`, `mise run check`, `mise run test`. CI additionally runs the Playwright smoke against a seeded CMS.
 
 ### Language & content
 
@@ -34,7 +34,7 @@ Astro 7 static site (`site/`) + Strapi 5 headless CMS (`cms/`) on a single VPS b
 
 - Each app's `npm run build` / `npm start` (cms) and build/serve commands (site) are the **deployer contract** — exactly what Dokploy runs in production. Changing them requires updating the deployment runbook (`docs/deploy.md`) in the same change.
 - The ops runbook (VPS, DNS, Dokploy, rebuild webhook, backups, handover) lives in `docs/deploy.md`.
-- The docs site builds via `npm run docs:build` (VitePress, root devDep) and deploys through `.github/workflows/docs.yml` to GitHub Pages. `docs/index.md` includes the README — keep that include working when restructuring either file.
+- The docs site builds via `mise run docs:build` (VitePress, a `docs/` devDependency) and deploys through `.github/workflows/docs.yml` to GitHub Pages. `docs/index.md` includes the README — keep that include working when restructuring either file.
 
 ### Secrets
 

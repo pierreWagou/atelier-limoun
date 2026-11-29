@@ -4,7 +4,8 @@
 #   mise run setup    → installs all dependencies
 #   mise run dev      → starts CMS + site in mprocs
 # The Node version lives in .node-version (read by fnm, mise and Nixpacks).
-# Command primitives live in the root package.json; tasks below delegate.
+# mise tasks below are the command registry: every cross-app command lives
+# here. Per-app work stays in each app's own package.json scripts.
 
 [settings]
 idiomatic_version_file_enable_tools = ["node", "mprocs"]
@@ -31,8 +32,8 @@ age = "latest"
 "pipx:ansible-lint" = "26.10.1"
 
 [tasks.setup]
-description = "Install all dependencies (/, site/, cms/) + Playwright Chromium"
-run = "npm run setup"
+description = "Install all dependencies (site/, cms/, docs/) + Playwright Chromium + git hooks"
+run = "npm ci --prefix site && npm ci --prefix cms && npm ci --prefix docs && npm exec --prefix site -- playwright install chromium && lefthook install"
 
 [tasks.dev]
 description = "Run the dev services in mprocs (CMS, site, tests, typechecks)"
@@ -40,32 +41,81 @@ run = "mprocs"
 
 [tasks.test]
 description = "Run unit tests"
-run = "npm run test"
+run = "npm run test:unit --prefix site"
+
+[tasks."test:e2e"]
+description = "Run Playwright E2E smoke tests (needs seeded CMS)"
+run = "npm run test:e2e --prefix site"
 
 [tasks.lint]
-description = "Lint (delegates to npm; mise guarantees tools on PATH)"
-run = "npm run lint"
+description = "Lint JS/TS/CSS (Biome via mise)"
+run = "biome check ."
+
+[tasks."lint:fix"]
+description = "Auto-fix lint violations (Biome via mise)"
+run = "biome check --write ."
 
 [tasks."lint:ansible"]
-description = "Lint ansible/ (delegates to npm; mise guarantees tools on PATH)"
-run = "npm run lint:ansible"
+description = "Lint ansible/ playbooks"
+# Same guard the old npm prelint hook ran: only fetch collections when missing.
+run = "[ -d ~/.ansible/collections/ansible_collections/community/general ] && [ -d ~/.ansible/collections/ansible_collections/ansible/posix ] || mise run ops:collections && ansible-lint ansible/"
 
 [tasks."lint:ansible:fix"]
-description = "Auto-fix ansible/ lint violations (delegates to npm)"
-run = "npm run lint:ansible:fix"
+description = "Auto-fix ansible/ lint violations"
+run = "mise run ops:collections && ansible-lint --fix ansible/"
+
+[tasks."ops:collections"]
+description = "Install Ansible Galaxy collections (community.general for ufw, ansible.posix)"
+run = "ansible-galaxy collection install -r ansible/requirements.yml -p ~/.ansible/collections --force"
 
 [tasks."ops:check"]
 description = "Ansible dry-run against the VPS (check mode with diff, changes nothing)"
-run = "npm run ops:check"
+run = "ANSIBLE_CONFIG=ansible/ansible.cfg ansible-playbook --check --diff ansible/site.yml"
 
 [tasks."ops:converge"]
 description = "Converge the VPS to the repo baseline (ansible/site.yml)"
-run = "npm run ops:converge"
+run = "ANSIBLE_CONFIG=ansible/ansible.cfg ansible-playbook --diff ansible/site.yml"
 
 [tasks."ops:check:first"]
 description = "First dry-run as the OVH image user (before wagou exists)"
-run = "npm run ops:check:first"
+run = "ANSIBLE_CONFIG=ansible/ansible.cfg ansible-playbook --check --diff -e ansible_user=ubuntu ansible/site.yml"
 
 [tasks."ops:converge:first"]
 description = "First converge as the OVH image user (before wagou exists)"
-run = "npm run ops:converge:first"
+run = "ANSIBLE_CONFIG=ansible/ansible.cfg ansible-playbook --diff -e ansible_user=ubuntu ansible/site.yml"
+
+[tasks."secret-scan"]
+description = "Scan git history for leaked secrets (gitleaks via mise)"
+run = "gitleaks git --redact"
+
+[tasks.check]
+description = "Typecheck site and CMS"
+run = "npm run check --prefix site && npm run check --prefix cms"
+
+[tasks."check:site"]
+description = "Typecheck the Astro site"
+run = "npm run check --prefix site"
+
+[tasks."check:cms"]
+description = "Typecheck the Strapi CMS"
+run = "npm run check --prefix cms"
+
+[tasks."docs:dev"]
+description = "Serve the docs site locally (VitePress)"
+run = "npm run dev --prefix docs"
+
+[tasks."docs:build"]
+description = "Build the docs site for GitHub Pages"
+run = "npm run build --prefix docs"
+
+[tasks."cms:setup"]
+description = "Fresh clone: wipe local DB, pull prod content, ensure dev admin"
+run = "./scripts/cms-setup.sh"
+
+[tasks."cms:refresh"]
+description = "Pull prod content into the local DB (keeps the DB file)"
+run = "./scripts/cms-refresh.sh"
+
+[tasks."cms:admin"]
+description = "Ensure the local dev admin exists (boots CMS once, then exits)"
+run = "./scripts/cms-admin.sh"

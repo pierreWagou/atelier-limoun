@@ -75,8 +75,8 @@ atelier-limoun/
 
 ### Prerequisites
 
-- [mise](https://mise.jdx.dev) — manages Node.js version, gitleaks (secret scanning) and dev tasks (npm comes with Node).
-  Install, then activate it in your shell **once** (puts mise tools on `PATH` — required for `npm run lint:ansible`, `gitleaks`, and direct `ansible-*` calls):
+- [mise](https://mise.jdx.dev) — manages Node.js version, standalone CLIs (biome, lefthook, gitleaks, mprocs, …) and dev tasks (npm comes with Node).
+  Install, then activate it in your shell **once** (puts mise tools on `PATH` — required for `npm run lint`, `npm run lint:ansible`, `gitleaks`, and direct `ansible-*` calls):
 
   ```bash
   echo 'eval "$(mise activate zsh)"' >> ~/.zshrc   # macOS default; use bash + ~/.bashrc on Linux
@@ -86,7 +86,7 @@ atelier-limoun/
 ### Local development
 
 ```bash
-# Install Node.js + gitleaks + all dependencies (site, cms, Playwright browser)
+# Install Node.js + standalone CLIs + all dependencies (site, cms, Playwright browser, git hooks)
 mise install && mise run setup
 
 # Start the full dev environment (6 panes: cms, site, tests, typechecks, docs)
@@ -95,7 +95,7 @@ mise run dev
 
 In the mprocs TUI: `Tab`/`n`/`p` move between panes, `r` restarts the focused pane, `q` kills it, `Q` quits everything.
 
-Without mise: install Node matching `.node-version`, then `npm install` in `/`, `site/`, `cms/`, and copy each app's `.env.example` to `.env`.
+Without mise: install Node matching `.node-version`, then `npm install` in `/`, `site/`, `cms/`, copy each app's `.env.example` to `.env`, and install biome + lefthook manually (they are mise-managed by default — see `mise.toml`).
 
 ### Pulling production content (optional)
 
@@ -103,7 +103,7 @@ The local CMS boots with demo seed data — enough for schema work, tests, and C
 
 ### MCP access (opencode)
 
-The repo `opencode.json` connects to the local CMS for content work — see the `cms` skill for the dev token and usage. The token value is public by design (dev-only, non-production DBs).
+The repo `.opencode/opencode.json` connects to the local CMS for content work — see the `cms` skill for the dev token and usage. The token value is public by design (dev-only, non-production DBs).
 
 ## Development
 

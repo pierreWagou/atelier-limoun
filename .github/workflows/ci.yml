@@ -21,6 +21,13 @@ jobs:
             site/package-lock.json
             cms/package-lock.json
 
+      - uses: jdx/mise-action@v2
+
+      # biome (and lefthook) come from mise.toml now, not node_modules —
+      # same pattern as the ansible job below.
+      - name: Install biome
+        run: mise install biome
+
       - name: Install dependencies
         run: npm ci
       - name: Install site dependencies

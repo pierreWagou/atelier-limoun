@@ -1,11 +1,15 @@
 pre-commit:
   jobs:
     - name: biome
-      # NOTE: no yml/yaml here — biome cannot process YAML and errors when it
+      # NOTE: biome comes from mise (see mise.toml), not node_modules.
+      # Call it via `mise exec` (not bare, not npx): git hooks run with a
+      # minimal PATH that lacks mise shims (GUI clients, non-login shells),
+      # while the `mise` binary itself is on the system PATH.
+      # No yml/yaml here — biome cannot process YAML and errors when it
       # receives only ignored files (exit 1, blocks the commit). --no-errors-on-unmatched
       # is belt-and-braces for the same failure mode. YAML under ansible/ is
       # covered by the ansible-lint job below.
-      run: npx biome check --write --files-ignore-unknown=true --no-errors-on-unmatched {staged_files}
+      run: mise exec -- biome check --write --files-ignore-unknown=true --no-errors-on-unmatched {staged_files}
       stage_fixed: true
       glob: "*.{js,jsx,ts,tsx,mjs,cjs,astro,json,jsonc,css}"
     - name: gitleaks

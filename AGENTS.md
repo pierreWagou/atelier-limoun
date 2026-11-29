@@ -8,7 +8,7 @@ Astro 7 static site (`site/`) + Strapi 5 headless CMS (`cms/`) on a single VPS b
 ## Source of truth
 
 - **The CMS owns content, the site owns design.** Editorial copy, images, prices, and testimonials live in Strapi and are fetched at build time — never hardcode them in components.
-- The agent **may reorganize CMS content** (entries, components, media) to fit the site structure, using the `strapi-mcp` server (repo `opencode.json`, local CMS). Content edits are normal work, not schema drift: keep copy verbatim, publish what the site reads, delete what the site no longer renders.
+- The agent **may reorganize CMS content** (entries, components, media) to fit the site structure, using the `strapi-mcp` server (repo `.opencode/opencode.json`, local CMS). Content edits are normal work, not schema drift: keep copy verbatim, publish what the site reads, delete what the site no longer renders.
 - Schema changes still follow the CMS contract below — content changes don't.
 
 ## Rules

@@ -1,5 +1,6 @@
 # Unified dev environment — contributors only need mise:
-#   mise install      → installs Node (see .node-version) with npm + gitleaks
+#   mise install      → installs Node (see .node-version), standalone CLIs
+#                       (biome, lefthook, gitleaks, mprocs, sops, age) + npm
 #   mise run setup    → installs all dependencies
 #   mise run dev      → starts CMS + site in mprocs
 # The Node version lives in .node-version (read by fnm, mise and Nixpacks).
@@ -10,7 +11,12 @@ idiomatic_version_file_enable_tools = ["node", "mprocs"]
 
 [tools]
 mprocs = "latest"
+# Standalone CLIs never imported by code — installed here, not via npm,
+# so no per-app install can drift their versions. (Anything `import`ed by
+# code — astro, vitest, strapi, vitepress, typescript — stays an npm dep.)
 gitleaks = "latest"
+biome = "2.5.15"
+lefthook = "2.2.2"
 # Secret management for ansible/ (sops + age, see docs/deploy.md § Secrets).
 # Contributors decrypt with their own age key (~/.config/sops/age/keys.txt);
 # only the age1… public keys are committed (in .sops.yaml).

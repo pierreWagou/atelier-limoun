@@ -94,7 +94,7 @@ mise run dev
 
 In the mprocs TUI: `Tab`/`n`/`p` move between panes, `r` restarts the focused pane, `q` kills it, `Q` quits everything.
 
-Without mise: install Node matching `.node-version`, then `npm ci` in `site/`, `cms/`, and `docs/`, copy each app's `.env.example` to `.env`, install biome + lefthook manually, and run the per-app npm scripts directly (see `mise.toml` for the equivalent commands).
+Without mise: install Node matching each app's `.node-version` (all `22.22.3` today, independently bumpable), then `npm ci` in `site/`, `cms/`, and `docs/`, copy each app's `.env.example` to `.env`, install biome + lefthook manually, and run the per-app npm scripts directly (see `mise.toml` for the equivalent commands).
 
 ### Pulling production content (optional)
 

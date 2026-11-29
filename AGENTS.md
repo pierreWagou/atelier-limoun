@@ -49,4 +49,6 @@ Astro 7 static site (`site/`) + Strapi 5 headless CMS (`cms/`) on a single VPS b
 
 ### Node
 
-- `.node-version` at the root is the single source of truth (read by fnm, mise, Nixpacks). `engine-strict` is on in each app's `.npmrc`; do not bypass it.
+- Each app pins its own Node in `<app>/.node-version` (nearest file wins for fnm/mise); root `.node-version` is the repo-wide default. Bump per app — they are independent.
+- `engines.node` in each `package.json` is the deployer-visible floor (Nixpacks reads it, not `.node-version` — the Dokploy build context is the app dir). Keep it honest: it must satisfy the strictest dep requirement.
+- `engine-strict` is on in each app's `.npmrc`; do not bypass it.

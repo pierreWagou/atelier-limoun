@@ -98,7 +98,7 @@ Without mise: install Node matching each app's `.node-version` (all `22.22.3` to
 
 ### Pulling production content (optional)
 
-The local CMS boots with demo seed data — enough for schema work, tests, and CI. To work against a prod copy: put the transfer token in `cms/.env` as `CMS_REFRESH_TOKEN`, then `mise run cms:setup` (wipe + refresh + admin setup) or `mise run cms:refresh` (update in place). `mise run cms:admin` ensures the dev login on its own. Details live in the `cms` skill; the token flow is: deploy current code first, create a Transfer token in the source admin, pull, revoke.
+The local CMS boots with demo seed data — enough for schema work, tests, and CI. To work against a prod copy: put the transfer token in `cms/.env` as `CMS_TRANSFER_TOKEN`, then `mise run cms:setup` (wipe + refresh + admin setup) or `mise run cms:refresh` (update in place). `mise run cms:admin` ensures the dev login on its own. Details live in the `cms` skill; the token flow is: deploy current code first, create a Transfer token in the source admin, pull, revoke.
 
 ### MCP access (opencode)
 

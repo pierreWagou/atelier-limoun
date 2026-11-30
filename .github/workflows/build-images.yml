@@ -1,4 +1,4 @@
-name: Build & push images
+name: "Build & push images"
 
 on:
   push:

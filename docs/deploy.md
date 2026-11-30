@@ -437,8 +437,9 @@ One direction only (prod → staging, never back), media included, friend untouc
 
 Pushes to `main` build images in CI (`.github/workflows/build-images.yml` →
 public GHCR, tags `<sha>` + `latest`), then the workflow curls each app's
-Dokploy deploy hook (`DOKPLOY_SITE_HOOK` / `DOKPLOY_CMS_HOOK` repo secrets —
-add them from each app's Deployments tab, otherwise redeploy is manual).
+Dokploy deploy hook (`DOKPLOY_SITE_HOOK` / `DOKPLOY_CMS_HOOK`, stored as
+GitHub *environment* secrets on the `staging` environment — copy them from
+each staging app's Deployments tab, otherwise redeploy is manual).
 Dokploy pulls the image, no build on the VPS. The GitHub app integration
 webhook (`.../api/webhook/github/<token>`) stays connected but no longer
 triggers Nixpacks builds on migrated apps — provider is `docker` on staging
@@ -465,7 +466,8 @@ POSTs to `SITE_REBUILD_URL` on every Page/Galerie publish. Since the 2026-11
 GHCR switch that URL is the **GitHub `workflow_dispatch` API** for
 `build-images.yml` (not the Dokploy hook — Dokploy no longer builds): the
 workflow rebuilds the site image, pushes it, then curls the site app's
-Dokploy deploy hook (`DOKPLOY_SITE_HOOK` repo secret) so Dokploy pulls. Set
+Dokploy deploy hook (`DOKPLOY_SITE_HOOK`, a `staging`-environment secret) so
+Dokploy pulls. Set
 on the `cms` app:
 
 - `SITE_REBUILD_URL` = `https://api.github.com/repos/pierreWagou/atelier-limoun/actions/workflows/build-images.yml/dispatches`

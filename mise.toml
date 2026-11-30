@@ -112,3 +112,7 @@ run = "./scripts/cms-refresh.sh"
 [tasks."cms:admin"]
 description = "Ensure the local dev admin exists (boots CMS once, then exits)"
 run = "./scripts/cms-admin.sh"
+
+[tasks."cms:push"]
+description = "Push local CMS content to prod (exceptional, human-only, typed YES required)"
+run = "./scripts/cms-push.sh"

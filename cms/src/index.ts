@@ -164,10 +164,8 @@ async function seedAdminUser({ strapi }: { strapi: Core.Strapi }) {
 }
 
 async function seedDemoPages({ strapi }: { strapi: Core.Strapi }) {
-  // Only on databases without any pages, so existing content never gains demo entries.
-  const existingPages = await strapi.documents('api::page.page').findMany({ limit: 1 });
-  if (existingPages.length > 0) return false;
-
+  // Per-slug guards below keep existing editorial content untouched while
+  // still backfilling demo pages missing from the database.
   const seeds = [
     {
       title: 'Accueil',
@@ -196,8 +194,8 @@ async function seedDemoPages({ strapi }: { strapi: Core.Strapi }) {
 }
 
 async function seedPrestations({ strapi }: { strapi: Core.Strapi }) {
-  const existing = await strapi.documents('api::prestation.prestation').findMany();
-  if (existing.length > 0) return;
+  // Per-slug guards keep existing editorial content untouched while still
+  // backfilling demo prestations missing from the database.
 
   const seeds = [
     {
@@ -264,6 +262,10 @@ async function seedPrestations({ strapi }: { strapi: Core.Strapi }) {
   ];
 
   for (const data of seeds) {
+    const existing = await strapi.documents('api::prestation.prestation').findMany({
+      filters: { slug: data.slug },
+    });
+    if (existing.length > 0) continue;
     const entry = await strapi.documents('api::prestation.prestation').create({ data });
     await strapi.documents('api::prestation.prestation').publish({
       documentId: entry.documentId,

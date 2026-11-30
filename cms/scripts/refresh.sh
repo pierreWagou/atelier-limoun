@@ -9,11 +9,11 @@ if [ "${REFRESH_ENABLED:-}" != true ]; then
   exit 1
 fi
 
-: "${CMS_PULL_TOKEN:?CMS_PULL_TOKEN is required (long-lived pull-only transfer token from prod)}"
-FROM="${CMS_PULL_FROM:-https://cms.atelierlimoun.fr/admin}"
+: "${CMS_REFRESH_TOKEN:?CMS_REFRESH_TOKEN is required (long-lived pull-only transfer token from prod)}"
+FROM="${CMS_REFRESH_FROM:-https://cms.atelierlimoun.fr/admin}"
 
 # Never seed demo content into a refreshed DB.
 export SEED_DEMO=false
 
 # shellcheck disable=SC2086
-exec strapi transfer --from "$FROM" --from-token "$CMS_PULL_TOKEN" ${CMS_PULL_EXTRA_ARGS:-} --force
+exec strapi transfer --from "$FROM" --from-token "$CMS_REFRESH_TOKEN" ${CMS_REFRESH_EXTRA_ARGS:-} --force

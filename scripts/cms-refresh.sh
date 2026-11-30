@@ -9,13 +9,13 @@ if [ -f cms/.env ]; then
   set +a
 fi
 
-FROM="${CMS_PULL_FROM:-https://cms.atelierlimoun.fr/admin}"
-if [ -z "${CMS_PULL_TOKEN:-}" ]; then
-  echo "CMS_PULL_TOKEN is required: set it in cms/.env (transfer token from the source admin panel)." >&2
+FROM="${CMS_REFRESH_FROM:-https://cms.atelierlimoun.fr/admin}"
+if [ -z "${CMS_REFRESH_TOKEN:-}" ]; then
+  echo "CMS_REFRESH_TOKEN is required: set it in cms/.env (transfer token from the source admin panel)." >&2
   exit 1
 fi
 
 # Keep the automatic demo seed out of the way: the transferred copy is the content.
 export SEED_DEMO=false
 # shellcheck disable=SC2086
-npm run transfer --prefix cms -- --from "$FROM" --from-token "$CMS_PULL_TOKEN" ${CMS_PULL_EXTRA_ARGS:-}
+npm run transfer --prefix cms -- --from "$FROM" --from-token "$CMS_REFRESH_TOKEN" ${CMS_REFRESH_EXTRA_ARGS:-}

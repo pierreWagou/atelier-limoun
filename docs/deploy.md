@@ -258,6 +258,20 @@ Rollback (each step verified independently): stop cloudflared → reopen
 don't forward extra args) → origin serves directly again. DNS CNAMEs keep
 resolving throughout; only the origin path changes.
 
+### Cloudflare security posture (dashboard, manual — 2026-11-30)
+
+- **Bot Fight Mode is OFF** (Security → Bots). It challenged every automated
+  fetch of the CMS API ("Just a moment..." 403s on `npm run build`, both from
+  Dokploy and GitHub runners) while browsers passed — invisible in API logs,
+  diagnosed via the failing build output. Revisit only with per-request
+  exceptions, never by re-enabling it globally.
+- **WAF custom ruleset `atelier-limoun CMS API`** (phase
+  `http_request_firewall_custom`): Skip managed rules, rate limiting, Super
+  Bot Fight, BIC, security level and WAF for
+  `(cms|staging-cms).atelierlimoun.fr` + path `/api/*`. Public read APIs only;
+  writes still need Strapi auth. Belt-and-braces alongside BFM-off (covers
+  rate-limit false positives during build bursts).
+
 ## 3. Dokploy (behind the tunnel — no TLS here)
 
 Install Dokploy *before* the tunnel converge (its installer requires ports
@@ -420,10 +434,14 @@ One direction only (prod → staging, never back), media included, friend untouc
 
 ### GitHub auto-deploy
 
-The GitHub app integration watches `main` on both apps (deploy on push).
-Webhook URLs are pasted manually per app (Server Domain stays empty —
-§3 step 2): `https://deploy.atelierlimoun.fr/api/webhook/github/<token>`
-shown in each app's Deployments tab.
+Pushes to `main` build images in CI (`.github/workflows/build-images.yml` →
+public GHCR, tags `<sha>` + `latest`), then the workflow curls each app's
+Dokploy deploy hook (`DOKPLOY_SITE_HOOK` / `DOKPLOY_CMS_HOOK` repo secrets —
+add them from each app's Deployments tab, otherwise redeploy is manual).
+Dokploy pulls the image, no build on the VPS. The GitHub app integration
+webhook (`.../api/webhook/github/<token>`) stays connected but no longer
+triggers Nixpacks builds on migrated apps — provider is `docker` on staging
+(site + cms flipped 2026-11-30); prod flips deliberately, per app.
 
 ::: tip No setup wizard? Unknown admin row
 If `http://localhost:3000` shows a login page instead of registration on a

@@ -70,8 +70,9 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
       - name: Trigger Dokploy redeploy
-        if: secrets.DOKPLOY_SITE_HOOK != ''
-        run: curl -fsS -X POST "${{ secrets.DOKPLOY_SITE_HOOK }}"
+        env:
+          HOOK: ${{ secrets.DOKPLOY_SITE_HOOK }}
+        run: '[ -n "$HOOK" ] && curl -fsS -X POST "$HOOK" || echo "no deploy hook configured, skipping"'
 
   cms:
     name: cms image
@@ -96,5 +97,6 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
       - name: Trigger Dokploy redeploy
-        if: secrets.DOKPLOY_CMS_HOOK != ''
-        run: curl -fsS -X POST "${{ secrets.DOKPLOY_CMS_HOOK }}"
+        env:
+          HOOK: ${{ secrets.DOKPLOY_CMS_HOOK }}
+        run: '[ -n "$HOOK" ] && curl -fsS -X POST "$HOOK" || echo "no deploy hook configured, skipping"'

@@ -10,7 +10,7 @@
     "deploy": "strapi deploy",
     "transfer": "strapi transfer",
     "refresh": "./scripts/refresh.sh",
-    "push-to-prod": "./scripts/push-to-prod.sh",
+    "push": "./scripts/push.sh",
     "dev": "strapi develop",
     "develop": "strapi develop",
     "start": "strapi start",

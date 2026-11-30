@@ -433,23 +433,23 @@ The staging CMS stays representative on its own via a Dokploy **Scheduled Job**
 
 One direction only (prod → staging, never back), media included, friend untouched. The staging *site* rebuilds against that same copy on the next image build.
 
-### Pushing local content to prod (exceptional, human-only)
+### Pushing local content out (exceptional, human-only)
 
-The normal flow is prod → down, never up. For the rare deliberate migration
-authored locally: `npm run push-to-prod` in `cms/` (committed script
-`cms/scripts/push-to-prod.sh`). Local-only — not referenced by any Dokploy
+The normal flow is prod → down, never up. For rare deliberate moves authored
+locally — rehearsing against staging, or migrating to prod:
+`mise run cms:push staging|prod` (committed scripts `scripts/cms-push.sh` +
+`cms/scripts/push.sh`). Local-only — not referenced by any Dokploy
 job, CI, or cron, and there is intentionally no `--yes` flag.
 
-- **Env (`cms/.env`, never committed):** `PUSH_TO_PROD=true` (refuses otherwise),
-  `CMS_TRANSFER_TOKEN` (the standing transfer token — it needs push rights on
-  prod, same variable the refresh flows use),
-  `CMS_REFRESH_FROM` optional (defaults to `https://cms.atelierlimoun.fr/admin`,
-  and anything not looking like prod is refused).
+- **Env (`cms/.env`, never committed):** `PROD_PUSH_TOKEN` /
+  `STAGING_PUSH_TOKEN` (full transfer tokens issued by each target CMS admin;
+  the target is chosen by the argument, so a staging rehearsal can never touch
+  prod).
 - **The script makes you type `YES`** after showing source, target, and the
-  preconditions: current code already deployed to prod (transfer validates
+  preconditions: current code already deployed on the target (transfer validates
   schemas and fails on drift), local DB holding exactly what should go live.
 - **Afterwards:** remember the site bakes content at build time — trigger a site
-  rebuild (prod deploy) for the new content to show.
+  rebuild for the new content to show.
 
 ### GitHub auto-deploy
 

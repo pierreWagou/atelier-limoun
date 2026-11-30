@@ -9,7 +9,7 @@
     "console": "strapi console",
     "deploy": "strapi deploy",
     "transfer": "strapi transfer",
-    "sync-from-prod": "./scripts/sync-from-prod.sh",
+    "refresh-from-prod": "./scripts/refresh-from-prod.sh",
     "dev": "strapi develop",
     "develop": "strapi develop",
     "start": "strapi start",

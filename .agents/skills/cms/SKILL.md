@@ -35,7 +35,7 @@ The repo `opencode.json` points the server at the local CMS (`http://localhost:1
 | Refresh in place | `mise run cms:refresh` | overwrites content, keeps DB file |
 | Ensure dev login | `mise run cms:admin` (stop the cms pane first) | boots once, creates dev admin + token if missing |
 
-Staging refreshes itself nightly from prod via a Dokploy Scheduled Job — see the “Staging content sync” section in `docs/deploy.md` (nothing to run by hand).
+Staging refreshes itself nightly from prod via a Dokploy Scheduled Job — see the “Staging content refresh” section in `docs/deploy.md` (nothing to run by hand).
 
 Bootstrap (`cms/src/index.ts`) runs on every start and is idempotent: public read-only grants, dev admin + dev MCP token (non-production empty DBs only), demo seed (empty DBs only). Production already has content and an admin, so all of it no-ops there.
 

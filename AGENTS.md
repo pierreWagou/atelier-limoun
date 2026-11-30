@@ -32,7 +32,7 @@ Astro 7 static site (`site/`) + Strapi 5 headless CMS (`cms/`) on a single VPS b
 
 ### Deployment
 
-- Each app's `npm run build` / `npm start` (cms) and build/serve commands (site) are the **deployer contract** — exactly what Dokploy runs in production. Changing them requires updating the deployment runbook (`docs/deploy.md`) in the same change.
+- Each app's Dockerfile (`site/Dockerfile`, `cms/Dockerfile`) is the **deployer contract** — Dokploy pulls CI-built GHCR images, runtime env lives in Dokploy. Changing the build (deps, ports, start command) requires updating the deployment runbook (`docs/deploy.md`) in the same change.
 - The ops runbook (VPS, DNS, Dokploy, rebuild webhook, backups, handover) lives in `docs/deploy.md`.
 - The docs site builds via `mise run docs:build` (VitePress, a `docs/` devDependency) and deploys through `.github/workflows/docs.yml` to GitHub Pages. `docs/index.md` includes the README — keep that include working when restructuring either file.
 

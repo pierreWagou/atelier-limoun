@@ -37,7 +37,10 @@ async function strapiFetch<T>(path: string): Promise<T> {
     headers: STRAPI_TOKEN ? { Authorization: `Bearer ${STRAPI_TOKEN}` } : {},
   });
   if (!res.ok) {
-    throw new Error(`Strapi ${path} failed: ${res.status} ${res.statusText}`);
+    const body = await res.text().catch(() => '');
+    throw new Error(
+      `Strapi ${path} failed: ${res.status} ${res.statusText} — ${body.slice(0, 200)}`,
+    );
   }
   return res.json() as Promise<T>;
 }

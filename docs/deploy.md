@@ -318,15 +318,15 @@ trusted only via the array: with one owner row present,
 Rollback is setting it back to null. Snapshot the DB (`pg_dump --data-only`)
 before touching auth state.
 :::
-**Build location (decided 2026-10-19):** apps build on-server from git
-(Nixpacks). Evaluated CI-built GHCR images (industry standard, creneau's
-model) and deferred: on-server builds need no pipeline to own, and the
-review flow (staging + manual prod promotion) works identically either way.
-The one argument that *would* force the switch — per-PR preview parity
-between reviewed and shipped artifacts — died with per-PR previews themselves
-(nested preview names can't terminate TLS here, §2 step 3). Revisit if VPS
-build load hurts — the switch is a per-app provider change, no architecture
-change.
+**Build location (switched 2026-11-30):** images build in GitHub Actions
+(`.github/workflows/build-images.yml` → public GHCR, tags `<sha>` + `latest`)
+and Dokploy pulls them (Docker provider). Rationale: on-server Nixpacks builds
+spiked load (Oct OOM → edge 530s) and pinned a stale Node (22.14 vs the
+`>=22.22.0` floor — Nov staging outage). The Dockerfiles are the new deployer
+contract: `site/Dockerfile` (node build → nginx serves `dist/` on 80),
+`cms/Dockerfile` (`strapi build` → `npm start` on 1337). Runtime env still
+lives in Dokploy; `STRAPI_URL` is the one build-arg (baked into the site
+image, defaults to the prod CMS).
 
 3. **Project → New project** → `atelier-limoun` (default environment), then:
 
@@ -337,13 +337,13 @@ route, never publicly resolvable. Note the service's host/port/name/user/
 password (Apps → Environment tab shows them as `DATABASE_*`). Scheduled
 backups → S3 destination when one exists (see §6).
 
-### `cms` (Strapi 5, Nixpacks)
+### `cms` (Strapi 5, GHCR image)
 
 | Setting | Value |
 |---|---|
 | Provider | GitHub, same repo, branch `main` |
 | Root directory | `cms` |
-| Build type | Nixpacks (default) — build `npm run build`, start `npm start` |
+| Build type | Docker — image `ghcr.io/pierrewagou/atelier-limoun-cms` (built by CI, see `cms/Dockerfile`; start `npm start`) |
 | Port | `1337` |
 | Domain | `cms.atelierlimoun.fr`, **HTTPS toggle OFF**, no certificate |
 | Watch paths | `cms/**` (a `site/`-only push must not rebuild the CMS) |
@@ -369,13 +369,13 @@ Two traps:
   `cms/src/index.ts`, idempotent, nothing to do by hand). Add a read-only
   token later only if a real need appears.
 
-### `site` (Astro 7 static, Nixpacks + Publish Directory)
+### `site` (Astro 7 static, GHCR image + nginx)
 
 | Setting | Value |
 |---|---|
 | Provider | GitHub, same repo, branch `main` |
 | Root directory | `site` |
-| Build type | Nixpacks — build `npm run build`, **Publish directory** `dist` (Dokploy serves it with its optimized NGINX image — zero-Downtime-ish static serving, no Node runtime) |
+| Build type | Docker — image `ghcr.io/pierrewagou/atelier-limoun-site` (built by CI, see `site/Dockerfile`: `astro build` → nginx serves `dist/`, zero Node runtime) |
 | Port | `80` |
 | Domains | `atelierlimoun.fr` + `www.atelierlimoun.fr`, **HTTPS OFF** |
 | Watch paths | `site/**` |
@@ -394,14 +394,15 @@ hostnames (`preview-<app>-<id>.preview…`) are nested two levels deep and can
 never terminate TLS here (see §2 step 3 — needs paid ACM, consciously
 deferred). Instead:
 
-- **Staging site** (`staging.atelierlimoun.fr`, same `site` app settings as
-  prod plus this domain, auto-deploy ON): tracks `main`, builds against the
+- **Staging site** (`staging.atelierlimoun.fr`, same image + env as prod plus
+  this domain, auto-deploy ON): tracks `main`, builds against the
   **production** CMS content. Stable URL, always reviewable — merge to `main`,
-  check staging, promote prod with a manual Deploy.
-- **Staging CMS** (`staging-cms.atelierlimoun.fr`): same `cms` image/config as
+  CI pushes the image, the deploy hook redeploys, check staging, promote prod
+  with a manual Deploy.
+- **Staging CMS** (`staging-cms.atelierlimoun.fr`): same `cms` image as
   prod, own throwaway DB (sqlite via env override, or a second postgres
   service — never prod's), so CMS code changes can be reviewed without
-  touching real content. Rebuilds on push to `main`, same as prod.
+  touching real content. New image on push to `main`, same as prod.
 - The friend never sees staging; prod promotion stays a deliberate manual
   Deploy per app (rollback = previous Dokploy deployment).
 
@@ -441,13 +442,17 @@ unrecognized sessions before re-registering.
 
 Primary path (chosen 2026-10, versioned in git): the Strapi lifecycle code
 (`cms/src/api/*/content-types/*/lifecycle.ts` → `cms/src/api/shared/rebuild.ts`)
-POSTs to `SITE_REBUILD_URL` on every Page/Galerie publish. Set on the `cms`
-app:
+POSTs to `SITE_REBUILD_URL` on every Page/Galerie publish. Since the 2026-11
+GHCR switch that URL is the **GitHub `workflow_dispatch` API** for
+`build-images.yml` (not the Dokploy hook — Dokploy no longer builds): the
+workflow rebuilds the site image, pushes it, then curls the site app's
+Dokploy deploy hook (`DOKPLOY_SITE_HOOK` repo secret) so Dokploy pulls. Set
+on the `cms` app:
 
-- `SITE_REBUILD_URL` = the **site** app's Dokploy deploy hook URL (app →
-  Deployments tab → webhook; runs a full build+deploy of the Astro site,
-  ~1 min)
-- `SITE_REBUILD_TOKEN` = optional bearer, if the hook requires one
+- `SITE_REBUILD_URL` = `https://api.github.com/repos/pierreWagou/atelier-limoun/actions/workflows/build-images.yml/dispatches`
+  with body `{"ref":"main","inputs":{"app":"site"}}`
+- `SITE_REBUILD_TOKEN` = fine-grained PAT with Actions:read/write on this
+  repo (required Bearer — the dispatches API has no anonymous path)
 
 Checkpoint (verify once at first deploy): the hook's accepted
 method/auth/body vs `rebuild.ts`'s POST + optional Bearer — adapt
@@ -455,7 +460,7 @@ method/auth/body vs `rebuild.ts`'s POST + optional Bearer — adapt
 client in the same change).
 
 Alternative (UI-only, no env): Strapi admin → Settings → Webhooks → create a
-`site-rebuild` webhook, same URL, events Create & Update for Page + Galerie.
+`site-rebuild` webhook, same URL/body, events Create & Update for Page + Galerie.
 
 ## 5. CMS security
 
@@ -478,4 +483,4 @@ IP, no open web ports) and protected by the Strapi login. Additionally:
 
 1. Go to `cms.atelierlimoun.fr`, log in (account created by you).
 2. **Home** for the landing page, **Galerie** to add gallery entries (images via the media library), **Page** for static pages.
-3. Click **Publish** → the site auto-rebuilds in ~1 min.
+3. Click **Publish** → the site auto-rebuilds in a few minutes.

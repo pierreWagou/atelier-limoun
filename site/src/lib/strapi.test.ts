@@ -10,6 +10,7 @@ function mockFetchOnce(payload: unknown, ok = true, status = 200) {
       status,
       statusText: ok ? 'OK' : 'Error',
       json: () => Promise.resolve(payload),
+      text: () => Promise.resolve(JSON.stringify(payload)),
     }),
   );
 }

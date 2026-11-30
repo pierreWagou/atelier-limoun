@@ -376,8 +376,12 @@ Env (secrets never committed — `.env.example` holds placeholders only):
 Two traps:
 
 - **Uploads are ephemeral** unless a persistent Dokploy volume is mounted on
-  `/app/public/uploads` — without it, every redeploys loses media. Mount it,
-  and include it in volume backups.
+  `/app/public` — without it, every redeploy loses media. Mount the volume
+  at `public/` itself, never at `public/uploads`: Strapi's transfer restore
+  *renames* `uploads/` in place, and Linux refuses to rename a mount point
+  (`EBUSY` surfaced as "could not be created inside the public folder").
+  `cms/docker-entrypoint.sh` creates `uploads/` at container start since the
+  mount shadows the image's own `public/` dir. Include the volume in backups.
 - **`STRAPI_TOKEN` deliberately unset**: bootstrap already grants the public
   role read-only API access on an empty DB (and seeds demo content —
   `cms/src/index.ts`, idempotent, nothing to do by hand). Add a read-only

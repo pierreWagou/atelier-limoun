@@ -10,8 +10,8 @@ if [ "${PUSH_TO_PROD:-}" != true ]; then
   exit 1
 fi
 
-: "${PROD_PUSH_TOKEN:?PROD_PUSH_TOKEN is required (full transfer token from PROD admin — create for the push, revoke right after)}"
-TO="${PROD_PUSH_TO:-https://cms.atelierlimoun.fr/admin}"
+: "${CMS_TRANSFER_TOKEN:?CMS_TRANSFER_TOKEN is required (transfer token from the PROD admin with push rights — same variable the refresh flows use)}"
+TO="${CMS_REFRESH_FROM:-https://cms.atelierlimoun.fr/admin}"
 
 case "$TO" in
   *localhost*|*127.0.0.1*|*staging-cms*)
@@ -31,7 +31,7 @@ echo "  to:   $TO"
 echo 'Preconditions: current code deployed to prod (transfer validates schemas'
 echo 'and fails on drift), local DB holds exactly what should go live'
 echo '(including any demo entries you have not deleted).'
-echo 'The prod transfer token must have push rights (NOT the pull-only one).'
+echo 'The transfer token must have push rights on prod.'
 printf 'Type YES (uppercase) to continue: '
 read -r answer
 if [ "$answer" != YES ]; then
@@ -40,4 +40,4 @@ if [ "$answer" != YES ]; then
 fi
 
 # shellcheck disable=SC2086
-exec strapi transfer --to "$TO" --to-token "$PROD_PUSH_TOKEN" ${PROD_PUSH_EXTRA_ARGS:-} --force
+exec strapi transfer --to "$TO" --to-token "$CMS_TRANSFER_TOKEN" ${CMS_REFRESH_EXTRA_ARGS:-} --force

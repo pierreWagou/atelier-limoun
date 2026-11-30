@@ -20,7 +20,7 @@ on:
       strapi_url:
         description: CMS origin baked into the site image
         required: true
-        default: https://cms.atelierlimoun.fr
+        default: https://staging-cms.atelierlimoun.fr
 
 permissions:
   contents: read
@@ -71,7 +71,11 @@ jobs:
             ${{ env.REGISTRY }}/atelier-limoun-site:${{ github.sha }}
             ${{ env.REGISTRY }}/atelier-limoun-site:latest
           build-args: |
-            STRAPI_URL=${{ inputs.strapi_url || 'https://cms.atelierlimoun.fr' }}
+            # Default bakes staging-CMS content (prod CMS lacks the new
+            # types until it is redeployed — see docs). Pass
+            # -f strapi_url=https://cms.atelierlimoun.fr on manual runs
+            # for a prod-content image once prod is migrated.
+            STRAPI_URL=${{ inputs.strapi_url || 'https://staging-cms.atelierlimoun.fr' }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
       - name: Trigger Dokploy redeploy

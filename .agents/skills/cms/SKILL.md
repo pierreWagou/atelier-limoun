@@ -44,7 +44,7 @@ Bootstrap (`cms/src/index.ts`) runs on every start and is idempotent: public rea
 |  | Local | Staging | Production |
 |---|---|---|---|
 | CMS | `localhost:1337`, sqlite, demo or pulled copy | `staging-cms.*`, own throwaway DB | `cms.atelierlimoun.fr`, Postgres, owner-edited |
-| Site builds against | local CMS (or prod URL override in `site/.env`) | **prod CMS content** | prod CMS |
+| Site builds against | local CMS (or prod URL override in `site/.env`) | staging CMS content (nightly prod copy) | prod CMS |
 | Purpose | schema + design work | review code against real content | the live site |
 
 Rule: **code travels `main` → staging → prod; content lives in prod and is pulled down, never pushed up** (except the empty-DB seed). Full topology, deploy, and backups: `docs/deploy.md`.

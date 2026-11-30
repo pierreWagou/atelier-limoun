@@ -17,7 +17,7 @@ deploy.atelierlimoun.fr     → Dokploy dashboard
 |  | Local | Staging | Production |
 |---|---|---|---|
 | CMS | `localhost:1337`, sqlite, demo seed or pulled copy | `staging-cms.*`, own throwaway DB | `cms.atelierlimoun.fr`, Postgres, owner-edited |
-| Site builds against | local CMS (or prod URL in `site/.env`) | **prod CMS content** | prod CMS |
+| Site builds against | local CMS (or prod URL in `site/.env`) | staging CMS content (nightly prod copy) | prod CMS |
 | Purpose | schema + design work | review code against real content | the live site |
 
 The rule: **code travels `main` → staging (auto-deploy) → prod (manual deploy); content lives in prod and is pulled down, never pushed up** (except the empty-DB seed). The friend edits prod directly and never sees staging. To work locally against her content: `CMS_PULL_TOKEN=<transfer-token> mise run cms:setup` (see the `cms` skill) — after deploying current code to the source CMS, since transfer requires matching schemas.
@@ -203,7 +203,7 @@ are the boundary). Cloudflare SSL/TLS mode → **Full (strict)**.
 | `www.atelierlimoun.fr` | site alias |
 | `cms.atelierlimoun.fr` | Strapi admin (prod) |
 | `staging-cms.atelierlimoun.fr` | Strapi admin (staging — own throwaway DB, never prod's) |
-| `staging.atelierlimoun.fr` | staging site (tracks `main`, builds against prod CMS content) |
+| `staging.atelierlimoun.fr` | staging site (tracks `main`, builds against staging CMS content — nightly prod copy, so it stays representative) |
 | `deploy.atelierlimoun.fr` | Dokploy dashboard |
 
 Naming rule (decided 2026-10-19): environment first, service second,
@@ -410,7 +410,8 @@ deferred). Instead:
 
 - **Staging site** (`staging.atelierlimoun.fr`, same image + env as prod plus
   this domain, auto-deploy ON): tracks `main`, builds against the
-  **production** CMS content. Stable URL, always reviewable — merge to `main`,
+  **staging** CMS content (nightly prod copy, so it stays representative).
+  Stable URL, always reviewable — merge to `main`,
   CI pushes the image, the deploy hook redeploys, check staging, promote prod
   with a manual Deploy.
 - **Staging CMS** (`staging-cms.atelierlimoun.fr`): same `cms` image as
@@ -430,7 +431,7 @@ The staging CMS stays representative on its own via a Dokploy **Scheduled Job**
 - **Logs:** each execution lands in the job's log tab in Dokploy. A red run almost always means schema drift (staging auto-deploys `main`, prod is manual — transfer validates schemas and fails loudly); promote prod, and the next night goes green on its own.
 - **DB precondition:** the job shares the staging DB with the live server. Fine on Postgres; if `staging-cms` is still on the sqlite env override, move it to its own Postgres service first (one-time Dokploy UI change, also better prod parity).
 
-One direction only (prod → staging, never back), media included, friend untouched. The staging *site* is unaffected — it already builds against prod content.
+One direction only (prod → staging, never back), media included, friend untouched. The staging *site* rebuilds against that same copy on the next image build.
 
 ### GitHub auto-deploy
 

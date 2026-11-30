@@ -433,6 +433,24 @@ The staging CMS stays representative on its own via a Dokploy **Scheduled Job**
 
 One direction only (prod → staging, never back), media included, friend untouched. The staging *site* rebuilds against that same copy on the next image build.
 
+### Pushing local content to prod (exceptional, human-only)
+
+The normal flow is prod → down, never up. For the rare deliberate migration
+authored locally: `npm run push-to-prod` in `cms/` (committed script
+`cms/scripts/push-to-prod.sh`). Local-only — not referenced by any Dokploy
+job, CI, or cron, and there is intentionally no `--yes` flag.
+
+- **Env (`cms/.env`, never committed):** `PUSH_TO_PROD=true` (refuses otherwise),
+  `PROD_PUSH_TOKEN` (a **full** transfer token from the prod admin — create for
+  the push, revoke right after; the pull-only token cannot push),
+  `PROD_PUSH_TO` optional (defaults to `https://cms.atelierlimoun.fr/admin`,
+  and anything not looking like prod is refused).
+- **The script makes you type `YES`** after showing source, target, and the
+  preconditions: current code already deployed to prod (transfer validates
+  schemas and fails on drift), local DB holding exactly what should go live.
+- **Afterwards:** revoke the prod token, and remember the site bakes content at
+  build time — trigger a site rebuild (prod deploy) for the new content to show.
+
 ### GitHub auto-deploy
 
 Pushes to `main` build images in CI (`.github/workflows/build-images.yml` →

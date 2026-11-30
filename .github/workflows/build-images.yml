@@ -17,6 +17,10 @@ on:
         required: true
         default: both
         options: [both, site, cms]
+      strapi_url:
+        description: CMS origin baked into the site image
+        required: true
+        default: https://cms.atelierlimoun.fr
 
 permissions:
   contents: read
@@ -66,7 +70,7 @@ jobs:
             ${{ env.REGISTRY }}/atelier-limoun-site:${{ github.sha }}
             ${{ env.REGISTRY }}/atelier-limoun-site:latest
           build-args: |
-            STRAPI_URL=https://cms.atelierlimoun.fr
+            STRAPI_URL=${{ inputs.strapi_url || 'https://cms.atelierlimoun.fr' }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
       - name: Trigger Dokploy redeploy

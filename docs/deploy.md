@@ -430,7 +430,7 @@ deferred). Instead:
 The staging CMS stays representative on its own via a Dokploy **Scheduled Job**
 (Application job on the `staging-cms` app, cron `0 3 * * *` UTC):
 
-- **Command:** `npm run refresh` (committed script in `cms/package.json` — runs `strapi transfer` in-process, no port bind, wipes the throwaway DB first, then restores prod; the live server picks the new content up with no restart).
+- **Command:** `npm run refresh` (committed script in `cms/package.json` — runs `strapi transfer --only content` in-process, no port bind: refreshes entities/assets/links and leaves the destination's config — roles, tokens, admin users — intact; the live server picks the new content up with no restart).
 - **Env (Dokploy → staging-cms → Environment, never in git):** `REFRESH_ENABLED=true` (footgun guard — the script refuses to run without it, so it can never wipe prod even if mis-targeted), `CMS_TRANSFER_TOKEN` (long-lived **pull-only** Transfer token created once in *prod* admin → Transfer tokens), `CMS_REFRESH_FROM` optional (defaults to `https://cms.atelierlimoun.fr/admin`).
 - **Logs:** each execution lands in the job's log tab in Dokploy. A red run almost always means schema drift (staging auto-deploys `main`, prod is manual — transfer validates schemas and fails loudly); promote prod, and the next night goes green on its own.
 - **DB precondition:** the job shares the staging DB with the live server. Fine on Postgres; if `staging-cms` is still on the sqlite env override, move it to its own Postgres service first (one-time Dokploy UI change, also better prod parity).

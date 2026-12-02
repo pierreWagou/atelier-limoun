@@ -16,4 +16,4 @@ FROM="${CMS_REFRESH_FROM:-https://cms.atelierlimoun.fr/admin}"
 export SEED_DEMO=false
 
 # shellcheck disable=SC2086
-exec strapi transfer --from "$FROM" --from-token "$CMS_TRANSFER_TOKEN" ${CMS_REFRESH_EXTRA_ARGS:-} --force
+exec strapi transfer --from "$FROM" --from-token "$CMS_TRANSFER_TOKEN" --only content ${CMS_REFRESH_EXTRA_ARGS:-} --force

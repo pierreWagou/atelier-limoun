@@ -334,14 +334,15 @@ Rollback is setting it back to null. Snapshot the DB (`pg_dump --data-only`)
 before touching auth state.
 :::
 **Build location (switched 2026-11-30):** images build in GitHub Actions
-(`.github/workflows/build-images.yml` → public GHCR, tags `<sha>` + `latest`)
+(`.github/workflows/build-site.yml`, `build-cms.yml` → public GHCR,
+tags `<sha>` plus `:latest` on staging or `:release` on main)
 and Dokploy pulls them (Docker provider). Rationale: on-server Nixpacks builds
 spiked load (Oct OOM → edge 530s) and pinned a stale Node (22.14 vs the
 `>=22.22.0` floor — Nov staging outage). The Dockerfiles are the new deployer
 contract: `site/Dockerfile` (node build → nginx serves `dist/` on 80),
 `cms/Dockerfile` (`strapi build` → `npm start` on 1337). Runtime env still
 lives in Dokploy; `STRAPI_URL` is the one build-arg (baked into the site
-image, defaults to the prod CMS).
+image, derived from the branch unless overridden).
 
 3. **Project → New project** → `atelier-limoun` (default environment), then:
 
@@ -425,6 +426,13 @@ deferred). Instead:
   touching real content. New image on push to `staging`, same as prod.
 - The friend never sees staging; prod promotion stays a deliberate manual
   Deploy per app (rollback = previous Dokploy deployment).
+- **Schema changes ship in two waves, CMS first.** The CI DAG builds the CMS
+  image before the site image, but that only orders the *builds* — the site
+  bakes the *live* CMS at build time, so the new content types must be live
+  before the site rebuilds against them. Procedure: deploy the CMS, verify
+  the new endpoints answer (e.g. `curl .../api/<type>?pagination[limit]=1`),
+  then rebuild/redeploy the site. A red site build after a schema change
+  almost always means this order was skipped, not that the code is broken.
 
 ### Staging content refresh (nightly prod → staging-cms)
 
@@ -458,8 +466,8 @@ job, CI, or cron, and there is intentionally no `--yes` flag.
 
 ### GitHub auto-deploy
 
-Pushes to `staging` build images in CI (`.github/workflows/build-images.yml` →
-public GHCR, tags `<sha>` + `latest`), then the workflow curls each staging
+Pushes to `staging` build images in CI (`build-site.yml`, `build-cms.yml` →
+public GHCR, tags `<sha>` + `latest`), then each workflow curls its staging
 app's Dokploy deploy hook (`DOKPLOY_SITE_HOOK` / `DOKPLOY_CMS_HOOK`, stored as
 GitHub *environment* secrets on the `staging` environment — copy them from
 each staging app's Deployments tab, otherwise redeploy is manual).
@@ -484,20 +492,29 @@ via `docker exec` on the postgres container — the next load redirects `/`
 unrecognized sessions before re-registering.
 :::
 
-## 4. Auto-rebuild after CMS publish
+## 4. Auto-rebuild after CMS publish or CMS redeploy
 
-Primary path (chosen 2026-10, versioned in git): the Strapi lifecycle code
-(`cms/src/api/*/content-types/*/lifecycle.ts` → `cms/src/api/shared/rebuild.ts`)
-POSTs to `SITE_REBUILD_URL` on every Page/Galerie publish. Since the 2026-11
-GHCR switch that URL is the **GitHub `workflow_dispatch` API** for
-`build-images.yml` (not the Dokploy hook — Dokploy no longer builds): the
+Two triggers, same dispatch — both originate in Strapi, so the pipeline is
+event-driven instead of polled:
+
+- **Content publish** (chosen 2026-10, versioned in git): the Strapi lifecycle
+  code (`cms/src/api/*/content-types/*/lifecycle.ts` → `cms/src/api/shared/rebuild.ts`)
+  POSTs to `SITE_REBUILD_URL` on every Page/Galerie publish.
+- **Fresh CMS code deployed** (2026-12, same mechanism): `announceBuild` in
+  `cms/src/index.ts` POSTs once per new image — it compares the baked-in
+  `BUILD_SHA` (CI passes `github.sha` as a Docker build-arg) against the last
+  announced value in `core_store`, so plain restarts stay silent. Local builds
+  have no `BUILD_SHA` and never announce.
+
+Since the 2026-11 GHCR switch that URL is the **GitHub `workflow_dispatch` API** for
+`build-site.yml` (not the Dokploy hook — Dokploy no longer builds): the
 workflow rebuilds the site image, pushes it, then curls the site app's
 Dokploy deploy hook (`DOKPLOY_SITE_HOOK`, a `staging`-environment secret) so
 Dokploy pulls. Set
 on the `cms` app:
 
-- `SITE_REBUILD_URL` = `https://api.github.com/repos/pierreWagou/atelier-limoun/actions/workflows/build-images.yml/dispatches`
-  with body `{"ref":"staging","inputs":{"app":"site"}}` on staging
+- `SITE_REBUILD_URL` = `https://api.github.com/repos/pierreWagou/atelier-limoun/actions/workflows/build-site.yml/dispatches`
+  with body `{"ref":"staging"}` on staging
   (`"ref":"main"` on prod — set `SITE_REBUILD_REF` per CMS accordingly)
 - `SITE_REBUILD_TOKEN` = fine-grained PAT with Actions:read/write on this
   repo (required Bearer — the dispatches API has no anonymous path)

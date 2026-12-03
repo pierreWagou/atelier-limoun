@@ -6,8 +6,40 @@ on:
   pull_request:
 
 jobs:
-  checks:
-    name: Lint & unit tests
+  changes:
+    name: Detect changes
+    runs-on: ubuntu-latest
+    outputs:
+      site: ${{ steps.filter.outputs.site }}
+      cms: ${{ steps.filter.outputs.cms }}
+      shared: ${{ steps.filter.outputs.shared }}
+      infra: ${{ steps.filter.outputs.infra }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            site:
+              - 'site/**'
+            cms:
+              - 'cms/**'
+            shared:
+              - 'mise.toml'
+              - 'lefthook.yml'
+              - '.node-version'
+              - 'site/.node-version'
+              - 'cms/.node-version'
+              - '.github/workflows/ci.yml'
+            infra:
+              - 'ansible/**'
+
+  checks-site:
+    name: Site checks
+    needs: changes
+    if: needs.changes.outputs.site == 'true' || needs.changes.outputs.shared == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -16,43 +48,59 @@ jobs:
         with:
           node-version-file: .node-version
           cache: npm
-          cache-dependency-path: |
-            site/package-lock.json
-            cms/package-lock.json
-            docs/package-lock.json
+          cache-dependency-path: site/package-lock.json
 
       - uses: jdx/mise-action@v2
-
-      # biome (and lefthook) come from mise.toml now, not node_modules —
-      # same pattern as the ansible job below.
-      - name: Install biome
-        run: mise install biome
 
       - name: Install site dependencies
         run: npm ci
         working-directory: site
-      - name: Install cms dependencies
-        run: npm ci
-        working-directory: cms
-      - name: Install docs dependencies
-        run: npm ci
-        working-directory: docs
 
-      # All commands below come from mise tasks (the command registry)
-      - name: Lint
-        run: mise run lint
+      - name: Install biome
+        run: mise install biome
+
+      - name: Lint site
+        run: mise run lint:site
 
       - name: Typecheck site
         run: mise run check:site
 
-      - name: Typecheck cms
-        run: mise run check:cms
-
       - name: Unit tests
         run: mise run test
 
+  checks-cms:
+    name: CMS checks
+    needs: changes
+    if: needs.changes.outputs.cms == 'true' || needs.changes.outputs.shared == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+          cache-dependency-path: cms/package-lock.json
+
+      - uses: jdx/mise-action@v2
+
+      - name: Install cms dependencies
+        run: npm ci
+        working-directory: cms
+
+      - name: Install biome
+        run: mise install biome
+
+      - name: Lint cms
+        run: mise run lint:cms
+
+      - name: Typecheck cms
+        run: mise run check:cms
+
   ansible:
-    name: Ansible lint
+    name: Ansible checks
+    needs: changes
+    if: needs.changes.outputs.infra == 'true' || needs.changes.outputs.shared == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -74,7 +122,12 @@ jobs:
         run: mise run lint:ansible
 
   e2e:
-    name: Build & E2E smoke
+    name: E2E checks
+    needs: changes
+    if: >-
+      needs.changes.outputs.site == 'true' ||
+      needs.changes.outputs.cms == 'true' ||
+      needs.changes.outputs.shared == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

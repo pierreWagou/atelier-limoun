@@ -48,6 +48,14 @@ run = "biome check ."
 description = "Auto-fix lint violations (Biome via mise)"
 run = "biome check --write ."
 
+[tasks."lint:site"]
+description = "Lint the Astro site (Biome via mise)"
+run = "biome check site"
+
+[tasks."lint:cms"]
+description = "Lint the Strapi CMS (Biome via mise)"
+run = "biome check cms"
+
 [tasks."lint:ansible"]
 description = "Lint ansible/ playbooks"
 # Fetch collections only when missing, then lint.

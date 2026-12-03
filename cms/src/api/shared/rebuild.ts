@@ -5,16 +5,20 @@ const REBUILD_TOKEN = process.env.SITE_REBUILD_TOKEN;
 const REBUILD_REF = process.env.SITE_REBUILD_REF ?? 'staging';
 
 export async function triggerSiteRebuild() {
-  if (!REBUILD_URL) return;
+  if (!REBUILD_URL) {
+    strapi.log.warn('Skipping site rebuild trigger: SITE_REBUILD_URL is not set');
+    return;
+  }
   try {
-    await fetch(REBUILD_URL, {
+    const res = await fetch(REBUILD_URL, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         ...(REBUILD_TOKEN ? { Authorization: `Bearer ${REBUILD_TOKEN}` } : {}),
       },
-      body: JSON.stringify({ ref: REBUILD_REF, inputs: { app: 'site' } }),
+      body: JSON.stringify({ ref: REBUILD_REF }),
     });
+    if (!res.ok) throw new Error(`dispatch failed: ${res.status} ${res.statusText}`);
     strapi.log.info(`Site rebuild triggered: ${REBUILD_URL} (ref ${REBUILD_REF})`);
   } catch (err) {
     strapi.log.error(`Failed to trigger site rebuild: ${err}`);

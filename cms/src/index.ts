@@ -339,11 +339,48 @@ async function seedDevMcpToken({ strapi }: { strapi: Core.Strapi }) {
   strapi.log.warn('Created dev MCP token "local-mcp" — development only, never use in production');
 }
 
+// Announce a fresh build so CI rebuilds the site against this CMS version,
+// not the previous one. Fires at most once per build: the announced SHA is
+// stored in core_store (no schema change), so plain restarts stay silent.
+// Local builds have no baked BUILD_SHA and never announce. A failed dispatch
+// never blocks boot — the next boot retries.
+async function announceBuild({ strapi }: { strapi: Core.Strapi }) {
+  const buildSha = process.env.BUILD_SHA;
+  if (!buildSha || buildSha === 'unknown') return;
+
+  const store = strapi.store({ type: 'plugin', name: 'deployer', key: 'announced_build_sha' });
+  try {
+    if ((await store.get()) === buildSha) return;
+
+    const url = process.env.SITE_REBUILD_URL;
+    if (!url) {
+      strapi.log.info('Skipping site rebuild announce: SITE_REBUILD_URL is not set');
+      return;
+    }
+    const token = process.env.SITE_REBUILD_TOKEN;
+    const ref = process.env.SITE_REBUILD_REF ?? 'staging';
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify({ ref }),
+    });
+    if (!res.ok) throw new Error(`dispatch failed: ${res.status} ${res.statusText}`);
+    await store.set({ value: buildSha });
+    strapi.log.info(`Announced build ${buildSha} (ref ${ref}) for site rebuild`);
+  } catch (err) {
+    strapi.log.error(`Site rebuild announce failed, will retry on next boot: ${err}`);
+  }
+}
+
 export default {
   async bootstrap({ strapi }: { strapi: Core.Strapi }) {
     await grantPublicRead({ strapi });
     await seedAdminUser({ strapi });
     await seedDemoContent({ strapi });
     await seedDevMcpToken({ strapi });
+    await announceBuild({ strapi });
   },
 };

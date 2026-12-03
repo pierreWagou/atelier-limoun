@@ -334,14 +334,15 @@ Rollback is setting it back to null. Snapshot the DB (`pg_dump --data-only`)
 before touching auth state.
 :::
 **Build location (switched 2026-11-30):** images build in GitHub Actions
-(`.github/workflows/build-images.yml` → public GHCR, tags `<sha>` + `latest`)
+(`.github/workflows/build-site.yml`, `build-cms.yml` → public GHCR,
+tags `<sha>` plus `:latest` on staging or `:release` on main)
 and Dokploy pulls them (Docker provider). Rationale: on-server Nixpacks builds
 spiked load (Oct OOM → edge 530s) and pinned a stale Node (22.14 vs the
 `>=22.22.0` floor — Nov staging outage). The Dockerfiles are the new deployer
 contract: `site/Dockerfile` (node build → nginx serves `dist/` on 80),
 `cms/Dockerfile` (`strapi build` → `npm start` on 1337). Runtime env still
 lives in Dokploy; `STRAPI_URL` is the one build-arg (baked into the site
-image, defaults to the prod CMS).
+image, derived from the branch unless overridden).
 
 3. **Project → New project** → `atelier-limoun` (default environment), then:
 
@@ -465,8 +466,8 @@ job, CI, or cron, and there is intentionally no `--yes` flag.
 
 ### GitHub auto-deploy
 
-Pushes to `staging` build images in CI (`.github/workflows/build-images.yml` →
-public GHCR, tags `<sha>` + `latest`), then the workflow curls each staging
+Pushes to `staging` build images in CI (`build-site.yml`, `build-cms.yml` →
+public GHCR, tags `<sha>` + `latest`), then each workflow curls its staging
 app's Dokploy deploy hook (`DOKPLOY_SITE_HOOK` / `DOKPLOY_CMS_HOOK`, stored as
 GitHub *environment* secrets on the `staging` environment — copy them from
 each staging app's Deployments tab, otherwise redeploy is manual).
@@ -506,14 +507,14 @@ event-driven instead of polled:
   have no `BUILD_SHA` and never announce.
 
 Since the 2026-11 GHCR switch that URL is the **GitHub `workflow_dispatch` API** for
-`build-images.yml` (not the Dokploy hook — Dokploy no longer builds): the
+`build-site.yml` (not the Dokploy hook — Dokploy no longer builds): the
 workflow rebuilds the site image, pushes it, then curls the site app's
 Dokploy deploy hook (`DOKPLOY_SITE_HOOK`, a `staging`-environment secret) so
 Dokploy pulls. Set
 on the `cms` app:
 
-- `SITE_REBUILD_URL` = `https://api.github.com/repos/pierreWagou/atelier-limoun/actions/workflows/build-images.yml/dispatches`
-  with body `{"ref":"staging","inputs":{"app":"site"}}` on staging
+- `SITE_REBUILD_URL` = `https://api.github.com/repos/pierreWagou/atelier-limoun/actions/workflows/build-site.yml/dispatches`
+  with body `{"ref":"staging"}` on staging
   (`"ref":"main"` on prod — set `SITE_REBUILD_REF` per CMS accordingly)
 - `SITE_REBUILD_TOKEN` = fine-grained PAT with Actions:read/write on this
   repo (required Bearer — the dispatches API has no anonymous path)

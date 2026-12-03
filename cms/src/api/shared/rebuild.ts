@@ -13,7 +13,7 @@ export async function triggerSiteRebuild() {
         'Content-Type': 'application/json',
         ...(REBUILD_TOKEN ? { Authorization: `Bearer ${REBUILD_TOKEN}` } : {}),
       },
-      body: JSON.stringify({ ref: REBUILD_REF, inputs: { app: 'site' } }),
+      body: JSON.stringify({ ref: REBUILD_REF }),
     });
     strapi.log.info(`Site rebuild triggered: ${REBUILD_URL} (ref ${REBUILD_REF})`);
   } catch (err) {

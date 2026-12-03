@@ -1,0 +1,54 @@
+name: "Build & push site image"
+
+on:
+  push:
+    branches: [main, staging]
+    paths:
+      - "site/**"
+      - ".github/workflows/build-site.yml"
+  # Strapi content webhooks land here (repository_dispatch or manual run):
+  # a content publish rebuilds the site image without a code push.
+  workflow_dispatch:
+    inputs:
+      strapi_url:
+        description: "CMS origin baked into the image (default: derived from branch)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  REGISTRY: ghcr.io/pierrewagou
+
+jobs:
+  site:
+    name: site image
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: site
+          push: true
+          tags: |
+            ${{ env.REGISTRY }}/atelier-limoun-site:${{ github.sha }}
+            ${{ env.REGISTRY }}/atelier-limoun-site:${{ github.ref_name == 'main' && 'release' || 'latest' }}
+          build-args: |
+            STRAPI_URL=${{ inputs.strapi_url || (github.ref_name == 'main' && 'https://cms.atelierlimoun.fr' || 'https://staging-cms.atelierlimoun.fr') }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Trigger Dokploy redeploy
+        # Staging auto-deploys; main only publishes (prod promotion is deliberate).
+        if: github.ref == 'refs/heads/staging'
+        env:
+          HOOK: ${{ secrets.DOKPLOY_SITE_HOOK }}
+        run: '[ -n "$HOOK" ] && curl -fsS -X POST "$HOOK" || echo "no deploy hook configured, skipping"'

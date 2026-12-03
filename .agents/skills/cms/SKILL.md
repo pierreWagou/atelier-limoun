@@ -48,7 +48,7 @@ Bootstrap (`cms/src/index.ts`) runs on every start and is idempotent: public rea
 | Site builds against | local CMS (or prod URL override in `site/.env`) | staging CMS content (nightly prod copy) | prod CMS |
 | Purpose | schema + design work | review code against real content | the live site |
 
-Rule: **code travels `main` → staging → prod; content lives in prod and is pulled down, never pushed up** (except the empty-DB seed). Full topology, deploy, and backups: `docs/deploy.md`.
+Rule: **code lands on `staging` first (auto-deploy), then merges to `main` for prod (manual deploy); content lives in prod and is pulled down, never pushed up** (except the empty-DB seed). Full topology, deploy, and backups: `docs/deploy.md`.
 
 ## The owner
 

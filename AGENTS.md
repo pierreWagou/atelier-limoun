@@ -33,6 +33,7 @@ Astro 7 static site (`site/`) + Strapi 5 headless CMS (`cms/`) on a single VPS b
 ### Deployment
 
 - Each app's Dockerfile (`site/Dockerfile`, `cms/Dockerfile`) is the **deployer contract** — Dokploy pulls CI-built GHCR images, runtime env lives in Dokploy. Changing the build (deps, ports, start command) requires updating the deployment runbook (`docs/deploy.md`) in the same change.
+- Branch mapping: `staging` auto-deploys (images tagged `:latest`), `main` only publishes (`:release` tags, prod deploys are manual per app). Open PRs against `staging`, never directly against `main` — `main` is protected (no force-pushes, no deletions, CI must pass).
 - The ops runbook (VPS, DNS, Dokploy, rebuild webhook, backups, handover) lives in `docs/deploy.md`.
 - The docs site builds via `mise run docs:build` (VitePress, a `docs/` devDependency) and deploys through `.github/workflows/docs.yml` to GitHub Pages. `docs/index.md` includes the README — keep that include working when restructuring either file.
 
@@ -50,5 +51,5 @@ Astro 7 static site (`site/`) + Strapi 5 headless CMS (`cms/`) on a single VPS b
 ### Node
 
 - Each app pins its own Node in `<app>/.node-version` (nearest file wins for fnm/mise); root `.node-version` is the repo-wide default. Bump per app — they are independent.
-- `engines.node` in each `package.json` is the deployer-visible floor (Nixpacks reads it, not `.node-version` — the Dokploy build context is the app dir). Keep it honest: it must satisfy the strictest dep requirement.
+- `engines.node` in each `package.json` is the deployer-visible floor (enforced by npm at install; the Docker base image pins the exact version). Keep it honest: it must satisfy the strictest dep requirement.
 - `engine-strict` is on in each app's `.npmrc`; do not bypass it.

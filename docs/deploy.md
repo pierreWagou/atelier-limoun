@@ -8,7 +8,7 @@ Production topology:
 atelierlimoun.fr            → public site (Astro, static)
 cms.atelierlimoun.fr        → Strapi admin, prod (your friend edits here)
 staging-cms.atelierlimoun.fr → Strapi admin, staging (own throwaway DB)
-staging.atelierlimoun.fr    → staging site (tracks main, prod CMS content)
+staging.atelierlimoun.fr    → staging site (tracks staging, staging CMS content)
 deploy.atelierlimoun.fr     → Dokploy dashboard
 ```
 
@@ -19,8 +19,9 @@ deploy.atelierlimoun.fr     → Dokploy dashboard
 | CMS | `localhost:1337`, sqlite, demo seed or pulled copy | `staging-cms.*`, own throwaway DB | `cms.atelierlimoun.fr`, Postgres, owner-edited |
 | Site builds against | local CMS (or prod URL in `site/.env`) | staging CMS content (nightly prod copy) | prod CMS |
 | Purpose | schema + design work | review code against real content | the live site |
+| Branch | — | `staging` (auto-deploy on push) | `main` (manual Deploy) |
 
-The rule: **code travels `main` → staging (auto-deploy) → prod (manual deploy); content lives in prod and is pulled down, never pushed up** (except the empty-DB seed). The friend edits prod directly and never sees staging. To work locally against her content: `CMS_TRANSFER_TOKEN=<transfer-token> mise run cms:setup` (see the `cms` skill) — after deploying current code to the source CMS, since transfer requires matching schemas.
+The rule: **code lands on `staging` first (auto-deploys), then merges to `main` for prod (manual deploy); content lives in prod and is pulled down, never pushed up** (except the empty-DB seed). Open PRs against `staging`, never directly against `main` — `main` is protected (no force-pushes, no deletions, CI must pass). The friend edits prod directly and never sees staging. To work locally against her content: `CMS_TRANSFER_TOKEN=<transfer-token> mise run cms:setup` (see the `cms` skill) — after deploying current code to the source CMS, since transfer requires matching schemas.
 
 ## 1. VPS (one-time, reproducible via Ansible)
 
@@ -413,15 +414,15 @@ never terminate TLS here (see §2 step 3 — needs paid ACM, consciously
 deferred). Instead:
 
 - **Staging site** (`staging.atelierlimoun.fr`, same image + env as prod plus
-  this domain, auto-deploy ON): tracks `main`, builds against the
+  this domain, auto-deploy ON): tracks `staging`, builds against the
   **staging** CMS content (nightly prod copy, so it stays representative).
-  Stable URL, always reviewable — merge to `main`,
-  CI pushes the image, the deploy hook redeploys, check staging, promote prod
-  with a manual Deploy.
+  Stable URL, always reviewable — push to `staging`,
+  CI pushes the image, the deploy hook redeploys, check staging, then merge
+  to `main` and promote prod with a manual Deploy.
 - **Staging CMS** (`staging-cms.atelierlimoun.fr`): same `cms` image as
   prod, own throwaway DB (sqlite via env override, or a second postgres
   service — never prod's), so CMS code changes can be reviewed without
-  touching real content. New image on push to `main`, same as prod.
+  touching real content. New image on push to `staging`, same as prod.
 - The friend never sees staging; prod promotion stays a deliberate manual
   Deploy per app (rollback = previous Dokploy deployment).
 
@@ -432,7 +433,7 @@ The staging CMS stays representative on its own via a Dokploy **Scheduled Job**
 
 - **Command:** `npm run refresh` (committed script in `cms/package.json` — runs `strapi transfer --only content,files` in-process, no port bind: refreshes entities, links and media binaries, and leaves the destination's config — roles, tokens, admin users — intact; the live server picks the new content up with no restart).
 - **Env (Dokploy → staging-cms → Environment, never in git):** `REFRESH_ENABLED=true` (footgun guard — the script refuses to run without it, so it can never wipe prod even if mis-targeted), `CMS_TRANSFER_TOKEN` (long-lived **pull-only** Transfer token created once in *prod* admin → Transfer tokens), `CMS_REFRESH_FROM` optional (defaults to `https://cms.atelierlimoun.fr/admin`).
-- **Logs:** each execution lands in the job's log tab in Dokploy. A red run almost always means schema drift (staging auto-deploys `main`, prod is manual — transfer validates schemas and fails loudly); promote prod, and the next night goes green on its own.
+- **Logs:** each execution lands in the job's log tab in Dokploy. A red run almost always means schema drift (staging auto-deploys `staging`, prod is manual — transfer validates schemas and fails loudly); promote prod, and the next night goes green on its own.
 - **DB precondition:** the job shares the staging DB with the live server. Fine on Postgres; if `staging-cms` is still on the sqlite env override, move it to its own Postgres service first (one-time Dokploy UI change, also better prod parity).
 
 One direction only (prod → staging, never back), media included, friend untouched. The staging *site* rebuilds against that same copy on the next image build.
@@ -457,11 +458,14 @@ job, CI, or cron, and there is intentionally no `--yes` flag.
 
 ### GitHub auto-deploy
 
-Pushes to `main` build images in CI (`.github/workflows/build-images.yml` →
-public GHCR, tags `<sha>` + `latest`), then the workflow curls each app's
-Dokploy deploy hook (`DOKPLOY_SITE_HOOK` / `DOKPLOY_CMS_HOOK`, stored as
+Pushes to `staging` build images in CI (`.github/workflows/build-images.yml` →
+public GHCR, tags `<sha>` + `latest`), then the workflow curls each staging
+app's Dokploy deploy hook (`DOKPLOY_SITE_HOOK` / `DOKPLOY_CMS_HOOK`, stored as
 GitHub *environment* secrets on the `staging` environment — copy them from
 each staging app's Deployments tab, otherwise redeploy is manual).
+Pushes to `main` build the same images with prod CMS content baked in
+(tags `<sha>` + `release`) but trigger **no deploy** — prod promotion is a
+deliberate manual Deploy of a chosen SHA per app.
 Dokploy pulls the image, no build on the VPS. The GitHub app integration
 webhook (`.../api/webhook/github/<token>`) stays connected but no longer
 triggers Nixpacks builds on migrated apps — provider is `docker` on staging
@@ -493,7 +497,8 @@ Dokploy pulls. Set
 on the `cms` app:
 
 - `SITE_REBUILD_URL` = `https://api.github.com/repos/pierreWagou/atelier-limoun/actions/workflows/build-images.yml/dispatches`
-  with body `{"ref":"main","inputs":{"app":"site"}}`
+  with body `{"ref":"staging","inputs":{"app":"site"}}` on staging
+  (`"ref":"main"` on prod — set `SITE_REBUILD_REF` per CMS accordingly)
 - `SITE_REBUILD_TOKEN` = fine-grained PAT with Actions:read/write on this
   repo (required Bearer — the dispatches API has no anonymous path)
 

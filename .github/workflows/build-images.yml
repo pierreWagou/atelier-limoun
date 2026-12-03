@@ -2,7 +2,7 @@ name: "Build & push images"
 
 on:
   push:
-    branches: [main]
+    branches: [main, staging]
     paths:
       - "site/**"
       - "cms/**"
@@ -18,9 +18,9 @@ on:
         default: both
         options: [both, site, cms]
       strapi_url:
-        description: CMS origin baked into the site image
-        required: true
-        default: https://staging-cms.atelierlimoun.fr
+        description: CMS origin baked into the site image (empty = derive from branch)
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -54,6 +54,8 @@ jobs:
     needs: changes
     if: needs.changes.outputs.site == 'true' || (github.event_name == 'workflow_dispatch' && (inputs.app == 'both' || inputs.app == 'site'))
     runs-on: ubuntu-latest
+    # Staging env holds the staging deploy hooks. Harmless on main-branch runs:
+    # the hook step below only fires on the staging branch.
     environment: staging
     steps:
       - uses: actions/checkout@v4
@@ -69,16 +71,17 @@ jobs:
           push: true
           tags: |
             ${{ env.REGISTRY }}/atelier-limoun-site:${{ github.sha }}
-            ${{ env.REGISTRY }}/atelier-limoun-site:latest
+            ${{ env.REGISTRY }}/atelier-limoun-site:${{ github.ref_name == 'main' && 'release' || 'latest' }}
           build-args: |
-            # Default bakes staging-CMS content (prod CMS lacks the new
-            # types until it is redeployed — see docs). Pass
-            # -f strapi_url=https://cms.atelierlimoun.fr on manual runs
-            # for a prod-content image once prod is migrated.
-            STRAPI_URL=${{ inputs.strapi_url || 'https://staging-cms.atelierlimoun.fr' }}
+            # CMS origin follows the branch unless explicitly overridden via
+            # dispatch input: staging builds bake staging content, main builds
+            # bake prod content (prod CMS must serve the new types first).
+            STRAPI_URL=${{ inputs.strapi_url || (github.ref_name == 'main' && 'https://cms.atelierlimoun.fr' || 'https://staging-cms.atelierlimoun.fr') }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
       - name: Trigger Dokploy redeploy
+        # Staging auto-deploys; main only publishes (prod promotion is deliberate).
+        if: github.ref == 'refs/heads/staging'
         env:
           HOOK: ${{ secrets.DOKPLOY_SITE_HOOK }}
         run: '[ -n "$HOOK" ] && curl -fsS -X POST "$HOOK" || echo "no deploy hook configured, skipping"'
@@ -88,6 +91,8 @@ jobs:
     needs: changes
     if: needs.changes.outputs.cms == 'true' || (github.event_name == 'workflow_dispatch' && (inputs.app == 'both' || inputs.app == 'cms'))
     runs-on: ubuntu-latest
+    # Staging env holds the staging deploy hooks. Harmless on main-branch runs:
+    # the hook step below only fires on the staging branch.
     environment: staging
     steps:
       - uses: actions/checkout@v4
@@ -103,10 +108,12 @@ jobs:
           push: true
           tags: |
             ${{ env.REGISTRY }}/atelier-limoun-cms:${{ github.sha }}
-            ${{ env.REGISTRY }}/atelier-limoun-cms:latest
+            ${{ env.REGISTRY }}/atelier-limoun-cms:${{ github.ref_name == 'main' && 'release' || 'latest' }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
       - name: Trigger Dokploy redeploy
+        # Staging auto-deploys; main only publishes (prod promotion is deliberate).
+        if: github.ref == 'refs/heads/staging'
         env:
           HOOK: ${{ secrets.DOKPLOY_CMS_HOOK }}
         run: '[ -n "$HOOK" ] && curl -fsS -X POST "$HOOK" || echo "no deploy hook configured, skipping"'

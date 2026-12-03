@@ -1,4 +1,4 @@
-name: "Build & push CMS image"
+name: "Build CMS"
 
 on:
   push:
@@ -18,7 +18,7 @@ env:
 
 jobs:
   cms:
-    name: cms image
+    name: build
     runs-on: ubuntu-latest
     environment: staging
     steps:

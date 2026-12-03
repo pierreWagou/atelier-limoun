@@ -1,4 +1,4 @@
-name: "Build & push site image"
+name: "Build site"
 
 on:
   push:
@@ -24,7 +24,7 @@ env:
 
 jobs:
   site:
-    name: site image
+    name: build
     runs-on: ubuntu-latest
     environment: staging
     steps:

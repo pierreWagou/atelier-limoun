@@ -37,7 +37,7 @@ jobs:
               - 'ansible/**'
 
   checks-site:
-    name: Site checks & unit tests
+    name: Site checks
     needs: changes
     if: needs.changes.outputs.site == 'true' || needs.changes.outputs.shared == 'true'
     runs-on: ubuntu-latest
@@ -98,7 +98,7 @@ jobs:
         run: mise run check:cms
 
   ansible:
-    name: Ansible lint
+    name: Ansible checks
     needs: changes
     if: needs.changes.outputs.infra == 'true' || needs.changes.outputs.shared == 'true'
     runs-on: ubuntu-latest
@@ -122,7 +122,7 @@ jobs:
         run: mise run lint:ansible
 
   e2e:
-    name: Build & E2E smoke
+    name: E2E checks
     needs: changes
     if: >-
       needs.changes.outputs.site == 'true' ||

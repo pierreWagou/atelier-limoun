@@ -19,7 +19,7 @@ deploy.atelierlimoun.fr     → Dokploy dashboard
 | CMS | `localhost:1337`, sqlite, demo seed or pulled copy | `staging-cms.*`, own throwaway DB | `cms.atelierlimoun.fr`, Postgres, owner-edited |
 | Site builds against | local CMS (or prod URL in `site/.env`) | staging CMS content (nightly prod copy) | prod CMS |
 | Purpose | schema + design work | review code against real content | the live site |
-| Branch | — | `staging` (auto-deploy on push) | `main` (manual Deploy) |
+| Branch | — | `staging` (auto-deploy on push) | `main` (auto-deploy on push) |
 
 The rule: **code lands on `staging` first (auto-deploys), then merges to `main` for prod (manual deploy); content lives in prod and is pulled down, never pushed up** (except the empty-DB seed). Open PRs against `staging`, never directly against `main` — `main` is protected (no force-pushes, no deletions, CI must pass). The friend edits prod directly and never sees staging. To work locally against her content: `CMS_TRANSFER_TOKEN=<transfer-token> mise run cms:setup` (see the `cms` skill) — after deploying current code to the source CMS, since transfer requires matching schemas.
 
@@ -419,13 +419,14 @@ deferred). Instead:
   **staging** CMS content (nightly prod copy, so it stays representative).
   Stable URL, always reviewable — push to `staging`,
   CI pushes the image, the deploy hook redeploys, check staging, then merge
-  to `main` and promote prod with a manual Deploy.
+  to `main` — prod auto-deploys the same way (rollback = previous Dokploy
+  deployment).
 - **Staging CMS** (`staging-cms.atelierlimoun.fr`): same `cms` image as
   prod, own throwaway DB (sqlite via env override, or a second postgres
   service — never prod's), so CMS code changes can be reviewed without
   touching real content. New image on push to `staging`, same as prod.
-- The friend never sees staging; prod promotion stays a deliberate manual
-  Deploy per app (rollback = previous Dokploy deployment).
+- The friend never sees staging; both lanes auto-deploy, so merging to `main`
+  ships prod (rollback = previous Dokploy deployment).
 - **Schema changes ship in two waves, CMS first.** The CI DAG builds the CMS
   image before the site image, but that only orders the *builds* — the site
   bakes the *live* CMS at build time, so the new content types must be live
@@ -466,14 +467,15 @@ job, CI, or cron, and there is intentionally no `--yes` flag.
 
 ### GitHub auto-deploy
 
-Pushes to `staging` build images in CI (`build-site.yml`, `build-cms.yml` →
-public GHCR, tags `<sha>` + `latest`), then each workflow curls its staging
-app's Dokploy deploy hook (`DOKPLOY_SITE_HOOK` / `DOKPLOY_CMS_HOOK`, stored as
-GitHub *environment* secrets on the `staging` environment — copy them from
-each staging app's Deployments tab, otherwise redeploy is manual).
-Pushes to `main` build the same images with prod CMS content baked in
-(tags `<sha>` + `release`) but trigger **no deploy** — prod promotion is a
-deliberate manual Deploy of a chosen SHA per app.
+Both lanes auto-deploy. Pushes to `staging` build images in CI
+(`build-site.yml`, `build-cms.yml` → public GHCR, tags `<sha>` + `latest`),
+then each workflow curls its staging app's Dokploy deploy hook; pushes to
+`main` build the same images with prod CMS content baked in (tags `<sha>` +
+`release`) and curl the prod app's hook. The branch selects the target via the
+job's GitHub environment (`staging` vs `production`): each environment holds
+its own `DOKPLOY_SITE_HOOK` / `DOKPLOY_CMS_HOOK` secrets (copy them from each
+app's Deployments tab in Dokploy, otherwise that lane's redeploy is skipped
+with a log line, not failed).
 Dokploy pulls the image, no build on the VPS. The GitHub app integration
 webhook (`.../api/webhook/github/<token>`) stays connected but no longer
 triggers Nixpacks builds on migrated apps — provider is `docker` on staging

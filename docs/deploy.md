@@ -491,12 +491,21 @@ via `docker exec` on the postgres container — the next load redirects `/`
 unrecognized sessions before re-registering.
 :::
 
-## 4. Auto-rebuild after CMS publish
+## 4. Auto-rebuild after CMS publish or CMS redeploy
 
-Primary path (chosen 2026-10, versioned in git): the Strapi lifecycle code
-(`cms/src/api/*/content-types/*/lifecycle.ts` → `cms/src/api/shared/rebuild.ts`)
-POSTs to `SITE_REBUILD_URL` on every Page/Galerie publish. Since the 2026-11
-GHCR switch that URL is the **GitHub `workflow_dispatch` API** for
+Two triggers, same dispatch — both originate in Strapi, so the pipeline is
+event-driven instead of polled:
+
+- **Content publish** (chosen 2026-10, versioned in git): the Strapi lifecycle
+  code (`cms/src/api/*/content-types/*/lifecycle.ts` → `cms/src/api/shared/rebuild.ts`)
+  POSTs to `SITE_REBUILD_URL` on every Page/Galerie publish.
+- **Fresh CMS code deployed** (2026-12, same mechanism): `announceBuild` in
+  `cms/src/index.ts` POSTs once per new image — it compares the baked-in
+  `BUILD_SHA` (CI passes `github.sha` as a Docker build-arg) against the last
+  announced value in `core_store`, so plain restarts stay silent. Local builds
+  have no `BUILD_SHA` and never announce.
+
+Since the 2026-11 GHCR switch that URL is the **GitHub `workflow_dispatch` API** for
 `build-images.yml` (not the Dokploy hook — Dokploy no longer builds): the
 workflow rebuilds the site image, pushes it, then curls the site app's
 Dokploy deploy hook (`DOKPLOY_SITE_HOOK`, a `staging`-environment secret) so

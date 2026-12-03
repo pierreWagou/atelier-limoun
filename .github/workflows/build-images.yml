@@ -115,6 +115,8 @@ jobs:
           tags: |
             ${{ env.REGISTRY }}/atelier-limoun-cms:${{ github.sha }}
             ${{ env.REGISTRY }}/atelier-limoun-cms:${{ github.ref_name == 'main' && 'release' || 'latest' }}
+          build-args: |
+            BUILD_SHA=${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
       - name: Trigger Dokploy redeploy

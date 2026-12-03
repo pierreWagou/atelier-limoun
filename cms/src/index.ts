@@ -365,7 +365,7 @@ async function announceBuild({ strapi }: { strapi: Core.Strapi }) {
         'Content-Type': 'application/json',
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
-      body: JSON.stringify({ ref, inputs: { app: 'site' } }),
+      body: JSON.stringify({ ref }),
     });
     if (!res.ok) throw new Error(`dispatch failed: ${res.status} ${res.statusText}`);
     await store.set({ value: buildSha });

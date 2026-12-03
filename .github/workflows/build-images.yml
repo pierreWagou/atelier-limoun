@@ -51,8 +51,14 @@ jobs:
 
   site:
     name: site image
-    needs: changes
-    if: needs.changes.outputs.site == 'true' || (github.event_name == 'workflow_dispatch' && (inputs.app == 'both' || inputs.app == 'site'))
+    # Ordered after cms: a broken CMS build fails fast instead of also
+    # wasting a site build. Note this only orders the *builds* — the site
+    # bakes the live CMS at build time, so the deploy order (CMS live first,
+    # then rebuild the site; see runbook "Review flow") is what actually
+    # guarantees schema compatibility. needs.cms.result is 'skipped' when the
+    # cms job doesn't run (site-only changes), which must not block the build.
+    needs: [changes, cms]
+    if: (needs.changes.outputs.site == 'true' || (github.event_name == 'workflow_dispatch' && (inputs.app == 'both' || inputs.app == 'site'))) && !failure() && !cancelled()
     runs-on: ubuntu-latest
     # Staging env holds the staging deploy hooks. Harmless on main-branch runs:
     # the hook step below only fires on the staging branch.

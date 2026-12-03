@@ -425,6 +425,13 @@ deferred). Instead:
   touching real content. New image on push to `staging`, same as prod.
 - The friend never sees staging; prod promotion stays a deliberate manual
   Deploy per app (rollback = previous Dokploy deployment).
+- **Schema changes ship in two waves, CMS first.** The CI DAG builds the CMS
+  image before the site image, but that only orders the *builds* — the site
+  bakes the *live* CMS at build time, so the new content types must be live
+  before the site rebuilds against them. Procedure: deploy the CMS, verify
+  the new endpoints answer (e.g. `curl .../api/<type>?pagination[limit]=1`),
+  then rebuild/redeploy the site. A red site build after a schema change
+  almost always means this order was skipped, not that the code is broken.
 
 ### Staging content refresh (nightly prod → staging-cms)
 

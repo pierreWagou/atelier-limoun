@@ -59,10 +59,15 @@ test('header shows the site brand (logo image or name)', async ({ page }) => {
 
 test('head declares favicon, touch icon and theme color', async ({ page }) => {
   await page.goto('/');
-  await expect(page.locator('link[rel="icon"][href="/favicon-light.png"]')).toHaveCount(1);
-  await expect(page.locator('link[rel="icon"][href="/favicon-dark.png"]')).toHaveCount(1);
+  await expect(page.locator('#theme-icon')).toHaveAttribute('href', '/favicon-light.png');
   await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveCount(1);
   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#faf7f2');
+});
+
+test('favicon follows the OS color scheme', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto('/');
+  await expect(page.locator('#theme-icon')).toHaveAttribute('href', '/favicon-dark.png');
 });
 
 test('footer shows the social links with icons', async ({ page }) => {

@@ -47,9 +47,18 @@ const currentPath = Astro.url.pathname;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title} — {siteName}</title>
     {description && <meta name="description" content={description} />}
-    <link rel="icon" type="image/png" href="/favicon-dark.png" media="(prefers-color-scheme: dark)" />
-    <link rel="icon" type="image/png" href="/favicon-light.png" media="(prefers-color-scheme: light)" />
-    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" id="theme-icon" type="image/png" href="/favicon-light.png" />
+    <script>
+      const icon = document.getElementById('theme-icon');
+      const mq = matchMedia('(prefers-color-scheme: dark)');
+      const applyIcon = () => {
+        if (icon instanceof HTMLLinkElement) {
+          icon.href = mq.matches ? '/favicon-dark.png' : '/favicon-light.png';
+        }
+      };
+      applyIcon();
+      mq.addEventListener('change', applyIcon);
+    </script>
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="theme-color" content="#faf7f2" />
   </head>

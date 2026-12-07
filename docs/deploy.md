@@ -447,6 +447,7 @@ first build):
 | `STRAPI_URL` | `https://cms.atelierlimoun.fr` (public origin; dev fallback `http://localhost:1337` in `site/src/lib/strapi.ts` is for local dev only) |
 | Contact form | posts to the CMS itself (`POST <STRAPI_URL>/api/contact/submit`, validated + throttled server-side, stored as `contact-message`, owner notified by email). No third-party endpoint. Verify on staging first: submit once, check the entry in Strapi admin and the owner inbox. |
 | Staging indexing | off by default: `site/nginx.conf` (shipped in the image) sends `X-Robots-Tag: noindex, nofollow` for the staging host only — the same thing Vercel/Netlify do for previews. Prod responses carry no such header, and `robots.txt` stays crawlable on both hosts (a `Disallow` would stop crawlers from fetching pages, hiding the header and leaving URL-only entries in the index). Verify after deploy: `curl -sI https://staging.atelierlimoun.fr/ \| grep -i x-robots-tag` |
+| Redirects | relative (`absolute_redirect off` in `site/nginx.conf`): behind the tunnel everything is plain HTTP, so absolute redirects would downgrade https clients to `http://` on every hop (breaks CMS preview iframes, adds a round trip for everyone else). Verify: `curl -sI https://staging.atelierlimoun.fr/contact \| grep -i location` must print a path, not an `http://` URL |
 
 ### Review flow: staging, not per-PR previews
 

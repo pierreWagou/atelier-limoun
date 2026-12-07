@@ -34,7 +34,8 @@
         "command": ["npx", "-y", "@dokploy/mcp"],
         "environment": {
           "DOKPLOY_URL": "https://deploy.atelierlimoun.fr",
-          "DOKPLOY_API_KEY": "{file:./.secrets/dokploy-api-key}"
+          "DOKPLOY_API_KEY": "{file:./.secrets/dokploy-api-key}",
+          "DOKPLOY_TOOL_PRESET": "minimal"
         }
       }
     }

@@ -162,7 +162,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: |
-            cms/build
+            cms/dist
             cms/.strapi
           key: strapi-${{ runner.os }}-${{ hashFiles('.node-version', 'cms/package-lock.json', 'cms/src/**', 'cms/config/**', 'cms/public/**', 'cms/tsconfig.json') }}
           restore-keys: |

@@ -93,7 +93,7 @@ const currentPath = Astro.url.pathname;
     <meta name="theme-color" content="#faf7f2" />
   </head>
   <body>
-    <header class="flex flex-col items-center gap-4 max-w-shell mx-auto px-5 py-6">
+    <header class="flex flex-col items-center gap-10 max-w-shell mx-auto px-5 pt-[30px] pb-5">
       <a href="/" class="inline-block text-[1.6rem] no-underline text-ink font-display">
         {logo ? (
           <img src={logo} alt={siteName} width="180" height="60" class="block max-h-[3.5rem] w-auto" />
@@ -101,7 +101,7 @@ const currentPath = Astro.url.pathname;
           siteName
         )}
       </a>
-      <nav class="flex flex-wrap justify-center gap-2" aria-label="Principal">
+      <nav class="flex flex-wrap justify-center gap-x-5 gap-y-3 md:gap-x-10 md:gap-y-2" aria-label="Principal">
         {navItems.map((item) => {
           const active =
             item.href === '/' ? currentPath === '/' : currentPath.startsWith(item.href);
@@ -110,7 +110,7 @@ const currentPath = Astro.url.pathname;
               href={item.href}
               aria-current={active ? 'page' : undefined}
               class:list={[
-                'no-underline text-ink text-[0.875rem] uppercase tracking-[0.04em]',
+                'no-underline text-ink text-[0.75rem] md:text-[0.875rem] uppercase tracking-[0.04em]',
                 active && 'font-bold',
               ]}
             >

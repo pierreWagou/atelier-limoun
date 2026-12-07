@@ -114,13 +114,6 @@ jobs:
 
       - uses: jdx/mise-action@v2
 
-      - name: Cache Ansible collections
-        id: ansible-collections-cache
-        uses: actions/cache@v4
-        with:
-          path: ~/.ansible/collections
-          key: ansible-${{ runner.os }}-${{ hashFiles('ansible/requirements.yml') }}
-
       # Tools come from mise.toml (pinned versions); the lint command itself
       # is a mise task (the command registry).
       # CI runners auto-trust the config (see `mise trust --help`); the pipx
@@ -157,19 +150,7 @@ jobs:
         run: npm ci
         working-directory: site
 
-      - name: Cache Strapi admin build
-        id: strapi-build-cache
-        uses: actions/cache@v4
-        with:
-          path: |
-            cms/build
-            cms/.strapi
-          key: strapi-${{ runner.os }}-${{ hashFiles('.node-version', 'cms/package-lock.json', 'cms/src/**', 'cms/config/**', 'cms/public/**', 'cms/tsconfig.json') }}
-          restore-keys: |
-            strapi-${{ runner.os }}-
-
       - name: Build Strapi admin
-        if: steps.strapi-build-cache.outputs.cache-hit != 'true'
         working-directory: cms
         run: npm run build
 
@@ -195,18 +176,10 @@ jobs:
         env:
           STRAPI_URL: http://localhost:1337
 
-      - name: Cache Playwright browsers
-        id: playwright-cache
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('site/package-lock.json') }}
-
       - name: Install Playwright system deps
         run: npm exec --prefix site -- playwright install-deps chromium
 
       - name: Install Playwright Chromium
-        if: steps.playwright-cache.outputs.cache-hit != 'true'
         run: npm exec --prefix site -- playwright install chromium
 
       - name: Run E2E smoke tests

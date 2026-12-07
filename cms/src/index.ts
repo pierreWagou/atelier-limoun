@@ -474,14 +474,27 @@ import { triggerSiteRebuild } from './api/shared/rebuild';
 // Types whose changes must never rebuild the site (machine-written, not content).
 const NO_REBUILD_UIDS = new Set(['api::contact-message.contact-message']);
 
-// One subscriber for every content type, present and future: Strapi emits
-// entry.publish on the event hub for all of them. Replaces the old per-type
-// lifecycles.ts files (which silently missed new types).
+// One subscriber for every content type, present and future. Replaces the old
+// per-type lifecycles.ts files (which silently missed new types).
+// - entry.publish fires for draft-and-publish types (Page, Galerie, Prestation).
+// - entry.create/entry.update fire for types without drafts (Global, Home,
+//   Contact single types save straight to published). Draft saves carry no
+//   publishedAt, so the guard skips them.
 async function subscribePublishRebuild({ strapi }: { strapi: Core.Strapi }) {
   strapi.eventHub.on('entry.publish', async ({ uid }: { uid: string }) => {
     if (NO_REBUILD_UIDS.has(uid)) return;
     await triggerSiteRebuild();
   });
+  for (const event of ['entry.create', 'entry.update'] as const) {
+    strapi.eventHub.on(
+      event,
+      async ({ uid, entry }: { uid: string; entry?: { publishedAt?: unknown } }) => {
+        if (NO_REBUILD_UIDS.has(uid)) return;
+        if (!entry?.publishedAt) return;
+        await triggerSiteRebuild();
+      },
+    );
+  }
 }
 
 // Announce a fresh build so CI rebuilds the site against this CMS version,

@@ -10,71 +10,83 @@
     "siteName": {
       "type": "string",
       "required": true,
-      "default": "Atelier Limoun"
+      "default": "Atelier Limoun",
+      "description": "Nom du site : affiché dans l'en-tête, le pied de page et l'onglet du navigateur."
     },
     "tagline": {
-      "type": "string"
+      "type": "string",
+      "description": "Courte phrase d'ambiance ; sert aussi de description par défaut pour Google."
     },
     "contactEmail": {
-      "type": "email"
+      "type": "email",
+      "description": "Adresse affichée dans le pied de page ; reçoit aussi les messages du formulaire (sauf réglage MAIL_TO)."
     },
     "contactPhone": {
-      "type": "string"
+      "type": "string",
+      "description": "Numéro affiché dans le pied de page."
     },
     "address": {
-      "type": "text"
+      "type": "text",
+      "description": "Adresse affichée dans le pied de page ; aide le référencement local."
     },
     "socialLinks": {
       "type": "component",
       "repeatable": true,
-      "component": "shared.social-link"
+      "component": "shared.social-link",
+      "description": "Icônes du pied de page, dans l'ordre d'affichage."
     },
     "logo": {
       "type": "media",
-      "allowedTypes": ["images"]
+      "allowedTypes": ["images"],
+      "description": "Logo affiché en haut de chaque page."
     },
     "footerText": {
-      "type": "text"
+      "type": "text",
+      "description": "Texte du pied de page, après le nom du site."
     },
     "galleryTitle": {
       "type": "string",
-      "description": "Title of the galerie index page and nav entry"
+      "description": "Titre de la page Galerie et entrée du menu."
     },
     "ctaTitle": {
       "type": "string",
-      "description": "Shared contact call-to-action title shown above the footer"
+      "description": "Titre du bandeau de contact affiché avant le pied de page."
     },
     "ctaButtonLabel": {
       "type": "string",
-      "description": "Shared contact call-to-action button label"
+      "description": "Texte du bouton du bandeau de contact."
+    },
+    "ctaSubtitle": {
+      "type": "text",
+      "description": "Texte affiché sous le titre du bandeau de contact."
     },
     "moreLabel": {
       "type": "string",
-      "description": "Card button label, e.g. En savoir +"
+      "description": "Texte des boutons des cartes d'accueil, ex : En savoir +."
     },
     "stepsTitle": {
       "type": "string",
-      "description": "Prestation process section title, e.g. Fonctionnement"
+      "description": "Titre de la section Fonctionnement sur les pages Toiles et Papeterie."
     },
     "formulesTitle": {
       "type": "string",
-      "description": "Prestation pricing section title, e.g. Formules"
+      "description": "Titre de la section des prix sur les pages Toiles et Papeterie."
     },
     "detailsTitle": {
       "type": "string",
-      "description": "Prestation practical-details section title, e.g. Détails pratiques"
+      "description": "Titre de la section des détails pratiques."
     },
     "testimonialsTitle": {
       "type": "string",
-      "description": "Prestation testimonial section title; the site appends a brown heart"
+      "description": "Titre de la section des témoignages (un cœur est ajouté automatiquement)."
     },
     "pricePrefix": {
       "type": "string",
-      "description": "Price prefix, e.g. À partir de"
+      "description": "Texte affiché devant les prix, ex : À partir de."
     },
     "includesLabel": {
       "type": "string",
-      "description": "Formule contents label, e.g. Comprend :"
+      "description": "Titre de la liste du contenu des formules, ex : Comprend :."
     }
   }
 }

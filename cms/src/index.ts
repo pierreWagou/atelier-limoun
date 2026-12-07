@@ -79,11 +79,13 @@ async function seedDemoContent({ strapi }: { strapi: Core.Strapi }) {
         data: {
           siteName: 'Atelier Limoun',
           tagline: 'Créations artisanales',
-          contactEmail: 'contact@atelier-limoun.fr',
+          contactEmail: 'contact@atelierlimoun.fr',
           footerText: 'Atelier Limoun — tous droits réservés',
           socialLinks: [{ network: 'instagram', url: 'https://instagram.com/atelier.limoun' }],
           galleryTitle: 'Galerie',
           ctaTitle: 'Une question ?',
+          ctaSubtitle:
+            "J'ai hâte d'en savoir plus sur votre histoire\net de découvrir ce que nous pourrions imaginer ensemble !",
           ctaButtonLabel: 'Parlons de votre projet',
           moreLabel: 'En savoir +',
           stepsTitle: 'Fonctionnement',
@@ -100,6 +102,8 @@ async function seedDemoContent({ strapi }: { strapi: Core.Strapi }) {
       await backfillEmpty(strapi, 'api::global.global', {
         galleryTitle: 'Galerie',
         ctaTitle: 'Une question ?',
+        ctaSubtitle:
+          "J'ai hâte d'en savoir plus sur votre histoire\net de découvrir ce que nous pourrions imaginer ensemble !",
         ctaButtonLabel: 'Parlons de votre projet',
         moreLabel: 'En savoir +',
         stepsTitle: 'Fonctionnement',

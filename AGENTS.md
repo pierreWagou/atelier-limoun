@@ -2,7 +2,7 @@
 
 ## Project
 
-Showcase website for a friend's craft atelier — `atelier-limoun.fr`.
+Showcase website for a friend's craft atelier — `atelierlimoun.fr`.
 Astro 7 static site (`site/`) + Strapi 5 headless CMS (`cms/`) on a single VPS behind Dokploy and Cloudflare. Human onboarding lives in the [README](README.md).
 
 ## Source of truth
@@ -10,6 +10,7 @@ Astro 7 static site (`site/`) + Strapi 5 headless CMS (`cms/`) on a single VPS b
 - **The CMS owns content, the site owns design.** Editorial copy, images, prices, and testimonials live in Strapi and are fetched at build time — never hardcode them in components.
 - The agent **may reorganize CMS content** (entries, components, media) to fit the site structure, using the `strapi-local` server (repo `opencode.json`, local CMS) — writes are local-only, staging/prod MCP servers are read-only by permission rules. Content edits are normal work, not schema drift: keep copy verbatim, publish what the site reads, delete what the site no longer renders.
 - Schema changes still follow the CMS contract below — content changes don't.
+- **Penpot drives design and is read-only.** The site replicates the Penpot base; never create, update, or delete Penpot content via tools. Read designs when a task needs them and route any design change back to the user.
 
 ## Rules
 

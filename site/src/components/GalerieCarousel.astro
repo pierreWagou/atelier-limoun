@@ -15,17 +15,17 @@ const cards = galeries.slice(0, 6);
 {
   cards.length > 0 && (
     <section aria-label="Galerie">
-      <h2 class="section-title mb-10">{title}</h2>
+      <h2 class="section-title mb-10 text-[3rem] leading-[1.05]">{title}</h2>
       <div class="flex items-center gap-2" data-carousel>
-        <button class="flex-none w-9 h-9 border border-sage rounded-full bg-transparent text-sage text-[1.25rem] leading-none cursor-pointer" type="button" data-scroll="prev" aria-label="Galerie précédente">
+        <button class="flex-none w-9 h-9 border border-sage rounded-full bg-transparent text-ink text-[1.25rem] leading-none cursor-pointer" type="button" data-scroll="prev" aria-label="Galerie précédente">
           ‹
         </button>
-        <div class="overflow-x-auto flex-1 min-w-0 group" data-carousel-viewport>
-          <ul class="gallery-marquee animate-marquee motion-reduce:animate-none group-hover:[animation-play-state:paused] group-focus-within:[animation-play-state:paused] flex overflow-x-auto snap-x list-none m-0 px-2 pb-4" data-carousel-list>
+        <div class="overflow-x-auto flex-1 min-w-0" data-carousel-viewport>
+          <ul class="flex overflow-x-auto snap-x list-none m-0 p-0 pb-4" data-carousel-list>
             {cards.map((galerie) => {
               const cover = mediaUrl(galerie.coverImage);
               return (
-                <li class="flex-[0_0_min(70%,18rem)] snap-center">
+                <li class="flex-[0_0_min(70%,18rem)] snap-center pr-5">
                   <a class="no-underline text-inherit" href={`/galerie/${galerie.slug}`}>
                     {
                       cover ? (
@@ -34,37 +34,15 @@ const cards = galeries.slice(0, 6);
                         <span class="block w-full aspect-[4/3] rounded bg-hairline" aria-hidden="true" />
                       )
                     }
-                    <h3>{galerie.title}</h3>
-                    {galerie.description && <p>{galerie.description}</p>}
-                  </a>
-                </li>
-              );
-            })}
-            {cards.map((galerie) => {
-              const cover = mediaUrl(galerie.coverImage);
-              return (
-                <li class="flex-[0_0_min(70%,18rem)] snap-center" aria-hidden="true">
-                  <a
-                    class="no-underline text-inherit"
-                    href={`/galerie/${galerie.slug}`}
-                    tabindex="-1"
-                  >
-                    {
-                      cover ? (
-                        <img src={cover} alt="" loading="lazy" class="block w-full aspect-[4/3] object-cover rounded" />
-                      ) : (
-                        <span class="block w-full aspect-[4/3] rounded bg-hairline" aria-hidden="true" />
-                      )
-                    }
-                    <h3>{galerie.title}</h3>
-                    {galerie.description && <p>{galerie.description}</p>}
+                    <h3 class="text-[1.1875rem] leading-[1.05]">{galerie.title}</h3>
+                    {galerie.description && <p class="text-[0.9375rem] leading-[1.6]">{galerie.description}</p>}
                   </a>
                 </li>
               );
             })}
           </ul>
         </div>
-        <button class="flex-none w-9 h-9 border border-sage rounded-full bg-transparent text-sage text-[1.25rem] leading-none cursor-pointer" type="button" data-scroll="next" aria-label="Galerie suivante">
+        <button class="flex-none w-9 h-9 border border-sage rounded-full bg-transparent text-ink text-[1.25rem] leading-none cursor-pointer" type="button" data-scroll="next" aria-label="Galerie suivante">
           ›
         </button>
       </div>

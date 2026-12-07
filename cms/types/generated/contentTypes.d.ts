@@ -485,7 +485,7 @@ export interface ApiContactMessageContactMessage
 export interface ApiContactContact extends Struct.SingleTypeSchema {
   collectionName: 'contacts';
   info: {
-    description: 'Contact page form: fields are owner-editable, delivery is configured in deploy env';
+    description: "Formulaire de la page Contact : les champs sont modifiables, l'envoi est r\u00E9gl\u00E9 dans la configuration.";
     displayName: 'Contact form';
     pluralName: 'contacts';
     singularName: 'contact';
@@ -566,6 +566,7 @@ export interface ApiGlobalGlobal extends Struct.SingleTypeSchema {
     createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
     ctaButtonLabel: Schema.Attribute.String;
+    ctaSubtitle: Schema.Attribute.Text;
     ctaTitle: Schema.Attribute.String;
     detailsTitle: Schema.Attribute.String;
     footerText: Schema.Attribute.Text;

@@ -7,10 +7,12 @@
   "attributes": {
     "quote": {
       "type": "text",
-      "required": true
+      "required": true,
+      "description": "Texte du témoignage."
     },
     "author": {
-      "type": "string"
+      "type": "string",
+      "description": "Prénom de l'autrice ou de l'auteur."
     }
   }
 }

@@ -45,9 +45,9 @@ test('contact page is reachable from the CTA', async ({ page }) => {
 
 test('global contact info is shown in the footer', async ({ page }) => {
   await page.goto('/');
-  await expect(
-    page.getByRole('contentinfo').getByRole('link', { name: 'contact@atelier-limoun.fr' }),
-  ).toBeVisible();
+  const mailLink = page.getByRole('contentinfo').getByRole('link', { name: /@/ });
+  await expect(mailLink).toBeVisible();
+  await expect(mailLink).toHaveAttribute('href', /^mailto:/);
 });
 
 test('header shows the site brand (logo image or name)', async ({ page }) => {
@@ -59,9 +59,15 @@ test('header shows the site brand (logo image or name)', async ({ page }) => {
 
 test('head declares favicon, touch icon and theme color', async ({ page }) => {
   await page.goto('/');
-  await expect(page.locator('link[rel="icon"][href="/favicon-32x32.png"]')).toHaveCount(1);
+  await expect(page.locator('#theme-icon')).toHaveAttribute('href', '/favicon-light.png');
   await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveCount(1);
   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#faf7f2');
+});
+
+test('favicon follows the OS color scheme', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto('/');
+  await expect(page.locator('#theme-icon')).toHaveAttribute('href', '/favicon-dark.png');
 });
 
 test('footer shows the social links with icons', async ({ page }) => {

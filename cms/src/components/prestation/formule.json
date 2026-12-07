@@ -7,14 +7,16 @@
   "attributes": {
     "name": {
       "type": "string",
-      "required": true
+      "required": true,
+      "description": "Nom de la formule."
     },
     "description": {
       "type": "richtext",
-      "description": "Tagline + included items; rendered as markdown on the site"
+      "description": "Texte et contenu inclus ; mis en forme automatiquement sur le site."
     },
     "price": {
-      "type": "string"
+      "type": "string",
+      "description": "Prix affiché, ex : À partir de 120 € ou Sur devis."
     }
   }
 }

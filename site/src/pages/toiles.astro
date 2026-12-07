@@ -2,6 +2,7 @@
 import PrestationPage from '../components/PrestationPage.astro';
 import Base from '../layouts/Base.astro';
 import { renderCmsContent } from '../lib/markdown';
+import { excerptOf } from '../lib/seo';
 import { getGlobal, getPage, getPrestation, mediaUrl } from '../lib/strapi';
 
 // Structured entry first, owner's prose page second, fallback last.
@@ -33,7 +34,7 @@ const ctaButtonLabel = global?.ctaButtonLabel ?? 'Parlons de votre projet';
       ctaButtonLabel={ctaButtonLabel}
     />
   ) : page ? (
-    <Base title={page.title ?? 'Toiles'}>
+    <Base title={page.title ?? 'Toiles'} description={excerptOf(page.content)} image={hero ?? undefined}>
       <section class="hero">
         <h1>{page.title}</h1>
         {hero && <img src={hero} alt={page.title ?? ''} />}

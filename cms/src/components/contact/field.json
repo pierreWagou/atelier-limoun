@@ -7,28 +7,32 @@
   "attributes": {
     "label": {
       "type": "string",
-      "required": true
+      "required": true,
+      "description": "Texte affiché au-dessus du champ."
     },
     "name": {
       "type": "string",
       "required": true,
-      "description": "Form field name sent to the form service, e.g. prenom"
+      "description": "Nom technique du champ (lettres sans accent) : utilisé pour enregistrer les messages — ne pas renommer après usage."
     },
     "kind": {
       "type": "enumeration",
       "required": true,
-      "enum": ["text", "email", "tel", "date", "textarea", "checkboxes"]
+      "enum": ["text", "email", "tel", "date", "textarea", "checkboxes"],
+      "description": "Type de champ : texte, email, téléphone, date, grand texte ou cases à cocher."
     },
     "required": {
       "type": "boolean",
-      "default": false
+      "default": false,
+      "description": "Champ obligatoire pour envoyer le formulaire."
     },
     "placeholder": {
-      "type": "string"
+      "type": "string",
+      "description": "Exemple affiché en grisé dans le champ vide."
     },
     "options": {
       "type": "text",
-      "description": "Checkbox choices, one per line: Label | value"
+      "description": "Choix des cases à cocher, un par ligne : Étiquette | valeur."
     }
   }
 }

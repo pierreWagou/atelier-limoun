@@ -1,6 +1,6 @@
-# Deployment runbook — VPS + Dokploy
+# Deployment — workflow + ops runbook
 
-Ops guide for deploying and operating atelier-limoun.fr. Architecture and local development live in the [README](../README.md).
+How code ships, and how the infrastructure it ships to is built and operated.
 
 Production topology:
 
@@ -22,6 +22,43 @@ deploy.atelierlimoun.fr     → Dokploy dashboard
 | Branch | — | `staging` (auto-deploy on push) | `main` (auto-deploy on push) |
 
 The rule: **code lands on `staging` first (auto-deploys), then merges to `main` for prod (manual deploy); content lives in prod and is pulled down, never pushed up** (except the empty-DB seed). Open PRs against `staging`, never directly against `main` — `main` is protected (no force-pushes, no deletions, CI must pass). The friend edits prod directly and never sees staging. To work locally against her content: `CMS_TRANSFER_TOKEN=<transfer-token> mise run cms:setup` (see the `cms` skill) — after deploying current code to the source CMS, since transfer requires matching schemas.
+
+## How code ships
+
+Principles: **images, not builds, ship** (CI builds into GHCR; Dokploy only pulls — nothing compiles on the VPS). **Branch selects the target** (`staging` → `:latest`, `main` → `:release`). **The site bakes the live CMS**, so CMS and site deploys are ordered, not simultaneous (see Schema waves below).
+
+```mermaid
+graph TD
+    PR[PR against staging] --> CI[CI checks and E2E]
+    CI --> ST[Push to staging, images built, auto-deploy]
+    ST --> RV[Review on staging site]
+    RV --> M[Merge staging into main]
+    M --> P[Prod images built, auto-deploy]
+```
+
+`ci.yml` runs on pushes to `main`/`staging` and on pull requests; a changes job scopes the rest:
+
+| Job | When | What |
+|---|---|---|
+| `checks-site` | `site/**` changed | Biome, design tokens (`check:design`), `astro check`, Vitest |
+| `checks-cms` | `cms/**` changed | Biome, `tsc --noEmit` |
+| `ansible` | `ansible/**` changed | `ansible-lint` |
+| `e2e` | site, cms, or shared changed | Seeded SQLite Strapi + `astro build` + Playwright smoke |
+
+`build-site.yml` / `build-cms.yml` push to GHCR, then curl that lane's Dokploy hook (a missing hook skips the redeploy with a log line instead of failing):
+
+| Lane | `STRAPI_URL` baked in | Tags |
+|---|---|---|
+| staging | `https://staging-cms.atelierlimoun.fr` | `:<sha>` + `:latest` |
+| prod | `https://cms.atelierlimoun.fr` | `:<sha>` + `:release` |
+
+Rollback is always "previous Dokploy deployment" — no forward fix required. Per-PR preview deployments are **off** (nested `*.preview.*` hostnames can never terminate TLS behind the tunnel); `staging.*` is the review lane instead.
+
+**Schema changes ship in two waves, CMS first.** Deploy the CMS, verify the new endpoints answer (`curl .../api/<type>?pagination[limit]=1`), then rebuild the site. A red site build after a schema change almost always means this order was skipped. Same-change rule: schema change = client (`site/src/lib/strapi.ts`) + bootstrap seed (`cms/src/index.ts`) + E2E specs if touched.
+
+**Content-triggered rebuilds** (full mechanism in §4): publishing in Strapi dispatches `build-site.yml` via `workflow_dispatch`, as does a fresh CMS deploy announcing its `BUILD_SHA`. Related flows: the nightly staging refresh (Scheduled Job, prod → staging transfer) and the exceptional human-only `mise run cms:push staging|prod`.
+
+**Verification checklist** (per deploy): review the changed pages on staging and submit the contact form once (entry in Strapi admin + owner inbox); after promotion, `curl -sI https://atelierlimoun.fr/` must print no `x-robots-tag` (the `noindex` header is staging-only — verify it prints on staging); after a CMS deploy, confirm the site rebuilt (new `BUILD_SHA` announced in CMS logs → workflow dispatch → Dokploy redeploy).
 
 ## 1. VPS (one-time, reproducible via Ansible)
 
@@ -374,6 +411,7 @@ Env (secrets never committed — `.env.example` holds placeholders only):
 | `APP_KEYS`, `JWT_SECRET` | fresh `openssl rand -hex 16` (APP_KEYS: two comma-separated) |
 | `API_TOKEN_SALT`, `ADMIN_JWT_SECRET`, `TRANSFER_TOKEN_SALT` | fresh `openssl rand -hex 16` each |
 | `SITE_REBUILD_URL` (+ optional `SITE_REBUILD_TOKEN`) | the site app's Dokploy deploy hook — see §4 |
+| `CLIENT_URL` | frontend opened by the admin Preview button: `https://staging.atelierlimoun.fr` on staging CMS, `https://atelierlimoun.fr` on prod CMS |
 | `SMTP_HOST/PORT/USER/PASS` (+ optional `SMTP_SECURE`) | relay for contact-form notifications (`MAIL_FROM` sender, `MAIL_TO` override; recipient defaults to the global `contactEmail`). Without SMTP the entries are still saved and the failure is only logged — set this before announcing the form live |
 
 Two traps:
@@ -408,6 +446,8 @@ first build):
 |---|---|
 | `STRAPI_URL` | `https://cms.atelierlimoun.fr` (public origin; dev fallback `http://localhost:1337` in `site/src/lib/strapi.ts` is for local dev only) |
 | Contact form | posts to the CMS itself (`POST <STRAPI_URL>/api/contact/submit`, validated + throttled server-side, stored as `contact-message`, owner notified by email). No third-party endpoint. Verify on staging first: submit once, check the entry in Strapi admin and the owner inbox. |
+| Staging indexing | off by default: `site/nginx.conf` (shipped in the image) sends `X-Robots-Tag: noindex, nofollow` for the staging host only — the same thing Vercel/Netlify do for previews. Prod responses carry no such header, and `robots.txt` stays crawlable on both hosts (a `Disallow` would stop crawlers from fetching pages, hiding the header and leaving URL-only entries in the index). Verify after deploy: `curl -sI https://staging.atelierlimoun.fr/ \| grep -i x-robots-tag` |
+| Redirects | relative (`absolute_redirect off` in `site/nginx.conf`): behind the tunnel everything is plain HTTP, so absolute redirects would downgrade https clients to `http://` on every hop (breaks CMS preview iframes, adds a round trip for everyone else). Verify: `curl -sI https://staging.atelierlimoun.fr/contact \| grep -i location` must print a path, not an `http://` URL |
 
 ### Review flow: staging, not per-PR previews
 

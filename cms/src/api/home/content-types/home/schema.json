@@ -9,38 +9,42 @@
   "attributes": {
     "title": {
       "type": "string",
-      "required": true
+      "required": true,
+      "description": "Titre de l'accueil pour l'onglet du navigateur et Google (le grand titre visible se règle dans heroTitle)."
     },
     "subtitle": {
-      "type": "text"
+      "type": "text",
+      "description": "Phrase sous le grand titre ; sert aussi de description Google de l'accueil."
     },
     "heroImage": {
       "type": "media",
       "allowedTypes": ["images"],
-      "required": false
+      "required": false,
+      "description": "Grande image d'ouverture de l'accueil."
     },
     "intro": {
-      "type": "richtext"
+      "type": "richtext",
+      "description": "Paragraphe de présentation sous le titre. Les notes entre ~~tildes~~ restent privées."
     },
     "heroBaseline": {
       "type": "string",
-      "description": "Brown baseline under the hero title, e.g. Basée en Provence — disponible partout"
+      "description": "Petite phrase sous l'intro, ex : Basée en Provence — disponible partout."
     },
     "heroTitle": {
       "type": "string",
-      "description": "Large hero title, e.g. Donner vie à votre plus belle histoire"
+      "description": "Grand titre visible en haut de l'accueil."
     },
     "prestationsTitle": {
       "type": "string",
-      "description": "Home prestations section title"
+      "description": "Titre de la section des prestations sur l'accueil."
     },
     "storiesTitle": {
       "type": "string",
-      "description": "Home gallery carousel section title"
+      "description": "Titre de la section galerie sur l'accueil."
     },
     "storiesLinkLabel": {
       "type": "string",
-      "description": "Home gallery carousel link label"
+      "description": "Texte du lien vers la galerie complète."
     }
   }
 }

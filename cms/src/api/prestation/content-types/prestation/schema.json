@@ -13,7 +13,11 @@
     "title": {
       "type": "string",
       "required": true,
-      "description": "Nom de la prestation : titre de la page, du menu et de l'onglet."
+      "description": "Nom de la prestation : titre de la page (H1) et de l'onglet."
+    },
+    "navLabel": {
+      "type": "string",
+      "description": "Texte court affiché dans le menu, ex : Papeterie. Laisser vide reprend le titre."
     },
     "slug": {
       "type": "uid",

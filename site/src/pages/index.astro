@@ -1,41 +1,71 @@
 ---
+import CtaContact from '../components/CtaContact.astro';
+import GalerieCarousel from '../components/GalerieCarousel.astro';
+import PrestationCard from '../components/PrestationCard.astro';
 import Base from '../layouts/Base.astro';
-import { getHome, getProjects, mediaUrl } from '../lib/strapi';
+import { renderCmsContent } from '../lib/markdown';
+import { getGaleries, getGlobal, getHome, getPrestations, mediaUrl } from '../lib/strapi';
 
 const home = await getHome();
-const projects = await getProjects();
-const hero = mediaUrl(home.heroImage?.data);
+const galeries = await getGaleries();
+const prestations = await getPrestations().catch(() => []);
+const global = await getGlobal().catch(() => null);
+const hero = mediaUrl(home.heroImage);
+const title = home.title ?? 'Atelier Limoun';
+const heroTitle = home.heroTitle ?? home.title ?? 'Atelier Limoun';
+const baseline = home.heroBaseline;
+const subtitle = home.subtitle ?? undefined;
 const intro = home.intro;
+const prestationsTitle = home.prestationsTitle ?? 'Prestations';
+const storiesTitle = home.storiesTitle ?? 'Galerie';
+const storiesLinkLabel = home.storiesLinkLabel ?? 'Découvrir la galerie';
+const ctaTitle = global?.ctaTitle ?? 'Une question ?';
+const ctaButtonLabel = global?.ctaButtonLabel ?? 'Parlons de votre projet';
+const moreLabel = global?.moreLabel ?? 'En savoir +';
 ---
 
-<Base title={home.title ?? 'Atelier Limoun'} description={home.subtitle ?? undefined}>
-  <section class="hero">
-    <h1>{home.title}</h1>
-    {home.subtitle && <p class="subtitle">{home.subtitle}</p>}
-    {hero && <img src={hero} alt={home.heroImage?.data?.alternativeText ?? ''} />}
+<Base title={title} description={subtitle}>
+  <section class="mb-12 flex items-center gap-6 max-[32rem]:flex-col max-[32rem]:gap-4">
+    {
+      hero && (
+        <img
+          class="flex-none w-full md:basis-[45%] min-w-0 aspect-[4/3] object-cover"
+          src={hero}
+          alt={home.heroImage?.alternativeText ?? ''}
+        />
+      )
+    }
+    <div class="flex-1 min-w-0 space-y-4">
+      <h1 class="mt-0">{heroTitle}</h1>
+      {home.subtitle && <p class="text-taupe text-[1.15rem]">{home.subtitle}</p>}
+      {intro && <div class="content" set:html={renderCmsContent(intro)} />}
+      {baseline && <p class="text-taupe text-[1.15rem]">{baseline}</p>}
+    </div>
   </section>
 
-  {intro && <div class="content" set:html={intro} />}
-
   {
-    projects.length > 0 && (
-      <section>
-        <h2>Projets récents</h2>
-        <ul class="project-grid">
-          {projects.slice(0, 6).map((project) => {
-            const cover = mediaUrl(project.coverImage?.data);
-            return (
-              <li class="project-card">
-                <a href={`/projets/${project.slug}`}>
-                  {cover && <img src={cover} alt={project.title ?? ''} loading="lazy" />}
-                  <h2>{project.title}</h2>
-                  {project.description && <p>{project.description}</p>}
-                </a>
+    prestations.length > 0 && (
+      <section aria-label={prestationsTitle}>
+        <h2 class="section-title relative z-[1] -mb-[1.4rem]">{prestationsTitle}</h2>
+        <div class="band bg-sage px-[calc(50vw_-_50%)] pt-12 pb-14">
+          <ul class="grid justify-center gap-6 p-0 m-0 list-none grid-cols-[repeat(auto-fit,minmax(min(16rem,100%),20rem))]">
+            {prestations.map((prestation) => (
+              <li>
+                <PrestationCard prestation={prestation} moreLabel={moreLabel} />
               </li>
-            );
-          })}
-        </ul>
+            ))}
+          </ul>
+        </div>
       </section>
     )
   }
+
+  <GalerieCarousel
+    galeries={galeries}
+    title={storiesTitle}
+    linkLabel={storiesLinkLabel}
+    linkHref="/galerie"
+  />
+
+  <CtaContact title={ctaTitle} buttonLabel={ctaButtonLabel} buttonHref="/contact" />
 </Base>

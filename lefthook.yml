@@ -1,23 +1,19 @@
 pre-commit:
   jobs:
     - name: biome
-      # NOTE: no yml/yaml here — biome cannot process YAML and errors when it
-      # receives only ignored files (exit 1, blocks the commit). --no-errors-on-unmatched
-      # is belt-and-braces for the same failure mode. YAML under ansible/ is
-      # covered by the ansible-lint job below.
-      run: npx biome check --write --files-ignore-unknown=true --no-errors-on-unmatched {staged_files}
+      # `mise exec` (not bare/npx): hooks run with a minimal PATH lacking mise
+      # shims; the `mise` binary itself is on the system PATH. No yml/yaml —
+      # biome errors on ignored-only input (exit 1), so both flags are required.
+      run: mise exec -- biome check --write --files-ignore-unknown=true --no-errors-on-unmatched {staged_files}
       stage_fixed: true
       glob: "*.{js,jsx,ts,tsx,mjs,cjs,astro,json,jsonc,css}"
     - name: gitleaks
       run: gitleaks protect --staged --redact
-      # gitleaks is provisioned by mise (see mise.toml), not an npm dep
+      # provisioned by mise, not an npm dep
     - name: ansible-lint
-      # whole ansible/ dir (cross-file context, like upstream's pass_filenames: false)
-      # NOTE: root-level and nested patterns are listed separately — this
-      # lefthook version requires at least one directory under **/, so a lone
-      # ansible/**/* pattern would silently skip ansible/site.yml,
-      # ansible/inventory.yml and ansible/requirements.yml.
-      run: npm run lint:ansible
+      # Split root/nested globs: this lefthook version silently skips
+      # ansible/*.yml with a lone ansible/**/* pattern.
+      run: mise run lint:ansible
       glob:
         - "ansible/*.yml"
         - "ansible/*.yaml"
@@ -26,9 +22,9 @@ pre-commit:
 pre-push:
   jobs:
     - name: vitest
-      run: npm run test
+      run: mise run test
       # unit tests are fast (<1s); E2E stays in CI (needs built site + Strapi)
     - name: typecheck-site
-      run: npm run check:site
+      run: mise run check:site
     - name: typecheck-cms
-      run: npm run check:cms
+      run: mise run check:cms

@@ -29,8 +29,7 @@
   ansible.builtin.file:
     path: "{{ swap_file }}"
     mode: "0600"
-  # In check mode on a fresh host the create task is skipped, so the file
-  # does not exist yet — nothing to preview.
+  # In check mode on a fresh host the create task is skipped, so there is nothing to preview.
   when: swap_file_stat.stat.exists or not ansible_check_mode
 
 - name: Format swapfile

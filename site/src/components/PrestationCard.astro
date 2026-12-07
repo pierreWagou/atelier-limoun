@@ -1,0 +1,29 @@
+---
+import { mediaUrl, type StrapiPrestation } from '../lib/strapi';
+
+interface Props {
+  prestation: StrapiPrestation;
+  moreLabel: string;
+}
+
+const { prestation, moreLabel } = Astro.props;
+const cover = mediaUrl(prestation.heroImage);
+---
+
+<article class="bg-white border border-hairline rounded-lg p-5">
+  <a class="block no-underline text-inherit text-left" href={`/${prestation.slug}`}>
+    <figure class="m-0 mb-3">
+      {
+        cover ? (
+          <img src={cover} alt={prestation.title ?? ''} loading="lazy" class="block w-full aspect-[4/3] object-cover rounded" />
+        ) : (
+          <span class="block w-full aspect-[4/3] object-cover rounded bg-hairline" aria-hidden="true" />
+        )
+      }
+    </figure>
+    <h3 class="m-0">{prestation.title}</h3>
+    {prestation.kicker && <p class="mt-1 mb-0 text-taupe uppercase tracking-[0.05em] text-[0.85rem] font-bold">{prestation.kicker}</p>}
+    {prestation.excerpt && <p class="mt-3 mb-0 text-taupe text-[0.95rem]">{prestation.excerpt}</p>}
+    <span class="table mx-auto mt-3 px-4 py-[0.35rem] border border-sage rounded-full text-sage text-[0.9rem] uppercase tracking-[0.04em]">{moreLabel}</span>
+  </a>
+</article>

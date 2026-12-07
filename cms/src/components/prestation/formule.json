@@ -1,0 +1,20 @@
+{
+  "collectionName": "components_prestation_formules",
+  "info": {
+    "displayName": "Formule",
+    "icon": "tag"
+  },
+  "attributes": {
+    "name": {
+      "type": "string",
+      "required": true
+    },
+    "description": {
+      "type": "richtext",
+      "description": "Tagline + included items; rendered as markdown on the site"
+    },
+    "price": {
+      "type": "string"
+    }
+  }
+}

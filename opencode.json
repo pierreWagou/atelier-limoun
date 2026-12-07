@@ -1,0 +1,174 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "strapi-local": {
+        "type": "remote",
+        "url": "http://localhost:1337/mcp",
+        "protocol": "legacy",
+        "oauth": false,
+        "headers": {
+          "Authorization": "Bearer {file:./.secrets/strapi-local-token}"
+        }
+      },
+      "strapi-staging": {
+        "type": "remote",
+        "url": "https://staging-cms.atelierlimoun.fr/mcp",
+        "protocol": "legacy",
+        "oauth": false,
+        "headers": {
+          "Authorization": "Bearer {file:./.secrets/strapi-staging-token}"
+        }
+      },
+      "strapi-prod": {
+        "type": "remote",
+        "url": "https://cms.atelierlimoun.fr/mcp",
+        "protocol": "legacy",
+        "oauth": false,
+        "headers": {
+          "Authorization": "Bearer {file:./.secrets/strapi-prod-token}"
+        }
+      },
+      "dokploy": {
+        "type": "local",
+        "command": ["npx", "-y", "@dokploy/mcp"],
+        "environment": {
+          "DOKPLOY_URL": "https://deploy.atelierlimoun.fr",
+          "DOKPLOY_API_KEY": "{file:./.secrets/dokploy-api-key}"
+        }
+      }
+    }
+  },
+  "permissions": [
+    {
+      "action": "strapi-staging_create_*",
+      "resource": "*",
+      "effect": "deny"
+    },
+    {
+      "action": "strapi-staging_update_*",
+      "resource": "*",
+      "effect": "deny"
+    },
+    {
+      "action": "strapi-staging_delete_*",
+      "resource": "*",
+      "effect": "deny"
+    },
+    {
+      "action": "strapi-staging_publish_*",
+      "resource": "*",
+      "effect": "deny"
+    },
+    {
+      "action": "strapi-staging_unpublish_*",
+      "resource": "*",
+      "effect": "deny"
+    },
+    {
+      "action": "strapi-staging_discard_*",
+      "resource": "*",
+      "effect": "deny"
+    },
+    {
+      "action": "strapi-staging_write_*",
+      "resource": "*",
+      "effect": "deny"
+    },
+    {
+      "action": "strapi-staging_media_update_*",
+      "resource": "*",
+      "effect": "deny"
+    },
+    {
+      "action": "strapi-staging_media_move_*",
+      "resource": "*",
+      "effect": "deny"
+    },
+    {
+      "action": "strapi-staging_media_delete_*",
+      "resource": "*",
+      "effect": "deny"
+    },
+    {
+      "action": "strapi-staging_media_create_*",
+      "resource": "*",
+      "effect": "deny"
+    },
+    {
+      "action": "strapi-staging_media_rename_*",
+      "resource": "*",
+      "effect": "deny"
+    },
+    {
+      "action": "strapi-staging_log",
+      "resource": "*",
+      "effect": "deny"
+    },
+    {
+      "action": "strapi-prod_create_*",
+      "resource": "*",
+      "effect": "deny"
+    },
+    {
+      "action": "strapi-prod_update_*",
+      "resource": "*",
+      "effect": "deny"
+    },
+    {
+      "action": "strapi-prod_delete_*",
+      "resource": "*",
+      "effect": "deny"
+    },
+    {
+      "action": "strapi-prod_publish_*",
+      "resource": "*",
+      "effect": "deny"
+    },
+    {
+      "action": "strapi-prod_unpublish_*",
+      "resource": "*",
+      "effect": "deny"
+    },
+    {
+      "action": "strapi-prod_discard_*",
+      "resource": "*",
+      "effect": "deny"
+    },
+    {
+      "action": "strapi-prod_write_*",
+      "resource": "*",
+      "effect": "deny"
+    },
+    {
+      "action": "strapi-prod_media_update_*",
+      "resource": "*",
+      "effect": "deny"
+    },
+    {
+      "action": "strapi-prod_media_move_*",
+      "resource": "*",
+      "effect": "deny"
+    },
+    {
+      "action": "strapi-prod_media_delete_*",
+      "resource": "*",
+      "effect": "deny"
+    },
+    {
+      "action": "strapi-prod_media_create_*",
+      "resource": "*",
+      "effect": "deny"
+    },
+    {
+      "action": "strapi-prod_media_rename_*",
+      "resource": "*",
+      "effect": "deny"
+    },
+    {
+      "action": "strapi-prod_log",
+      "resource": "*",
+      "effect": "deny"
+    }
+  ]
+}

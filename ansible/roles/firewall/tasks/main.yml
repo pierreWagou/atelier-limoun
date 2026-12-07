@@ -1,9 +1,4 @@
 ---
-# UFW baseline: deny incoming, SSH + extras only.
-# Web ports stay CLOSED: all HTTP(S) arrives via the Cloudflare Tunnel
-# (outbound-only). Direct-access fallback (no tunnel): converge with
-# firewall_extra_open_ports: [80, 443] (e.g. -e firewall_extra_open_ports=[80,443]).
-# SSH is allowed BEFORE the firewall is enabled to avoid lockout.
 - name: Deny all incoming by default
   community.general.ufw:
     direction: incoming
@@ -14,6 +9,7 @@
     direction: outgoing
     policy: allow
 
+# Allowed before Enable UFW to avoid lockout.
 - name: Allow SSH
   community.general.ufw:
     rule: allow

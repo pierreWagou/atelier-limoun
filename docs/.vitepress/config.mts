@@ -4,8 +4,7 @@ export default defineConfig({
   title: 'Atelier Limoun',
   description: 'Showcase website for a craft atelier — content editing and operations docs',
   base: process.env.VITEPRESS_BASE ?? '/',
-  // README/deploy.md links target GitHub file paths; they are valid on GitHub
-  // but dead inside the docs site (which uses routes). Ignore those only.
+  // GitHub file-path links are dead as docs routes; ignore those only.
   ignoreDeadLinks: [/README/, /docs\/deploy/, /AGENTS/],
   vite: {
     server: { port: 5176 },
@@ -27,8 +26,9 @@ export default defineConfig({
       'link',
       {
         rel: 'icon',
-        type: 'image/svg+xml',
-        href: `${process.env.VITEPRESS_BASE ?? '/'}favicon.svg`,
+        type: 'image/png',
+        sizes: '32x32',
+        href: `${process.env.VITEPRESS_BASE ?? '/'}favicon-32x32.png`,
       },
     ],
   ],

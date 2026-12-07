@@ -1,17 +1,10 @@
 ---
-# Collection dependencies for ansible/. Pinned to the exact versions bundled
-# in the ansible community package (see `ansible-galaxy collection list`),
-# so linting resolves the same modules converge runs.
-# Installed to the default user path (~/.ansible/collections, no config needed).
-# Installed automatically before lint:ansible when missing; re-run manually
-# after bumping versions here: npm run ops:collections
+# Pinned to the community-package versions so lint resolves the same modules converge runs.
 collections:
   - name: community.general
     version: "13.5.0"
   - name: ansible.posix
     version: "2.2.2"
-  # Decrypts sops+age host secrets on the controller (see .sops.yaml).
-  # Already bundled in the ansible community package; pinned here so the
-  # dependency is explicit and survives a future unbundling.
+  # Pinned although bundled: keeps the dependency explicit if unbundled later.
   - name: community.sops
     version: "2.5.0"

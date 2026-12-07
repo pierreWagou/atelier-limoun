@@ -1,7 +1,4 @@
 ---
-# VPS users + SSH keys. Keys are declarative: missing keys are added,
-# keys removed from a user's list are revoked (exclusive=true).
-# Users with an empty key list are created locked (no login possible).
 - name: Fail on malformed SSH keys
   ansible.builtin.assert:
     that:
@@ -25,10 +22,7 @@
   loop_control:
     label: "{{ item.name }}"
 
-# Passwordless sudo for operators: accounts are key-only with locked passwords,
-# so there is no password to type — without this, become (sudo) fails and no
-# converge can succeed. Validated with visudo before install; non-sudo users
-# get no file (explicit absence = no privilege).
+# Key-only accounts have no password to type, so become requires NOPASSWD.
 - name: Grant passwordless sudo to operators
   ansible.builtin.copy:
     dest: "/etc/sudoers.d/atelier-{{ item.name }}"
@@ -45,8 +39,7 @@
 - name: Deploy user SSH keys (revokes keys not listed)
   ansible.posix.authorized_key:
     user: "{{ item.0.name }}"
-    # Explicit path: the users are created by this same role, so they may not
-    # exist yet when dry-running — the module needs the full path in that case.
+    # Full path: users may not exist yet on dry-run.
     path: "/home/{{ item.0.name }}/.ssh/authorized_keys"
     key: "{{ item.1 }}"
     state: present
@@ -55,8 +48,7 @@
   loop_control:
     label: "{{ item.0.name }}"
 
-# Keyless users never hit the task above (empty loop), so revocation
-# "back to zero keys" needs explicit handling: truncate their authorized_keys.
+# Keyless users skip the task above (empty loop), so truncate explicitly.
 - name: Ensure .ssh exists for keyless users
   ansible.builtin.file:
     path: "/home/{{ item.name }}/.ssh"

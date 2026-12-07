@@ -1,5 +1,4 @@
 ---
-# Base OS: hostname, timezone, patched packages, NTP.
 - name: Set hostname
   ansible.builtin.hostname:
     name: "{{ vps_hostname }}"

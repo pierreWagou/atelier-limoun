@@ -1,5 +1,5 @@
 {
-  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "$schema": "https://biomejs.dev/schemas/2.5.15/schema.json",
   // Two ignore layers, keep both: `vcs.useIgnoreFile` makes .gitignore the
   // single source of truth (Biome v2 ignores it unless VCS integration is
   // enabled), while the explicit `!` entries below keep lint hermetic when
@@ -43,6 +43,11 @@
   },
   "html": {
     "experimentalFullSupportEnabled": true
+  },
+  "css": {
+    "parser": {
+      "tailwindDirectives": true
+    }
   },
   "javascript": {
     "formatter": {

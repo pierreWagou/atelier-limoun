@@ -1,7 +1,4 @@
 ---
-# SSH hardening: key-only auth, no root login. Validated with sshd -t
-# before the handler reloads, and never close your existing session until
-# a NEW login as wagou succeeds.
 - name: Write SSH hardening drop-in
   ansible.builtin.copy:
     dest: /etc/ssh/sshd_config.d/60-atelier-hardening.conf

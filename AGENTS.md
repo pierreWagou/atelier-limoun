@@ -3,14 +3,24 @@
 ## Project
 
 Showcase website for a friend's craft atelier — `atelier-limoun.fr`.
-Astro 7 static site (`site/`) + Strapi 5 headless CMS (`cms/`; SQLite locally, Postgres in prod) on a single VPS behind Dokploy and Cloudflare. The site is built from the CMS API at deploy time — editorial content lives in the CMS, not in the repo. The owner edits content herself through the Strapi admin UI; she is non-technical and must never be routed to code or git.
+Astro 7 static site (`site/`) + Strapi 5 headless CMS (`cms/`) on a single VPS behind Dokploy and Cloudflare. Human onboarding lives in the [README](README.md).
+
+## Source of truth
+
+- **The CMS owns content, the site owns design.** Editorial copy, images, prices, and testimonials live in Strapi and are fetched at build time — never hardcode them in components.
+- The agent **may reorganize CMS content** (entries, components, media) to fit the site structure, using the `strapi-local` server (repo `opencode.json`, local CMS) — writes are local-only, staging/prod MCP servers are read-only by permission rules. Content edits are normal work, not schema drift: keep copy verbatim, publish what the site reads, delete what the site no longer renders.
+- Schema changes still follow the CMS contract below — content changes don't.
 
 ## Rules
 
 ### Commands & gates
 
-- Root `package.json` is **the command registry** (`lint`, `lint:fix`, `lint:ansible`, `lint:ansible:fix`, `check`, `check:site`, `check:cms`, `test`, `test:e2e`, `secret-scan`, `setup`). lefthook, CI and mise must call these scripts, never re-spell the underlying commands. Exception: pre-commit jobs in `lefthook.yml` keep raw `biome`/`gitleaks` invocations because they need `{staged_files}` substitution — hook plumbing, not a portable primitive.
-- Before finishing any task, keep the gates green: `npm run lint`, `npm run lint:ansible`, `npm run check`, `npm run test`. CI additionally runs the Playwright smoke against a seeded CMS.
+- `mise.toml` tasks are **the command registry** (`lint`, `lint:fix`, `lint:ansible`, `lint:ansible:fix`, `check`, `check:site`, `check:cms`, `test`, `test:e2e`, `secret-scan`, `setup`, `cms:setup`, `cms:refresh`, `cms:admin`, `docs:dev`, `docs:build`, `ops:*`). lefthook, CI and contributors must call these tasks, never re-spell the underlying commands. Exception: pre-commit jobs in `lefthook.yml` keep raw tool invocations (`biome … {staged_files}`, `gitleaks …`) — hook plumbing, not a portable primitive. Per-app work stays in each app's own `package.json` scripts and is invoked directly (`npm run dev --prefix site`).
+- Before finishing any task, keep the gates green: `mise run lint`, `mise run lint:ansible`, `mise run check`, `mise run test`. CI additionally runs the Playwright smoke against a seeded CMS.
+
+### Stack fit
+
+- Astro is a content-first static framework: server-rendered HTML plus small islands of vanilla JS. If a request implies significant client-side behavior — multi-step flows, client state, realtime updates, heavy widgets — stop and say so before implementing. Estimate the JS/behavior cost, state plainly whether it still fits this stack (static + island, Alpine, or vanilla progressive enhancement), and recommend a different stack when the request has outgrown Astro. Never silently turn the static site into an app.
 
 ### Language & content
 
@@ -19,16 +29,23 @@ Astro 7 static site (`site/`) + Strapi 5 headless CMS (`cms/`; SQLite locally, P
 
 ### CMS contract
 
-- The site reads `/api/global`, `/api/home`, `/api/pages`, `/api/projects` through `site/src/lib/strapi.ts`.
-- Any content-type schema change must update, in the same change: that client, the bootstrap seed (`cms/src/index.ts`), and the E2E specs if they touch the affected content.
+- The site reads `/api/global`, `/api/home`, `/api/pages`, `/api/galeries`, and `/api/prestations` through `site/src/lib/strapi.ts` (see the `cms` skill for the full content model).
+- Any content-type schema change must update, in the same change: that client, the bootstrap seed (`cms/src/index.ts`), and the E2E specs if they touch the affected content. Deploy in waves: CMS live first (new types + public grants), verify the endpoints, then rebuild the site — the build bakes the live CMS, so build order alone can't guarantee compatibility.
 - Public API permissions are read-only (granted in bootstrap) — never grant write access to the public role.
 - E2E specs assert plumbing against the demo seed content ("Exemple de projet", "a-propos"); keep them independent of editorial content the owner changes weekly.
 
 ### Deployment
 
-- Each app's `npm run build` / `npm start` (cms) and build/serve commands (site) are the **deployer contract** — exactly what Dokploy runs in production. Changing them requires updating the deployment runbook (`docs/deploy.md`) in the same change.
+- Each app's Dockerfile (`site/Dockerfile`, `cms/Dockerfile`) is the **deployer contract** — Dokploy pulls CI-built GHCR images, runtime env lives in Dokploy. Changing the build (deps, ports, start command) requires updating the deployment runbook (`docs/deploy.md`) in the same change.
+- Branch mapping: `staging` auto-deploys (images tagged `:latest`), `main` auto-deploys prod (images tagged `:release`). Open PRs against `staging`, never directly against `main` — `main` is protected (no force-pushes, no deletions, CI must pass).
 - The ops runbook (VPS, DNS, Dokploy, rebuild webhook, backups, handover) lives in `docs/deploy.md`.
-- The docs site builds via `npm run docs:build` (VitePress, root devDep) and deploys through `.github/workflows/docs.yml` to GitHub Pages. `docs/index.md` includes the README — keep that include working when restructuring either file.
+- The docs site builds via `mise run docs:build` (VitePress, a `docs/` devDependency) and deploys through `.github/workflows/docs.yml` to GitHub Pages. `docs/index.md` includes the README — keep that include working when restructuring either file.
+
+### Code style
+
+- Code should be self-documenting. Keep a short comment only when the line itself isn't explicit enough (non-obvious why, surprising behavior, version quirks).
+- Long explanations don't belong in code — move them to the right doc (`README.md` for dev env, `docs/deploy.md` for ops, the `cms` skill for content workflows) and leave at most a pointer.
+- No dead code, no commented-out code.
 
 ### Secrets
 
@@ -37,4 +54,6 @@ Astro 7 static site (`site/`) + Strapi 5 headless CMS (`cms/`; SQLite locally, P
 
 ### Node
 
-- `.node-version` at the root is the single source of truth (read by fnm, mise, Nixpacks). `engine-strict` is on in each app's `.npmrc`; do not bypass it.
+- Each app pins its own Node in `<app>/.node-version` (nearest file wins for fnm/mise); root `.node-version` is the repo-wide default. Bump per app — they are independent.
+- `engines.node` in each `package.json` is the deployer-visible floor (enforced by npm at install; the Docker base image pins the exact version). Keep it honest: it must satisfy the strictest dep requirement.
+- `engine-strict` is on in each app's `.npmrc`; do not bypass it.

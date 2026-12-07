@@ -5,8 +5,6 @@ procs:
   site:
     shell: npm run dev
     cwd: site
-    env:
-      STRAPI_URL: http://localhost:1337
   tests:
     shell: npx vitest
     cwd: site
@@ -17,4 +15,5 @@ procs:
     shell: npx tsc --watch --noEmit
     cwd: cms
   docs:
-    shell: npm run docs:dev
+    shell: npm run dev
+    cwd: docs

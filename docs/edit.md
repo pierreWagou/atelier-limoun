@@ -22,9 +22,9 @@ La page d'accueil se modifie dans le menu **Home** (dans la barre latérale de g
 
 Cliquez **Save** pour enregistrer, puis **Publish** pour mettre le site à jour.
 
-## Ajouter un projet
+## Ajouter une entrée à la galerie
 
-Les projets (réalisations, créations) se gèrent dans le menu **Content** → **Projects**.
+Les entrées de la galerie (réalisations, créations) se gèrent dans le menu **Content** → **Galeries**.
 
 ### 1. Créer
 
@@ -32,11 +32,11 @@ Cliquez **Create new entry**.
 
 ### 2. Remplir
 
-- **title** — le nom du projet (ex : « Vase en grès émaillé »)
+- **title** — le nom de l'entrée (ex : « Vase en grès émaillé »)
 - **slug** — automatique à partir du titre, pas besoin d'y toucher
 - **description** — une courte description qui apparaîtra sous le titre dans la liste
-- **order** — un nombre qui classe les projets : plus le nombre est petit, plus le projet apparaît en premier
-- **coverImage** — l'image principale du projet
+- **order** — un nombre qui classe les entrées : plus le nombre est petit, plus l'entrée apparaît en premier
+- **coverImage** — l'image principale de l'entrée
 - **gallery** — les photos supplémentaires (vous pouvez en ajouter plusieurs)
 
 ### 3. Ajouter des images
@@ -52,23 +52,57 @@ Cliquez **Create new entry**.
 
 ### 4. Publier
 
-Le projet est d'abord un **brouillon** (Draft) : il n'est pas visible sur le site.
+L'entrée est d'abord un **brouillon** (Draft) : elle n'est pas visible sur le site.
 
 Quand tout est prêt, cliquez **Publish**.
 
 ::: warning Attention
-Tant que le bouton indique **Unpublish**, le projet est en ligne. S'il indique **Publish**, il est encore invisible.
+Tant que le bouton indique **Unpublish**, l'entrée est en ligne. S'il indique **Publish**, elle est encore invisible.
 :::
 
 ## Modifier une page
 
-Les pages classiques (comme « À propos ») se gèrent dans **Content** → **Pages**. Le fonctionnement est le même que pour les projets :
+Les pages classiques (comme « À propos ») se gèrent dans **Content** → **Pages**. Le fonctionnement est le même que pour les entrées de la galerie :
 
 - **title** et **slug** pour le nom
 - **content** pour le texte de la page (barre d'outils de mise en forme en haut)
 - **heroImage** pour l'image d'ouverture (facultatif)
 
 Pensez à **Publish** après chaque modification importante.
+
+## Les prestations (Toiles et Papeterie)
+
+Les pages **Toiles** et **Papeterie** se modifient dans **Content** → **Prestations** (cliquez sur l'entrée voulue) :
+
+- **excerpt** — la courte description affichée sur la carte d'accueil
+- **intro** — le texte de présentation sous le titre
+- **heroImage** — l'image d'ouverture
+- **steps** — les étapes du fonctionnement, dans l'ordre (cliquez **+** pour ajouter, glissez pour réordonner)
+- **formules** — les cartes de prix : **name**, **description** (le texte et la liste du contenu), **price** (ex : « À partir de 120 € »)
+- **testimonials** — les mots d'amour des mariés : **quote** (le texte) et **author** (le prénom)
+- **practicalDetails** — les détails pratiques en bas de page (ex : la précision sur les tarifs)
+
+Cliquez **Save** puis **Publish** pour mettre le site à jour.
+
+::: tip Vos annotations entre ~~tildes~~ restent privées
+Tout ce que vous écrivez entre `~~double tildes~~` n'apparaît **pas** sur le site public — servez-vous-en pour vos notes (ex : ~~mettre photo ici~~).
+:::
+
+## La page d'accueil du site
+
+Le haut de la page d'accueil vient de **Home** (menu de gauche) : titre, sous-titre, image d'ouverture et texte d'intro. Modifiez-la comme une page classique.
+
+## Le logo du site
+
+Le logo qui apparaît en haut de chaque page se choisit dans **Content** → **Global settings** → champ `logo` (le fichier est déjà dans la médiathèque). Cliquez **Save** puis **Publish**.
+
+## Les réseaux sociaux
+
+Les icônes du pied de page se gèrent aussi dans **Content** → **Global settings** → **socialLinks** : choisissez le réseau (`instagram`, `facebook`, `pinterest`, `other`) et collez l'URL du profil. Cliquez **Save** puis **Publish**.
+
+## Lire les messages du formulaire
+
+Chaque envoi du formulaire de contact arrive dans votre boîte email **et** dans **Content Manager** → **Message de contact** : cliquez une entrée pour lire tous les champs. Ne supprimez que les spams évidents — le reste est votre carnet de prospects.
 
 ## Le site se met à jour tout seul
 
@@ -81,6 +115,7 @@ Si après 5 minutes rien n'a changé, contactez Pierre.
 | Je veux… | Je vais dans… | Je clique sur… |
 | --- | --- | --- |
 | Modifier l'accueil | **Home** | Save puis Publish |
-| Ajouter un projet | **Content** → **Projects** → Create new entry | Publish |
-| Cacher un projet | **Content** → **Projects** → le projet | Unpublish |
+| Ajouter une entrée galerie | **Content** → **Galeries** → Create new entry | Publish |
+| Cacher une entrée galerie | **Content** → **Galeries** → l'entrée | Unpublish |
 | Modifier une page | **Content** → **Pages** → la page | Save puis Publish |
+| Lire un message du formulaire | **Content Manager** → **Message de contact** → l'entrée | (lecture seule, rien à publier) |

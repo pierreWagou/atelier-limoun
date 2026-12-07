@@ -1,0 +1,50 @@
+# Design contract — atelier-limoun site
+
+Warm artisanal minimal. Every visual change must converge toward this, not generic taste.
+
+## Tokens (source: `@theme` in `src/styles/global.css`)
+
+- Cream `cream #faf7f2` page bg, ink `#24201d` text, taupe `#655345` muted, sage `#65725b` accent, gold `#e4b93a` highlight, hairline `#d9d3cc` borders, error `#9c2b2b`.
+- No new hex values anywhere. Need a color? Add a `--color-*` token.
+- Type: `font-display` (Gloock) for h1/h2/hero/logo, `font-sans` (Manrope) for body. Hero `text-hero` (`2.5rem/1.05`), body `line-height 1.6`.
+- Shell: `max-w-shell` (`68rem`), `main` centered with `px-5 pt-8 pb-16` padding.
+- Full-bleed color only via the `band` utility (`margin-inline: calc(50% - 50vw)` + explicit `px-[calc(50vw_-_50%)]` padding). Never break out of the shell any other way.
+- Styling is Tailwind v4 utilities in the templates. Two exceptions live in `global.css`: `@layer base` (body, headings, links, CMS-rendered `.content`) and `@layer components` (JS-built datepicker cells, carousel loop spacing). No component-scoped `<style>` blocks.
+
+## Rhythm and layout
+
+- Section gap `4rem` mobile / `5rem` desktop (`main` gives every following `section` that air automatically) — zen first, density never. The header and footer are *not* sections: keep the site's own shell rhythm instead — `2rem` under the header, `4rem` above the footer (mirrors `main`'s `pt-8` / `pb-16`). Card gaps `1.5–2rem`, band padding `3rem/3.5rem`.
+- Within a section, every non-straddle `section-title` carries `mb-10` (`2.5rem`) of air before its content; straddle titles keep their `-1.4rem` boundary overlap. Hero text stacks with `space-y-4`; CMS-rendered `.content` paragraphs get `1em` rhythm (preflight removes UA margins, so rhythm is always explicit, never inherited).
+- Section titles centered; never paste text against a band edge.
+- Cards: `8px` radius, hairline border, even padding. No mixed radii on one page.
+- Imagery: `aspect-ratio 4/3`, `object-fit: cover`, `4px` radius. Placeholder tone only where the CMS image is missing.
+
+## Do / don't
+
+- Do: generous whitespace, one accent per section, quiet hairlines over boxes.
+- Don't: overlay text on images, stretch or crop faces, center long body copy, mix uppercase treatments in one view.
+
+## Hard requirements
+
+- French editorial copy stays verbatim — never rewrite CMS text to fit a layout; fix the layout.
+- Logo always visible in header and footer; never restyle it with CSS filters.
+- No text-on-image overlay unless explicitly requested for that section.
+- Forms stay usable without JS for reading; date picker degrades to plain inputs.
+
+## Component mapping (design tool -> code)
+
+Keep one mapping, reuse instead of reinventing. New component only when nothing below fits.
+
+- Header / nav / footer -> `src/layouts/Base.astro` (+ `SocialLinks.astro`)
+- Hero split (image + text) -> `.hero-split` in `Base.astro` pages
+- Hero band (mustard) -> `.hero-band` / `.hero-band-inner`
+- Full-bleed band -> `.band` + `.band-sage` / `.band-gold` / `.band-taupe` (only full-bleed pattern)
+- Prestation card -> `src/components/PrestationCard.astro` (+ `.prestation-grid`)
+- Prestation page (steps + formules + testimonials + CTA) -> `src/components/PrestationPage.astro` with `Steps.astro`, `Formules.astro`, `Testimonials.astro`, `CtaContact.astro`
+- Gallery carousel -> `src/components/GalerieCarousel.astro`
+- Contact form + date picker -> `src/components/DatePicker.astro` inside the contact page
+- Gallery mosaic -> `.gallery-masonry` list
+
+## Reference
+
+Compare screenshots against the approved staging render, not against other sites.

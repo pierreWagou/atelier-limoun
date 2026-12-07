@@ -1,0 +1,176 @@
+---
+import DatePicker from '../components/DatePicker.astro';
+import Base from '../layouts/Base.astro';
+import { renderCmsContent } from '../lib/markdown';
+import { getContact, STRAPI_URL } from '../lib/strapi';
+
+const contact = await getContact().catch(() => null);
+const fields = contact?.fields ?? [];
+const title = contact?.title ?? 'Contact';
+const submitUrl = `${STRAPI_URL}/api/contact/submit`;
+
+const parseOptions = (options?: string) =>
+  (options ?? '')
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => {
+      const [label, value] = line.split('|').map((part) => part.trim());
+      return { label: label || value, value: value || label };
+    });
+---
+
+<Base title={title}>
+  <h1 class="section-title relative z-[1] -mb-[1.4rem]">{title}</h1>
+  {contact?.intro && <div class="content" set:html={renderCmsContent(contact.intro)} />}
+
+  {
+    fields.length > 0 && submitUrl ? (
+      <div class="band bg-sage px-[calc(50vw_-_50%)] pt-12 pb-14">
+        <form data-contact-form={submitUrl} novalidate={false}>
+          <div class="max-w-[40rem] mx-auto bg-cream border border-hairline rounded-lg p-8">
+        {fields.map((field) => (
+          <div class="mb-5" data-field={field.name}>
+            {field.kind === 'checkboxes' ? (
+              <fieldset data-required-group={field.required ? '' : undefined} class="border-0 p-0 m-0">
+                <legend class="block font-bold mb-[0.35rem] uppercase text-[0.85rem] tracking-[0.05em]">
+                  {field.label}
+                  {field.required && <span class="text-taupe" aria-hidden="true"> *</span>}
+                </legend>
+                {parseOptions(field.options).map((option) => (
+                  <label class="flex gap-2 items-baseline font-normal mb-1 uppercase text-[0.9rem] tracking-[0.03em]">
+                    <input type="checkbox" name={field.name} value={option.value} class="accent-sage" />
+                    {option.label}
+                  </label>
+                ))}
+              </fieldset>
+            ) : field.kind === 'date' ? (
+              <>
+                <span class="block font-bold mb-[0.35rem] uppercase text-[0.85rem] tracking-[0.05em]" id={`label-${field.name}`}>
+                  {field.label}
+                  {field.required && <span class="text-taupe" aria-hidden="true"> *</span>}
+                </span>
+                <DatePicker
+                  name={field.name ?? ''}
+                  label={field.label ?? 'Choisir des jours'}
+                  required={field.required}
+                />
+              </>
+            ) : (
+              <>
+                <label for={`field-${field.name}`} class="block font-bold mb-[0.35rem] uppercase text-[0.85rem] tracking-[0.05em]">
+                  {field.label}
+                  {field.required && <span class="text-taupe" aria-hidden="true"> *</span>}
+                </label>
+                {field.kind === 'textarea' ? (
+                  <textarea
+                    id={`field-${field.name}`}
+                    name={field.name}
+                    required={field.required}
+                    placeholder={field.placeholder}
+                    rows={5}
+                    class="w-full px-0 py-2 bg-transparent border-x-0 border-t-0 border-b border-ink rounded-none text-ink font-inherit min-h-[6rem] resize-y focus:border-sage"
+                  />
+                ) : (
+                  <input
+                    type={field.kind ?? 'text'}
+                    id={`field-${field.name}`}
+                    name={field.name}
+                    required={field.required}
+                    placeholder={field.placeholder}
+                    class="w-full px-0 py-2 bg-transparent border-x-0 border-t-0 border-b border-ink rounded-none text-ink font-inherit focus:border-sage"
+                  />
+                )}
+              </>
+            )}
+          </div>
+        ))}
+        {/* Honeypot: invisible to humans, filled by bots. The server
+            answers success without storing anything when it is filled. */}
+        <p class="absolute opacity-0 pointer-events-none h-0 overflow-hidden" aria-hidden="true">
+          <label>
+            Société
+            <input type="text" name="company" tabindex="-1" autocomplete="off" />
+          </label>
+        </p>
+        <p class="text-error font-bold" data-form-error hidden></p>
+          </div>
+          <button class="table mx-auto mt-6 px-7 py-2.5 border border-cream rounded-full bg-transparent text-cream uppercase tracking-[0.04em] text-[0.9rem] cursor-pointer font-inherit" type="submit">
+            {contact?.submitLabel ?? 'Envoyer'}
+          </button>
+        </form>
+      </div>
+    ) : (
+      <p>Le formulaire est en cours de préparation — revenez bientôt.</p>
+    )
+  }
+</Base>
+
+<script define:vars={{ successMessage: contact?.successMessage ?? null }}>
+  for (const form of document.querySelectorAll('form[data-contact-form]')) {
+    if (!(form instanceof HTMLFormElement)) continue;
+    const endpoint = form.dataset.contactForm;
+    const errorBox = form.querySelector('[data-form-error]');
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (errorBox instanceof HTMLElement) errorBox.hidden = true;
+      if (!form.checkValidity()) {
+        form.reportValidity();
+        return;
+      }
+      // Required date pickers must hold at least one day (the hidden
+      // input cannot receive focus for native validation).
+      for (const output of form.querySelectorAll('[data-datepicker-value][required]')) {
+        if (output instanceof HTMLInputElement && !output.value) {
+          output.closest('[data-datepicker]')?.querySelector('button')?.focus();
+          if (errorBox instanceof HTMLElement) {
+            errorBox.textContent = 'Choisissez au moins une date.';
+            errorBox.hidden = false;
+          }
+          return;
+        }
+      }
+      // Checkbox groups marked required need at least one checked option.
+      // (Individual boxes stay unconstrained so native validation reaches here.)
+      for (const group of form.querySelectorAll('fieldset[data-required-group]')) {
+        const boxes = group.querySelectorAll('input[type="checkbox"]');
+        const checked = [...boxes].some((box) => box.checked);
+        if (!checked) {
+          const first = boxes[0];
+          if (first instanceof HTMLElement) first.focus();
+          if (errorBox instanceof HTMLElement) {
+            errorBox.textContent = 'Choisissez au moins une option.';
+            errorBox.hidden = false;
+          }
+          return;
+        }
+      }
+      const data = new FormData(form);
+      const payload = {};
+      for (const [key, value] of data.entries()) {
+        if (payload[key] === undefined) payload[key] = value;
+        else if (Array.isArray(payload[key])) payload[key].push(value);
+        else payload[key] = [payload[key], value];
+      }
+      try {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        form.replaceChildren();
+        const done = document.createElement('p');
+        done.className = 'font-bold';
+        done.textContent = successMessage ?? 'Message envoyé. Merci !';
+        form.appendChild(done);
+      } catch {
+        if (errorBox instanceof HTMLElement) {
+          errorBox.textContent =
+            "L'envoi a échoué — réessayez ou écrivez-moi directement par email.";
+          errorBox.hidden = false;
+        }
+      }
+    });
+  }
+</script>

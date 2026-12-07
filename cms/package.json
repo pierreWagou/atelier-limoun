@@ -8,6 +8,9 @@
     "check": "tsc --noEmit",
     "console": "strapi console",
     "deploy": "strapi deploy",
+    "transfer": "strapi transfer",
+    "refresh": "./scripts/refresh.sh",
+    "push": "./scripts/push.sh",
     "dev": "strapi develop",
     "develop": "strapi develop",
     "start": "strapi start",
@@ -19,6 +22,7 @@
     "@strapi/database": "5.58.0",
     "@strapi/plugin-cloud": "5.58.0",
     "@strapi/plugin-users-permissions": "5.58.0",
+    "@strapi/provider-email-nodemailer": "5.58.0",
     "@strapi/strapi": "5.60.0",
     "better-sqlite3": "12.8.0",
     "pg": "^8.23.1",
@@ -34,7 +38,7 @@
     "typescript": "^5"
   },
   "engines": {
-    "node": ">=20.0.0 <=26.x.x",
+    "node": "22.x",
     "npm": ">=6.0.0"
   },
   "strapi": {

@@ -2,12 +2,44 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, staging]
   pull_request:
 
 jobs:
-  checks:
-    name: Lint & unit tests
+  changes:
+    name: Detect changes
+    runs-on: ubuntu-latest
+    outputs:
+      site: ${{ steps.filter.outputs.site }}
+      cms: ${{ steps.filter.outputs.cms }}
+      shared: ${{ steps.filter.outputs.shared }}
+      infra: ${{ steps.filter.outputs.infra }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            site:
+              - 'site/**'
+            cms:
+              - 'cms/**'
+            shared:
+              - 'mise.toml'
+              - 'lefthook.yml'
+              - '.node-version'
+              - 'site/.node-version'
+              - 'cms/.node-version'
+              - '.github/workflows/ci.yml'
+            infra:
+              - 'ansible/**'
+
+  checks-site:
+    name: Site checks
+    needs: changes
+    if: needs.changes.outputs.site == 'true' || needs.changes.outputs.shared == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -16,35 +48,62 @@ jobs:
         with:
           node-version-file: .node-version
           cache: npm
-          cache-dependency-path: |
-            package-lock.json
-            site/package-lock.json
-            cms/package-lock.json
+          cache-dependency-path: site/package-lock.json
 
-      - name: Install dependencies
-        run: npm ci
+      - uses: jdx/mise-action@v2
+
       - name: Install site dependencies
         run: npm ci
         working-directory: site
+
+      - name: Install biome
+        run: mise install biome
+
+      - name: Lint site
+        run: mise run lint:site
+
+      - name: Design tokens
+        run: npm run check:design --prefix site
+
+      - name: Typecheck site
+        run: mise run check:site
+
+      - name: Unit tests
+        run: mise run test
+
+  checks-cms:
+    name: CMS checks
+    needs: changes
+    if: needs.changes.outputs.cms == 'true' || needs.changes.outputs.shared == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+          cache-dependency-path: cms/package-lock.json
+
+      - uses: jdx/mise-action@v2
+
       - name: Install cms dependencies
         run: npm ci
         working-directory: cms
 
-      # All commands below come from the root package.json (the command registry)
-      - name: Lint
-        run: npm run lint
+      - name: Install biome
+        run: mise install biome
 
-      - name: Typecheck site
-        run: npm run check:site
+      - name: Lint cms
+        run: mise run lint:cms
 
       - name: Typecheck cms
-        run: npm run check:cms
-
-      - name: Unit tests
-        run: npm run test
+        run: mise run check:cms
 
   ansible:
-    name: Ansible lint
+    name: Ansible checks
+    needs: changes
+    if: needs.changes.outputs.infra == 'true' || needs.changes.outputs.shared == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -56,17 +115,22 @@ jobs:
       - uses: jdx/mise-action@v2
 
       # Tools come from mise.toml (pinned versions); the lint command itself
-      # comes from the root package.json (the command registry).
+      # is a mise task (the command registry).
       # CI runners auto-trust the config (see `mise trust --help`); the pipx
       # backend falls back to preinstalled pipx when uv is absent.
       - name: Install Ansible tooling
         run: mise install pipx:ansible-lint
 
       - name: Ansible lint
-        run: npm run lint:ansible
+        run: mise run lint:ansible
 
   e2e:
-    name: Build & E2E smoke
+    name: E2E checks
+    needs: changes
+    if: >-
+      needs.changes.outputs.site == 'true' ||
+      needs.changes.outputs.cms == 'true' ||
+      needs.changes.outputs.shared == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -97,7 +161,7 @@ jobs:
         run: |
           npm run build
           npm start > "$RUNNER_TEMP/strapi.log" 2>&1 &
-          npx --yes wait-on http://localhost:1337/api/projects -t 120000
+          npx --yes wait-on http://localhost:1337/api/galeries -t 120000
 
       - name: Dump Strapi log on failure
         if: failure()
@@ -113,7 +177,7 @@ jobs:
         run: npm exec --prefix site -- playwright install --with-deps chromium
 
       - name: Run E2E smoke tests
-        run: npm run test:e2e
+        run: npm run test:e2e --prefix site
 
       - name: Upload Playwright report
         if: failure()

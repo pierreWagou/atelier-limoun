@@ -1,0 +1,13 @@
+{
+  "name": "docs",
+  "private": true,
+  "scripts": {
+    "dev": "vitepress dev .",
+    "predev": "mkdir -p public && cp ../site/public/favicon.ico ../site/public/favicon-*.png ../site/public/apple-touch-icon.png public/",
+    "build": "VITEPRESS_BASE=/atelier-limoun/ vitepress build .",
+    "prebuild": "mkdir -p public && cp ../site/public/favicon.ico ../site/public/favicon-*.png ../site/public/apple-touch-icon.png public/"
+  },
+  "devDependencies": {
+    "vitepress": "1.6.4"
+  }
+}

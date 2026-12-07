@@ -1,127 +1,184 @@
-:root {
-  --color-bg: #faf8f5;
-  --color-text: #2b2622;
-  --color-muted: #7a7168;
-  --color-accent: #b45f3c;
-  --max-width: 68rem;
+@import "@fontsource-variable/manrope";
+@import "@fontsource/gloock";
+@import "tailwindcss";
+
+/* Design tokens — single source of truth (see site/DESIGN.md).
+   Utilities derive from these names: bg-cream, text-ink, border-hairline,
+   font-display, max-w-shell, text-hero, animate-marquee. */
+@theme {
+  --color-cream: #faf7f2;
+  --color-ink: #24201d;
+  --color-taupe: #655345;
+  --color-sage: #65725b;
+  --color-gold: #e4b93a;
+  --color-hairline: #d9d3cc;
+  --color-error: #9c2b2b;
+
+  --font-sans: Manrope, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: Gloock, Georgia, "Times New Roman", serif;
+
+  --container-shell: 68rem;
+
+  --text-hero: 2.5rem;
+  --text-hero--line-height: 1.05;
+
+  --default-border-color: var(--color-hairline);
+
+  --animate-marquee: marquee 60s linear infinite;
+  @keyframes marquee {
+    to {
+      transform: translateX(-50%);
+    }
+  }
 }
 
-* {
-  box-sizing: border-box;
+@layer base {
+  body {
+    background: var(--color-cream);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    line-height: 1.6;
+    margin: 0;
+  }
+
+  h1,
+  h2 {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: var(--text-hero);
+    line-height: var(--text-hero--line-height);
+  }
+
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 400;
+  }
+
+  a {
+    color: var(--color-sage);
+  }
+
+  img {
+    max-width: 100%;
+    height: auto;
+    border-radius: 4px;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-gold);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: var(--color-gold);
+    color: var(--color-ink);
+  }
 }
 
-body {
-  margin: 0;
-  font-family: Georgia, "Times New Roman", serif;
-  background: var(--color-bg);
-  color: var(--color-text);
-  line-height: 1.6;
-}
-
-main {
-  max-width: var(--max-width);
-  margin: 0 auto;
-  padding: 2rem 1.25rem 4rem;
-}
-
-a {
-  color: var(--color-accent);
-}
-
-img {
-  max-width: 100%;
-  height: auto;
-  border-radius: 4px;
-}
-
-.site-header {
+/* Centered section heading shared by every titled section. */
+@utility section-title {
   display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  flex-wrap: wrap;
+  align-items: center;
   gap: 1rem;
-  max-width: var(--max-width);
-  margin: 0 auto;
-  padding: 1.5rem 1.25rem;
-}
-
-.site-title {
-  font-size: 1.4rem;
-  font-weight: bold;
-  text-decoration: none;
-  color: var(--color-text);
-}
-
-.site-header nav {
-  display: flex;
-  gap: 1.25rem;
-}
-
-.site-header nav a {
-  text-decoration: none;
-  text-transform: capitalize;
-}
-
-.site-footer {
-  border-top: 1px solid #e5ded4;
-  padding: 2rem 1.25rem;
+  justify-content: center;
   text-align: center;
-  color: var(--color-muted);
-  font-size: 0.9rem;
 }
 
-.hero {
-  margin-bottom: 3rem;
+/* Full-bleed color surface. Compose with a bg color and explicit padding,
+   e.g. `band bg-sage px-[calc(50vw_-_50%)] pt-12 pb-14`. */
+@utility band {
+  margin-inline: calc(50% - 50vw);
 }
 
-.hero h1 {
-  font-size: 2.5rem;
-  margin-bottom: 0.5rem;
-}
+/* CMS-rendered richtext: element selectors are the only hook. */
+@layer components {
+  .content img {
+    margin: 1.5rem 0;
+  }
 
-.hero .subtitle {
-  color: var(--color-muted);
-  font-size: 1.15rem;
-}
+  /* CMS-rendered richtext has no utility hooks: restore the paragraph
+     rhythm preflight removes, without trailing space on the last block. */
+  .content p {
+    margin-bottom: 1em;
+  }
 
-.project-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
-  gap: 2rem;
-  padding: 0;
-  margin: 0;
-  list-style: none;
-}
+  .content > :last-child {
+    margin-bottom: 0;
+  }
 
-.project-card a {
-  text-decoration: none;
-  color: inherit;
-}
+  /* Carousel loop math needs the trailing gap on every card, not flex gap. */
+  .gallery-marquee > li {
+    margin-right: 1.25rem;
+  }
 
-.project-card img {
-  width: 100%;
-  aspect-ratio: 4 / 3;
-  object-fit: cover;
-}
+  .gallery-marquee.marquee-paused {
+    animation-play-state: paused;
+  }
 
-.project-card h2 {
-  font-size: 1.1rem;
-  margin: 0.5rem 0 0.25rem;
-}
+  /* Day picker cells are built by inline script, so their styles live here. */
+  .datepicker-head button {
+    border: 1px solid var(--color-hairline);
+    border-radius: 50%;
+    background: transparent;
+    color: var(--color-ink);
+    width: 2rem;
+    height: 2rem;
+    font-size: 1.2rem;
+    line-height: 1;
+    cursor: pointer;
+  }
 
-.project-card p {
-  margin: 0;
-  color: var(--color-muted);
-  font-size: 0.95rem;
-}
+  .datepicker-month {
+    font-weight: bold;
+    text-transform: capitalize;
+  }
 
-.content img {
-  margin: 1.5rem 0;
-}
+  .datepicker-fieldset {
+    border: none;
+    padding: 0;
+    margin: 0;
+  }
 
-.gallery {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
-  gap: 1rem;
-  margin-top: 2rem;
+  .datepicker-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 0.15rem;
+  }
+
+  .datepicker-weekdays {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 0.15rem;
+    margin-bottom: 0.25rem;
+    color: var(--color-taupe);
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    text-align: center;
+  }
+
+  .datepicker-day {
+    border: 1px solid transparent;
+    border-radius: 4px;
+    background: transparent;
+    font: inherit;
+    padding: 0.3rem 0;
+    cursor: pointer;
+  }
+
+  .datepicker-day:disabled {
+    color: var(--color-hairline);
+    cursor: default;
+  }
+
+  .datepicker-day.is-selected {
+    background: var(--color-gold);
+    color: var(--color-ink);
+    font-weight: bold;
+  }
+
+  .datepicker-count {
+    color: var(--color-taupe);
+    font-size: 0.9rem;
+  }
 }

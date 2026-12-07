@@ -1,21 +1,26 @@
 ---
 import Base from '../layouts/Base.astro';
+import { renderCmsContent } from '../lib/markdown';
 import { getPage, getPages, mediaUrl } from '../lib/strapi';
 
 export async function getStaticPaths() {
+  // /contact and the legacy /accueil slug are not CMS-driven routes:
+  // /contact is driven by the contact single type.
   const pages = await getPages();
-  return pages.map((page) => ({ params: { slug: page.slug } }));
+  return pages
+    .filter((page) => page.slug && page.slug !== 'contact' && page.slug !== 'accueil')
+    .map((page) => ({ params: { slug: page.slug } }));
 }
 
 const { slug } = Astro.params;
 const page = await getPage(slug!);
-const hero = mediaUrl(page?.heroImage?.data);
+const hero = mediaUrl(page?.heroImage);
 ---
 
 <Base title={page?.title ?? 'Page'} description={undefined}>
   <article>
-    <h1>{page?.title}</h1>
+    <h1 class="section-title mb-10">{page?.title}</h1>
     {hero && <img src={hero} alt={page?.title ?? ''} />}
-    {page?.content && <div class="content" set:html={page.content} />}
+    {page?.content && <div class="content" set:html={renderCmsContent(page.content)} />}
   </article>
 </Base>

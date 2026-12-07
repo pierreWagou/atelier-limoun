@@ -1,0 +1,47 @@
+{
+  "kind": "collectionType",
+  "collectionName": "contact_messages",
+  "info": {
+    "displayName": "Message de contact",
+    "singularName": "contact-message",
+    "pluralName": "contact-messages",
+    "description": "Form submissions from /contact. Written server-side by the public submit route; never readable or writable by the public role."
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "attributes": {
+    "prenom": {
+      "type": "string"
+    },
+    "nom": {
+      "type": "string"
+    },
+    "email": {
+      "type": "string"
+    },
+    "telephone": {
+      "type": "string"
+    },
+    "dates": {
+      "type": "text"
+    },
+    "lieu": {
+      "type": "string"
+    },
+    "projet": {
+      "type": "json"
+    },
+    "message": {
+      "type": "text"
+    },
+    "extra": {
+      "type": "json",
+      "description": "Validated fields not covered by the columns above (e.g. owner-added form fields)"
+    },
+    "submittedAt": {
+      "type": "datetime",
+      "required": true
+    }
+  }
+}

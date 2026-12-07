@@ -1,0 +1,38 @@
+---
+import type { StrapiTestimonial } from '../lib/strapi';
+
+interface Props {
+  testimonials: StrapiTestimonial[];
+  title: string;
+}
+
+const { testimonials, title } = Astro.props;
+---
+
+{
+  testimonials.length > 0 && (
+    <section aria-label={title}>
+      <h2 class="section-title mb-10">
+        {title}
+        <svg
+          class="text-taupe align-baseline ml-[0.15em]"
+          viewBox="0 0 24 24"
+          width="0.9em"
+          height="0.9em"
+          fill="currentColor"
+          aria-hidden="true"
+        >
+          <path d="M12 21s-7.5-4.9-10-9.5C.5 8 2.5 4.5 6 4.5c2 0 3.5 1.1 4.5 2.7C11.5 5.6 13 4.5 15 4.5c3.5 0 5.5 3.5 4 7-2.5 4.6-7 8.5-7 8.5z" />
+        </svg>
+      </h2>
+      <ul class="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-6 p-0 m-0 list-none">
+        {testimonials.map((t) => (
+          <li>
+            <blockquote class="m-0 mb-2 italic">{t.quote}</blockquote>
+            {t.author && <p class="m-0 text-taupe text-[0.9rem]">— {t.author}</p>}
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}

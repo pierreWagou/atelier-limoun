@@ -48,6 +48,10 @@
       "type": "string",
       "description": "Shared contact call-to-action button label"
     },
+    "ctaSubtitle": {
+      "type": "text",
+      "description": "Shared contact call-to-action subtitle shown under the title"
+    },
     "moreLabel": {
       "type": "string",
       "description": "Card button label, e.g. En savoir +"

@@ -566,6 +566,7 @@ export interface ApiGlobalGlobal extends Struct.SingleTypeSchema {
     createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
     ctaButtonLabel: Schema.Attribute.String;
+    ctaSubtitle: Schema.Attribute.Text;
     ctaTitle: Schema.Attribute.String;
     detailsTitle: Schema.Attribute.String;
     footerText: Schema.Attribute.Text;

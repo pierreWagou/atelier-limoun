@@ -20,38 +20,47 @@ const prestationsTitle = home.prestationsTitle ?? 'Prestations';
 const storiesTitle = home.storiesTitle ?? 'Galerie';
 const storiesLinkLabel = home.storiesLinkLabel ?? 'Découvrir la galerie';
 const ctaTitle = global?.ctaTitle ?? 'Une question ?';
+const ctaSubtitle = global?.ctaSubtitle;
 const ctaButtonLabel = global?.ctaButtonLabel ?? 'Parlons de votre projet';
 const moreLabel = global?.moreLabel ?? 'En savoir +';
 ---
 
 <Base title={title} description={subtitle}>
-  <section class="mb-12 flex items-center gap-6 max-[32rem]:flex-col max-[32rem]:gap-4">
+  <section class="mx-auto max-w-[60.75rem] mb-12 flex items-center gap-8 max-[32rem]:flex-col max-[32rem]:gap-4">
     {
       hero && (
         <img
-          class="flex-none w-full md:basis-[45%] min-w-0 aspect-[4/3] object-cover"
+          class="flex-none w-full md:basis-[49%] min-w-0 aspect-[4/3] object-cover"
           src={hero}
           alt={home.heroImage?.alternativeText ?? ''}
         />
       )
     }
     <div class="flex-1 min-w-0 space-y-4">
-      <h1 class="mt-0">{heroTitle}</h1>
-      {home.subtitle && <p class="text-taupe text-[1.15rem]">{home.subtitle}</p>}
-      {intro && <div class="content" set:html={renderCmsContent(intro)} />}
-      {baseline && <p class="text-taupe text-[1.15rem]">{baseline}</p>}
+      <h1 class="mt-0 text-[2.5rem] leading-[1.05]">{heroTitle}</h1>
+      {home.subtitle && <p class="text-[1rem] leading-[1.4]">{home.subtitle}</p>}
+      {intro && <div class="content text-[1rem] leading-[1.4]" set:html={renderCmsContent(intro)} />}
+      {baseline && <p class="text-taupe text-[0.875rem] leading-[1.2] uppercase">{baseline}</p>}
     </div>
   </section>
 
   {
     prestations.length > 0 && (
       <section aria-label={prestationsTitle}>
-        <h2 class="section-title relative z-[1] -mb-[1.4rem]">{prestationsTitle}</h2>
+        <h2 class="section-title relative z-[1] -mb-[1.4rem] text-[3.5rem] leading-[1.05]">{prestationsTitle}</h2>
         <div class="band bg-sage px-[calc(50vw_-_50%)] pt-12 pb-14">
           <ul class="grid justify-center gap-6 p-0 m-0 list-none grid-cols-[repeat(auto-fit,minmax(min(16rem,100%),20rem))]">
             {prestations.map((prestation) => (
               <li>
-                <PrestationCard prestation={prestation} moreLabel={moreLabel} />
+                <PrestationCard prestation={prestation} />
+                <p class="mt-4 mb-0 text-center">
+                  <a
+                    class="inline-flex min-w-[10.1875rem] min-h-[1.8125rem] items-center justify-center px-4 border border-cream rounded-full no-underline text-cream text-[1rem] uppercase"
+                    href={`/${prestation.slug}`}
+                  >
+                    {moreLabel}
+                  </a>
+                </p>
               </li>
             ))}
           </ul>
@@ -67,5 +76,5 @@ const moreLabel = global?.moreLabel ?? 'En savoir +';
     linkHref="/galerie"
   />
 
-  <CtaContact title={ctaTitle} buttonLabel={ctaButtonLabel} buttonHref="/contact" />
+  <CtaContact title={ctaTitle} subtitle={ctaSubtitle} buttonLabel={ctaButtonLabel} buttonHref="/contact" />
 </Base>

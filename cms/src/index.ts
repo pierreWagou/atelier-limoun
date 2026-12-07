@@ -84,6 +84,8 @@ async function seedDemoContent({ strapi }: { strapi: Core.Strapi }) {
           socialLinks: [{ network: 'instagram', url: 'https://instagram.com/atelier.limoun' }],
           galleryTitle: 'Galerie',
           ctaTitle: 'Une question ?',
+          ctaSubtitle:
+            "J'ai hâte d'en savoir plus sur votre histoire\net de découvrir ce que nous pourrions imaginer ensemble !",
           ctaButtonLabel: 'Parlons de votre projet',
           moreLabel: 'En savoir +',
           stepsTitle: 'Fonctionnement',
@@ -100,6 +102,8 @@ async function seedDemoContent({ strapi }: { strapi: Core.Strapi }) {
       await backfillEmpty(strapi, 'api::global.global', {
         galleryTitle: 'Galerie',
         ctaTitle: 'Une question ?',
+        ctaSubtitle:
+          "J'ai hâte d'en savoir plus sur votre histoire\net de découvrir ce que nous pourrions imaginer ensemble !",
         ctaButtonLabel: 'Parlons de votre projet',
         moreLabel: 'En savoir +',
         stepsTitle: 'Fonctionnement',

@@ -70,8 +70,8 @@ const currentPath = Astro.url.pathname;
               href={item.href}
               aria-current={active ? 'page' : undefined}
               class:list={[
-                'no-underline text-ink border border-hairline rounded-full px-4 py-[0.3rem] text-[0.9rem] uppercase tracking-[0.04em]',
-                active && 'font-bold border-ink',
+                'no-underline text-ink text-[0.875rem] uppercase tracking-[0.04em]',
+                active && 'font-bold',
               ]}
             >
               {item.label}
@@ -83,16 +83,19 @@ const currentPath = Astro.url.pathname;
     <main class="max-w-shell mx-auto px-5 pt-8 pb-16 [&_>section+section]:mt-16 md:[&_>section+section]:mt-20">
       <slot />
     </main>
-    <footer class="border-t px-5 py-8 text-center text-taupe text-[0.9rem]">
-      {logo && (
-        <a href="/" aria-label={siteName}>
-          <img src={logo} alt="" width="140" height="47" loading="lazy" class="block mx-auto mb-4 max-h-[2.25rem] w-auto" />
-        </a>
-      )}
-      <p class="flex gap-[0.9rem] justify-center items-center mb-4">
-        <SocialLinks links={global?.socialLinks} />
-        {global?.contactEmail && (
-          <a href={`mailto:${global.contactEmail}`} class="inline-flex items-center gap-[0.4rem]">
+    <footer class="border-t px-5 py-8 text-taupe text-[0.9rem]">
+      <div class="max-w-shell mx-auto flex items-end justify-between gap-4 max-[32rem]:flex-col max-[32rem]:items-center max-[32rem]:text-center">
+        <p class="m-0 flex-1 text-left max-[32rem]:text-center">{siteName}</p>
+        <div class="flex flex-col items-center gap-4">
+          {logo && (
+            <a href="/" aria-label={siteName}>
+              <img src={logo} alt="" width="140" height="47" loading="lazy" class="block max-h-[2.25rem] w-auto" />
+            </a>
+          )}
+          <p class="m-0 flex gap-[0.9rem] justify-center items-center">
+            <SocialLinks links={global?.socialLinks} />
+            {global?.contactEmail && (
+              <a href={`mailto:${global.contactEmail}`} class="inline-flex items-center gap-[0.4rem]">
             <svg
               viewBox="0 0 24 24"
               width="20"
@@ -111,10 +114,12 @@ const currentPath = Astro.url.pathname;
           </a>
         )}
       </p>
-      <p>
-        {global?.footerText ?? siteName}
-        {global?.contactPhone && <> · {global.contactPhone}</>}
-      </p>
+        </div>
+        <p class="m-0 flex-1 text-right max-[32rem]:text-center">
+          {global?.footerText ?? siteName}
+          {global?.contactPhone && <> · {global.contactPhone}</>}
+        </p>
+      </div>
     </footer>
   </body>
 </html>

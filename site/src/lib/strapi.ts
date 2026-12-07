@@ -32,6 +32,7 @@ export interface StrapiEntity {
   socialLinks?: { network: string; url: string }[];
   galleryTitle?: string;
   ctaTitle?: string;
+  ctaSubtitle?: string;
   ctaButtonLabel?: string;
   moreLabel?: string;
   stepsTitle?: string;

@@ -21,6 +21,10 @@ FROM node:22.22.3-bookworm-slim
 ARG BUILD_SHA=unknown
 WORKDIR /app
 COPY --from=builder /app/package.json /app/package-lock.json ./
+# tsconfig.json is runtime-relevant: `strapi start` resolves distDir from
+# it (no tsconfig → distDir falls back to /app, config never loads, boot
+# crashes on db.config.connection). Cheap, keep it.
+COPY --from=builder /app/tsconfig.json ./tsconfig.json
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/public ./public

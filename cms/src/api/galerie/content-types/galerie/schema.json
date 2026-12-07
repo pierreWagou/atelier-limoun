@@ -12,28 +12,34 @@
   "attributes": {
     "title": {
       "type": "string",
-      "required": true
+      "required": true,
+      "description": "Nom de l'entrée, affiché sur la mosaïque et en titre de sa page."
     },
     "slug": {
       "type": "uid",
       "targetField": "title",
-      "required": true
+      "required": true,
+      "description": "Adresse de la page (…/galerie/mon-titre). Ne plus modifier après publication : casserait les liens et le référencement."
     },
     "description": {
-      "type": "text"
+      "type": "text",
+      "description": "Courte description sous le titre ; sert aussi de description Google."
     },
     "coverImage": {
       "type": "media",
-      "allowedTypes": ["images"]
+      "allowedTypes": ["images"],
+      "description": "Image principale (mosaïque et haut de la page). Paysage de préférence, nette, 1200 px minimum."
     },
     "gallery": {
       "type": "media",
       "multiple": true,
-      "allowedTypes": ["images"]
+      "allowedTypes": ["images"],
+      "description": "Photos supplémentaires affichées sur la page (plusieurs possibles)."
     },
     "order": {
       "type": "integer",
-      "default": 0
+      "default": 0,
+      "description": "Ordre d'affichage : plus le nombre est petit, plus l'entrée apparaît en premier."
     }
   }
 }

@@ -12,20 +12,24 @@
   "attributes": {
     "title": {
       "type": "string",
-      "required": true
+      "required": true,
+      "description": "Titre de la page (menu, titre visible, onglet du navigateur)."
     },
     "slug": {
       "type": "uid",
       "targetField": "title",
-      "required": true
+      "required": true,
+      "description": "Adresse de la page. Ne plus modifier après publication. Ne jamais utiliser « contact » (réservé au formulaire)."
     },
     "heroImage": {
       "type": "media",
-      "allowedTypes": ["images"]
+      "allowedTypes": ["images"],
+      "description": "Image d'ouverture (facultatif)."
     },
     "content": {
       "type": "richtext",
-      "required": true
+      "required": true,
+      "description": "Texte de la page. Les notes entre ~~tildes~~ restent privées."
     }
   }
 }

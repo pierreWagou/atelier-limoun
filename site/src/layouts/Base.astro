@@ -1,25 +1,43 @@
 ---
 import '../styles/global.css';
 import SocialLinks from '../components/SocialLinks.astro';
-import { getGlobal, getPages, mediaUrl } from '../lib/strapi';
+import { getGlobal, getPages, getPrestations, mediaUrl } from '../lib/strapi';
 
 interface Props {
   title: string;
   description?: string;
 }
 
+interface NavItem {
+  href: string;
+  label: string;
+}
+
 const { title, description } = Astro.props;
 const global = await getGlobal().catch(() => null);
 const siteName = global?.siteName ?? 'Atelier Limoun';
 const logo = global?.logo ? mediaUrl(global.logo) : null;
-const pageSlugs = await getPages()
-  .then((pages) => pages.map((page) => page.slug))
-  .catch(() => [] as (string | undefined)[]);
-const contactHref = pageSlugs.includes('contact')
-  ? '/contact'
-  : global?.contactEmail
-    ? `mailto:${global.contactEmail}`
-    : null;
+const pages = await getPages().catch(() => []);
+const prestations = await getPrestations().catch(() => []);
+const contactHref = '/contact';
+
+// Labels come from the CMS (page/prestation titles); order, casing and the
+// fixed `Accueil` entry are presentation.
+const pageTitle = (slug: string, fallback: string) =>
+  pages.find((page) => page.slug === slug)?.title ?? fallback;
+const navItems: NavItem[] = [
+  { href: '/', label: 'Accueil' },
+  ...prestations
+    .filter((prestation) => prestation.slug)
+    .map((prestation) => ({
+      href: `/${prestation.slug}`,
+      label: prestation.title ?? prestation.slug ?? '',
+    })),
+  { href: contactHref, label: 'Contact' },
+  { href: '/a-propos', label: pageTitle('a-propos', 'À propos') },
+  { href: '/galerie', label: global?.galleryTitle ?? 'Galerie' },
+];
+const currentPath = Astro.url.pathname;
 ---
 
 <!doctype html>
@@ -32,38 +50,49 @@ const contactHref = pageSlugs.includes('contact')
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <meta name="theme-color" content="#faf8f5" />
+    <meta name="theme-color" content="#faf7f2" />
   </head>
   <body>
-    <header class="site-header">
-      <a href="/" class="site-logo">
+    <header class="flex flex-col items-center gap-4 max-w-shell mx-auto px-5 py-6">
+      <a href="/" class="inline-block text-[1.6rem] no-underline text-ink font-display">
         {logo ? (
-          <img src={logo} alt={siteName} width="180" height="60" />
+          <img src={logo} alt={siteName} width="180" height="60" class="block max-h-[3.5rem] w-auto" />
         ) : (
           siteName
         )}
       </a>
-      <nav class="site-nav">
-        <a href="/">Accueil</a>
-        <a href="/toiles">Toiles</a>
-        <a href="/papeterie">Papeterie</a>
-        <a href="/galerie">Galerie</a>
-        {contactHref && <a href={contactHref}>Contact</a>}
+      <nav class="flex flex-wrap justify-center gap-2" aria-label="Principal">
+        {navItems.map((item) => {
+          const active =
+            item.href === '/' ? currentPath === '/' : currentPath.startsWith(item.href);
+          return (
+            <a
+              href={item.href}
+              aria-current={active ? 'page' : undefined}
+              class:list={[
+                'no-underline text-ink border border-hairline rounded-full px-4 py-[0.3rem] text-[0.9rem] uppercase tracking-[0.04em]',
+                active && 'font-bold border-ink',
+              ]}
+            >
+              {item.label}
+            </a>
+          );
+        })}
       </nav>
     </header>
-    <main>
+    <main class="max-w-shell mx-auto px-5 pt-8 pb-16 [&_>section+section]:mt-16 md:[&_>section+section]:mt-20">
       <slot />
     </main>
-    <footer class="site-footer">
+    <footer class="border-t px-5 py-8 text-center text-taupe text-[0.9rem]">
       {logo && (
-        <a href="/" class="footer-logo" aria-label={siteName}>
-          <img src={logo} alt="" width="140" height="47" loading="lazy" />
+        <a href="/" aria-label={siteName}>
+          <img src={logo} alt="" width="140" height="47" loading="lazy" class="block mx-auto mb-4 max-h-[2.25rem] w-auto" />
         </a>
       )}
-      <p class="footer-icons">
+      <p class="flex gap-[0.9rem] justify-center items-center mb-4">
         <SocialLinks links={global?.socialLinks} />
         {global?.contactEmail && (
-          <a href={`mailto:${global.contactEmail}`}>
+          <a href={`mailto:${global.contactEmail}`} class="inline-flex items-center gap-[0.4rem]">
             <svg
               viewBox="0 0 24 24"
               width="20"

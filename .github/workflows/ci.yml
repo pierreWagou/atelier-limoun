@@ -62,6 +62,9 @@ jobs:
       - name: Lint site
         run: mise run lint:site
 
+      - name: Design tokens
+        run: npm run check:design --prefix site
+
       - name: Typecheck site
         run: mise run check:site
 

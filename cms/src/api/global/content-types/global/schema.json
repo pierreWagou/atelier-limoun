@@ -35,6 +35,46 @@
     },
     "footerText": {
       "type": "text"
+    },
+    "galleryTitle": {
+      "type": "string",
+      "description": "Title of the galerie index page and nav entry"
+    },
+    "ctaTitle": {
+      "type": "string",
+      "description": "Shared contact call-to-action title shown above the footer"
+    },
+    "ctaButtonLabel": {
+      "type": "string",
+      "description": "Shared contact call-to-action button label"
+    },
+    "moreLabel": {
+      "type": "string",
+      "description": "Card button label, e.g. En savoir +"
+    },
+    "stepsTitle": {
+      "type": "string",
+      "description": "Prestation process section title, e.g. Fonctionnement"
+    },
+    "formulesTitle": {
+      "type": "string",
+      "description": "Prestation pricing section title, e.g. Formules"
+    },
+    "detailsTitle": {
+      "type": "string",
+      "description": "Prestation practical-details section title, e.g. Détails pratiques"
+    },
+    "testimonialsTitle": {
+      "type": "string",
+      "description": "Prestation testimonial section title; the site appends a brown heart"
+    },
+    "pricePrefix": {
+      "type": "string",
+      "description": "Price prefix, e.g. À partir de"
+    },
+    "includesLabel": {
+      "type": "string",
+      "description": "Formule contents label, e.g. Comprend :"
     }
   }
 }

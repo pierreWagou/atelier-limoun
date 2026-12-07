@@ -6,9 +6,13 @@ test('home renders hero and recent galerie', async ({ page }) => {
 
   await page.goto('/');
 
-  await expect(page.getByRole('heading', { level: 1, name: 'Accueil' })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Donner vie à votre plus belle histoire' }),
+  ).toBeVisible();
   const galerie = page.getByRole('region', { name: 'Galerie' });
-  await expect(galerie.getByRole('heading', { level: 2 })).toBeVisible();
+  await expect(galerie.getByRole('heading', { level: 2 })).toContainText(
+    'Découvrez leurs histoires',
+  );
   await expect(galerie.getByRole('link', { name: /Exemple de galerie/ })).toBeVisible();
 
   expect(pageErrors).toEqual([]);
@@ -23,7 +27,9 @@ test('home shows prestation cards and contact CTA', async ({ page }) => {
   await expect(prestations.getByRole('link', { name: /Papeterie/ })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Une question ?' })).toBeVisible();
   await expect(
-    page.getByRole('region', { name: 'Contact' }).getByRole('link', { name: 'Nous contacter' }),
+    page
+      .getByRole('region', { name: 'Contact' })
+      .getByRole('link', { name: 'Parlons de votre projet' }),
   ).toHaveAttribute('href', '/contact');
 });
 
@@ -31,10 +37,10 @@ test('contact page is reachable from the CTA', async ({ page }) => {
   await page.goto('/');
   await page
     .getByRole('region', { name: 'Contact' })
-    .getByRole('link', { name: 'Nous contacter' })
+    .getByRole('link', { name: 'Parlons de votre projet' })
     .click();
   await expect(page).toHaveURL('/contact');
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('Contact');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Parlez-moi de votre projet');
 });
 
 test('global contact info is shown in the footer', async ({ page }) => {
@@ -55,7 +61,7 @@ test('head declares favicon, touch icon and theme color', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('link[rel="icon"][href="/favicon-32x32.png"]')).toHaveCount(1);
   await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveCount(1);
-  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#faf8f5');
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#faf7f2');
 });
 
 test('footer shows the social links with icons', async ({ page }) => {

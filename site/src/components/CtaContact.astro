@@ -1,36 +1,18 @@
 ---
 interface Props {
-  email?: string | null;
-  contactPath?: string | null;
+  title: string;
+  buttonLabel: string;
+  buttonHref: string;
 }
 
-const { email, contactPath } = Astro.props;
+const { title, buttonLabel, buttonHref } = Astro.props;
 ---
 
-<section class="cta-contact" aria-label="Contact">
-  <h2>Une question ?</h2>
-  {
-    contactPath ? (
-      <>
-        <p>
-          <a class="cta-button" href={contactPath}>
-            Nous contacter
-          </a>
-        </p>
-        {email && (
-          <p>
-            ou par email : <a href={`mailto:${email}`}>{email}</a>
-          </p>
-        )}
-      </>
-    ) : email ? (
-      <p>
-        <a class="cta-button" href={`mailto:${email}`}>
-          Nous contacter
-        </a>
-      </p>
-    ) : (
-      <p>Contactez-nous pour discuter de votre projet.</p>
-    )
-  }
+<section class="band bg-taupe text-cream px-[calc(50vw_-_50%)] py-12 mt-12 text-center" aria-label="Contact">
+  <h2 class="section-title mb-10 text-cream">{title}</h2>
+  <p>
+    <a class="inline-block px-7 py-2.5 border border-cream rounded-full no-underline text-cream uppercase tracking-[0.04em]" href={buttonHref}>
+      {buttonLabel}
+    </a>
+  </p>
 </section>

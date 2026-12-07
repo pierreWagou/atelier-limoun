@@ -1,0 +1,34 @@
+{
+  "collectionName": "components_contact_fields",
+  "info": {
+    "displayName": "Form field",
+    "icon": "pencil"
+  },
+  "attributes": {
+    "label": {
+      "type": "string",
+      "required": true
+    },
+    "name": {
+      "type": "string",
+      "required": true,
+      "description": "Form field name sent to the form service, e.g. prenom"
+    },
+    "kind": {
+      "type": "enumeration",
+      "required": true,
+      "enum": ["text", "email", "tel", "date", "textarea", "checkboxes"]
+    },
+    "required": {
+      "type": "boolean",
+      "default": false
+    },
+    "placeholder": {
+      "type": "string"
+    },
+    "options": {
+      "type": "text",
+      "description": "Checkbox choices, one per line: Label | value"
+    }
+  }
+}

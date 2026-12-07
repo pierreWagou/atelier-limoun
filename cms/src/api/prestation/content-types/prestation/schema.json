@@ -26,6 +26,10 @@
       "type": "text",
       "description": "Short card text shown on the home page"
     },
+    "kicker": {
+      "type": "string",
+      "description": "Brown card kicker under the title, e.g. Live painting — commandes"
+    },
     "heroImage": {
       "type": "media",
       "allowedTypes": ["images"]

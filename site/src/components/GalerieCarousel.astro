@@ -3,52 +3,90 @@ import { mediaUrl, type StrapiEntity } from '../lib/strapi';
 
 interface Props {
   galeries: StrapiEntity[];
+  title: string;
+  linkLabel: string;
+  linkHref: string;
 }
 
-const { galeries } = Astro.props;
+const { galeries, title, linkLabel, linkHref } = Astro.props;
+const cards = galeries.slice(0, 6);
 ---
 
 {
-  galeries.length > 0 && (
+  cards.length > 0 && (
     <section aria-label="Galerie">
-      <h2 class="section-title">Galerie</h2>
-      <div class="carousel-wrap">
-        <button class="carousel-btn" type="button" data-scroll="prev" aria-label="Galerie précédente">
+      <h2 class="section-title mb-10">{title}</h2>
+      <div class="flex items-center gap-2" data-carousel>
+        <button class="flex-none w-9 h-9 border border-sage rounded-full bg-transparent text-sage text-[1.25rem] leading-none cursor-pointer" type="button" data-scroll="prev" aria-label="Galerie précédente">
           ‹
         </button>
-        <ul class="gallery-carousel">
-          {galeries.slice(0, 6).map((galerie) => {
-            const cover = mediaUrl(galerie.coverImage);
-            return (
-              <li class="carousel-card">
-                <a class="carousel-card-link" href={`/galerie/${galerie.slug}`}>
-                  {cover && <img src={cover} alt={galerie.title ?? ''} loading="lazy" />}
-                  <h3>{galerie.title}</h3>
-                  {galerie.description && <p>{galerie.description}</p>}
-                </a>
-              </li>
-            );
-          })}
-        </ul>
-        <button class="carousel-btn" type="button" data-scroll="next" aria-label="Galerie suivante">
+        <div class="overflow-x-auto flex-1 min-w-0 group" data-carousel-viewport>
+          <ul class="gallery-marquee animate-marquee motion-reduce:animate-none group-hover:[animation-play-state:paused] group-focus-within:[animation-play-state:paused] flex overflow-x-auto snap-x list-none m-0 px-2 pb-4" data-carousel-list>
+            {cards.map((galerie) => {
+              const cover = mediaUrl(galerie.coverImage);
+              return (
+                <li class="flex-[0_0_min(70%,18rem)] snap-center">
+                  <a class="no-underline text-inherit" href={`/galerie/${galerie.slug}`}>
+                    {
+                      cover ? (
+                        <img src={cover} alt={galerie.title ?? ''} loading="lazy" class="block w-full aspect-[4/3] object-cover rounded" />
+                      ) : (
+                        <span class="block w-full aspect-[4/3] rounded bg-hairline" aria-hidden="true" />
+                      )
+                    }
+                    <h3>{galerie.title}</h3>
+                    {galerie.description && <p>{galerie.description}</p>}
+                  </a>
+                </li>
+              );
+            })}
+            {cards.map((galerie) => {
+              const cover = mediaUrl(galerie.coverImage);
+              return (
+                <li class="flex-[0_0_min(70%,18rem)] snap-center" aria-hidden="true">
+                  <a
+                    class="no-underline text-inherit"
+                    href={`/galerie/${galerie.slug}`}
+                    tabindex="-1"
+                  >
+                    {
+                      cover ? (
+                        <img src={cover} alt="" loading="lazy" class="block w-full aspect-[4/3] object-cover rounded" />
+                      ) : (
+                        <span class="block w-full aspect-[4/3] rounded bg-hairline" aria-hidden="true" />
+                      )
+                    }
+                    <h3>{galerie.title}</h3>
+                    {galerie.description && <p>{galerie.description}</p>}
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+        <button class="flex-none w-9 h-9 border border-sage rounded-full bg-transparent text-sage text-[1.25rem] leading-none cursor-pointer" type="button" data-scroll="next" aria-label="Galerie suivante">
           ›
         </button>
       </div>
-      <p class="carousel-more">
-        <a href="/galerie">Découvrir la galerie</a>
+      <p class="text-center mt-4">
+        <a href={linkHref}>{linkLabel}</a>
       </p>
     </section>
   )
 }
 
 <script>
-  for (const wrap of document.querySelectorAll('.carousel-wrap')) {
-    const list = wrap.querySelector('.gallery-carousel');
-    if (!(list instanceof HTMLElement)) continue;
-    for (const btn of wrap.querySelectorAll('.carousel-btn')) {
+  for (const wrap of document.querySelectorAll('[data-carousel]')) {
+    if (!(wrap instanceof HTMLElement)) continue;
+    const viewport = wrap.querySelector('[data-carousel-viewport]');
+    const list = wrap.querySelector('[data-carousel-list]');
+    if (!(viewport instanceof HTMLElement) || !(list instanceof HTMLElement)) continue;
+    const marquee = list.classList.contains('gallery-marquee');
+    for (const btn of wrap.querySelectorAll('[data-scroll]')) {
       btn.addEventListener('click', () => {
+        if (marquee) list.classList.add('marquee-paused');
         const dir = (btn as HTMLElement).dataset.scroll === 'prev' ? -1 : 1;
-        list.scrollBy({ left: dir * list.clientWidth * 0.8, behavior: 'smooth' });
+        viewport.scrollBy({ left: dir * viewport.clientWidth * 0.8, behavior: 'smooth' });
       });
     }
   }

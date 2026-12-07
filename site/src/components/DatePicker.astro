@@ -1,0 +1,108 @@
+---
+interface Props {
+  name: string;
+  required?: boolean;
+  label?: string;
+}
+
+const { name, required, label } = Astro.props;
+---
+
+<div data-datepicker>
+  <input type="hidden" name={name} required={required} data-datepicker-value />
+  <div class="flex items-center justify-between gap-4">
+    <button type="button" data-datepicker-prev aria-label="Mois précédent">‹</button>
+    <p class="datepicker-month" data-datepicker-label aria-live="polite"></p>
+    <button type="button" data-datepicker-next aria-label="Mois suivant">›</button>
+  </div>
+  <fieldset class="datepicker-fieldset">
+    <legend class="sr-only">{label ?? 'Choisir des jours'}</legend>
+    <div class="datepicker-weekdays" aria-hidden="true">
+      <span>Lu</span>
+      <span>Ma</span>
+      <span>Me</span>
+      <span>Je</span>
+      <span>Ve</span>
+      <span>Sa</span>
+      <span>Di</span>
+    </div>
+    <div class="datepicker-grid" data-datepicker-grid>
+    </div>
+  </fieldset>
+  <p class="datepicker-count" data-datepicker-count aria-live="polite"></p>
+</div>
+
+<script>
+  for (const root of document.querySelectorAll('[data-datepicker]')) {
+    if (!(root instanceof HTMLElement)) continue;
+    const grid = root.querySelector('[data-datepicker-grid]');
+    const label = root.querySelector('[data-datepicker-label]');
+    const count = root.querySelector('[data-datepicker-count]');
+    const output = root.querySelector<HTMLInputElement>('[data-datepicker-value]');
+    if (
+      !(grid instanceof HTMLElement) ||
+      !(label instanceof HTMLElement) ||
+      !(count instanceof HTMLElement) ||
+      !output
+    )
+      continue;
+
+    const selected = new Set<string>();
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    let cursor = new Date(today.getFullYear(), today.getMonth(), 1);
+    const monthLabel = new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' });
+    const dayLabel = new Intl.DateTimeFormat('fr-FR', { weekday: 'short' });
+
+    const render = () => {
+      const year = cursor.getFullYear();
+      const month = cursor.getMonth();
+      label.textContent = monthLabel.format(cursor);
+      grid.replaceChildren();
+      const firstWeekday = (new Date(year, month, 1).getDay() + 6) % 7;
+      for (let i = 0; i < firstWeekday; i += 1) {
+        grid.appendChild(document.createElement('span'));
+      }
+      const days = new Date(year, month + 1, 0).getDate();
+      for (let day = 1; day <= days; day += 1) {
+        const date = new Date(year, month, day);
+        const key = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'datepicker-day';
+        btn.textContent = String(day);
+        btn.title = dayLabel.format(date);
+        if (date < today) {
+          btn.disabled = true;
+        } else {
+          btn.setAttribute('aria-pressed', selected.has(key) ? 'true' : 'false');
+          if (selected.has(key)) btn.classList.add('is-selected');
+          btn.addEventListener('click', () => {
+            if (selected.has(key)) selected.delete(key);
+            else selected.add(key);
+            render();
+          });
+        }
+        grid.appendChild(btn);
+      }
+      const dates = [...selected].sort();
+      output.value = dates.join(', ');
+      count.textContent =
+        dates.length === 0
+          ? 'Aucune date choisie'
+          : `${dates.length} date${dates.length > 1 ? 's' : ''} choisie${dates.length > 1 ? 's' : ''} : ${dates.join(', ')}`;
+    };
+
+    root.querySelector('[data-datepicker-prev]')?.addEventListener('click', () => {
+      cursor = new Date(cursor.getFullYear(), cursor.getMonth() - 1, 1);
+      if (cursor < new Date(today.getFullYear(), today.getMonth(), 1)) {
+        cursor = new Date(today.getFullYear(), today.getMonth(), 1);
+      } else render();
+    });
+    root.querySelector('[data-datepicker-next]')?.addEventListener('click', () => {
+      cursor = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1);
+      render();
+    });
+    render();
+  }
+</script>

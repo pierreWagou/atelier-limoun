@@ -75,7 +75,7 @@ describe('strapiFetch', () => {
   it('throws on non-OK responses', async () => {
     mockFetchOnce({}, false, 500);
     const { getHome } = await loadClient();
-    await expect(getHome()).rejects.toThrow(/Strapi \/home failed: 500/);
+    await expect(getHome()).rejects.toThrow(/Strapi \/home\?populate=heroImage failed: 500/);
   });
 
   it('returns the payload data', async () => {
@@ -102,7 +102,7 @@ describe('slug queries', () => {
     const { getPrestations } = await loadClient();
     await getPrestations();
     expect(fetch).toHaveBeenCalledWith(
-      `${STRAPI}/api/prestations?fields=title,slug,intro,excerpt&populate=heroImage`,
+      `${STRAPI}/api/prestations?fields=title,slug,intro,excerpt,kicker&populate=heroImage`,
       { headers: {} },
     );
   });

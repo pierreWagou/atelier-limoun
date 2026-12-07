@@ -21,6 +21,26 @@
     },
     "intro": {
       "type": "richtext"
+    },
+    "heroBaseline": {
+      "type": "string",
+      "description": "Brown baseline under the hero title, e.g. Basée en Provence — disponible partout"
+    },
+    "heroTitle": {
+      "type": "string",
+      "description": "Large hero title, e.g. Donner vie à votre plus belle histoire"
+    },
+    "prestationsTitle": {
+      "type": "string",
+      "description": "Home prestations section title"
+    },
+    "storiesTitle": {
+      "type": "string",
+      "description": "Home gallery carousel section title"
+    },
+    "storiesLinkLabel": {
+      "type": "string",
+      "description": "Home gallery carousel link label"
     }
   }
 }

@@ -412,6 +412,7 @@ Env (secrets never committed — `.env.example` holds placeholders only):
 | `API_TOKEN_SALT`, `ADMIN_JWT_SECRET`, `TRANSFER_TOKEN_SALT` | fresh `openssl rand -hex 16` each |
 | `SITE_REBUILD_URL` (+ optional `SITE_REBUILD_TOKEN`) | the site app's Dokploy deploy hook — see §4 |
 | `CLIENT_URL` | frontend opened by the admin Preview button: `https://staging.atelierlimoun.fr` on staging CMS, `https://atelierlimoun.fr` on prod CMS |
+| `INDEXNOW_KEY` | push-on-publish key (Bing et al, not Google — prod only, staging stays dormant). Doubles as the `<key>.txt` key-file name served at the site root. Verify live: `curl -s -o /dev/null -w '%{http_code}' https://atelierlimoun.fr/<key>.txt` (from `.env.example`, never committed with a value) |
 | `SMTP_HOST/PORT/USER/PASS` (+ optional `SMTP_SECURE`) | relay for contact-form notifications (`MAIL_FROM` sender, `MAIL_TO` override; recipient defaults to the global `contactEmail`). Without SMTP the entries are still saved and the failure is only logged — set this before announcing the form live |
 
 Two traps:
@@ -570,6 +571,8 @@ client in the same change).
 
 Alternative (UI-only, no env): Strapi admin → Settings → Webhooks → create a
 `site-rebuild` webhook, same URL/body, events Create & Update for Page + Galerie.
+
+IndexNow (push, no polling): every publish also POSTs the page URL to `https://api.indexnow.org/IndexNow` with `INDEXNOW_KEY` (`cms/src/api/shared/indexnow.ts`, same lifecycle guard as the rebuild). Staging has no key, so it stays silent; prod notifies Bing/Yandex/Naver/Seznam within minutes. No Google — it doesn't participate, Search Console covers that lane.
 
 ## 5. CMS security
 

@@ -21,14 +21,14 @@ const siteName = global?.siteName ?? 'Atelier Limoun';
 const logo = global?.logo ? mediaUrl(global.logo) : null;
 const fullTitle = `${title} — ${siteName}`;
 const metaDescription = description ?? global?.tagline ?? undefined;
-const canonical = new URL(Astro.url.pathname, Astro.site ?? 'https://atelier-limoun.fr').href;
+const canonical = new URL(Astro.url.pathname, Astro.site ?? 'https://atelierlimoun.fr').href;
 const socialImage = image ?? (logo?.startsWith('http') ? logo : undefined);
 const socialUrls = global?.socialLinks?.map((link) => link.url) ?? [];
 const jsonLd = {
   '@context': 'https://schema.org',
   '@type': 'LocalBusiness',
   name: siteName,
-  url: Astro.site ?? 'https://atelier-limoun.fr',
+  url: Astro.site ?? 'https://atelierlimoun.fr',
   ...(global?.contactEmail && { email: global.contactEmail }),
   ...(global?.contactPhone && { telephone: global.contactPhone }),
   ...(global?.address && { address: global.address }),

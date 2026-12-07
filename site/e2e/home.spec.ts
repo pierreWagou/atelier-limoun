@@ -45,9 +45,9 @@ test('contact page is reachable from the CTA', async ({ page }) => {
 
 test('global contact info is shown in the footer', async ({ page }) => {
   await page.goto('/');
-  await expect(
-    page.getByRole('contentinfo').getByRole('link', { name: 'contact@atelier-limoun.fr' }),
-  ).toBeVisible();
+  const mailLink = page.getByRole('contentinfo').getByRole('link', { name: /@/ });
+  await expect(mailLink).toBeVisible();
+  await expect(mailLink).toHaveAttribute('href', /^mailto:/);
 });
 
 test('header shows the site brand (logo image or name)', async ({ page }) => {

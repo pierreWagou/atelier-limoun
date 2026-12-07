@@ -12,45 +12,53 @@
   "attributes": {
     "title": {
       "type": "string",
-      "required": true
+      "required": true,
+      "description": "Nom de la prestation : titre de la page, du menu et de l'onglet."
     },
     "slug": {
       "type": "uid",
       "targetField": "title",
-      "required": true
+      "required": true,
+      "description": "Adresse de la page (…/toiles). Généré depuis le titre — ne plus modifier après publication : casserait les liens et le référencement."
     },
     "intro": {
-      "type": "richtext"
+      "type": "richtext",
+      "description": "Texte de présentation sous le titre de la page. Les notes entre ~~tildes~~ restent privées."
     },
     "excerpt": {
       "type": "text",
-      "description": "Short card text shown on the home page"
+      "description": "Courte description affichée sur la carte d'accueil."
     },
     "kicker": {
       "type": "string",
-      "description": "Brown card kicker under the title, e.g. Live painting — commandes"
+      "description": "Petite phrase au-dessus du titre sur la carte d'accueil, ex : Live painting — commandes."
     },
     "heroImage": {
       "type": "media",
-      "allowedTypes": ["images"]
+      "allowedTypes": ["images"],
+      "description": "Image d'ouverture de la page."
     },
     "steps": {
       "type": "component",
       "repeatable": true,
-      "component": "prestation.step"
+      "component": "prestation.step",
+      "description": "Étapes du Fonctionnement, dans l'ordre d'affichage (glisser pour réordonner)."
     },
     "formules": {
       "type": "component",
       "repeatable": true,
-      "component": "prestation.formule"
+      "component": "prestation.formule",
+      "description": "Cartes de prix, dans l'ordre d'affichage."
     },
     "testimonials": {
       "type": "component",
       "repeatable": true,
-      "component": "prestation.testimonial"
+      "component": "prestation.testimonial",
+      "description": "Témoignages affichés en bas de la page."
     },
     "practicalDetails": {
-      "type": "richtext"
+      "type": "richtext",
+      "description": "Détails pratiques en bas de page, ex : précision sur les tarifs."
     }
   }
 }

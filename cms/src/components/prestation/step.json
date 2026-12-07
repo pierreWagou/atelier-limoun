@@ -7,10 +7,12 @@
   "attributes": {
     "title": {
       "type": "string",
-      "required": true
+      "required": true,
+      "description": "Nom de l'étape."
     },
     "text": {
-      "type": "text"
+      "type": "text",
+      "description": "Courte explication de l'étape."
     }
   }
 }

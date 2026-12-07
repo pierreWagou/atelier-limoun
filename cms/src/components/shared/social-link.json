@@ -8,11 +8,13 @@
     "network": {
       "type": "enumeration",
       "required": true,
-      "enum": ["instagram", "facebook", "pinterest", "other"]
+      "enum": ["instagram", "facebook", "pinterest", "other"],
+      "description": "Réseau : choisit l'icône affichée."
     },
     "url": {
       "type": "string",
-      "required": true
+      "required": true,
+      "description": "Lien vers le profil (adresse complète https://…)."
     }
   }
 }

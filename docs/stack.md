@@ -1,0 +1,92 @@
+# Stack overview
+
+Showcase website for a craft atelier (`atelierlimoun.fr`): a **static Astro site** baked at build time from a **Strapi headless CMS**, running on a **single VPS** behind Dokploy and Cloudflare. The owner edits content in the CMS — no code, ever.
+
+## Layers
+
+| Layer | Technology | Role |
+|---|---|---|
+| Edge | Cloudflare (free plan) | DNS, TLS termination, WAF; origin IP never exposed |
+| Ingress | Cloudflare Tunnel (`cloudflared`) | Outbound-only tunnel VPS → edge; no open 80/443 on the VPS |
+| Reverse proxy | Traefik (Dokploy-managed) | Routes hostnames to apps on loopback |
+| Site | Astro 7 static + nginx | Pre-rendered HTML; zero Node runtime in production |
+| CMS | Strapi 5 + SQLite (local/staging) / Postgres (prod) | Admin UI + read-only content API |
+| Database | Dokploy-managed Postgres (prod only) | CMS persistence; internal Docker network, no public route |
+| Images | GHCR (`ghcr.io/pierrewagou/atelier-limoun-*`) | CI-built, pulled by Dokploy (no builds on the VPS) |
+| CI | GitHub Actions | Lint, typecheck, unit, E2E, image builds |
+| Docs | VitePress → GitHub Pages | This site, including the [owner's editing guide](/edit) |
+
+Pinned versions: Node `22.22.3` per app (`<app>/.node-version`), Tailwind v4, Biome, Playwright, Vitest — see `mise.toml` and each `package.json`. `mise` is the command registry: every workflow (local, hooks, CI) calls `mise run <task>`, never a re-spelled command.
+
+## Request path
+
+```mermaid
+graph TD
+    V[visitor] --> CF[Cloudflare edge]
+    CF --> CD[cloudflared on VPS]
+    CD --> T[Traefik]
+    T --> S[site nginx static]
+    T --> C[cms Strapi]
+    T --> D[deploy panel]
+    C --> P[Postgres internal]
+```
+
+No Let's Encrypt anywhere: Cloudflare terminates TLS (mode **Full (strict)**) and everything behind it is plain HTTP on loopback. HTTPS is deliberately **OFF** on every Dokploy app — enabling it causes redirect loops behind the tunnel.
+
+## Content flow: baked at build time
+
+The site has no runtime CMS connection. `astro build` fetches the CMS API (`STRAPI_URL` build-arg) and bakes entries into static HTML:
+
+```mermaid
+graph TD
+    O[owner edits in Strapi] --> P[Publish]
+    P --> W[rebuild trigger]
+    W --> CI[build-site image]
+    CI --> G[push to GHCR]
+    G --> K[Dokploy pulls and redeploys]
+```
+
+- Publishing fires a Strapi lifecycle hook (`POST SITE_REBUILD_URL`); a fresh CMS deploy announces its `BUILD_SHA` the same way. Both dispatch `build-site.yml` via `workflow_dispatch` with the matching `ref`.
+- The build bakes the **live** CMS, so schema changes ship in two waves: CMS live first (new types + public grants), verify the endpoint, then rebuild the site.
+- Local dev runs both live: Strapi on `:1337`, Astro dev on `:4321` (`mise run dev` → mprocs panes `cms`, `site`, `tests`, `types-site`, `types-cms`, `docs`).
+
+## Environments
+
+|  | Local | Staging | Production |
+|---|---|---|---|
+| CMS | `localhost:1337`, sqlite, demo seed or pulled copy | `staging-cms.*`, own throwaway DB | `cms.atelierlimoun.fr`, Postgres, owner-edited |
+| Site builds against | local CMS (or prod URL override in `site/.env`) | staging CMS (nightly prod copy) | prod CMS |
+| Branch | — | `staging` (auto-deploy, images `:latest`) | `main` (auto-deploy, images `:release`) |
+
+Rule: **code lands on `staging` first, then merges to `main`** (`main` is protected). Content flows the opposite way: it lives in prod and is pulled down, never pushed up — except the empty-DB seed. Open PRs against `staging`, never directly against `main`.
+
+## Content model
+
+The CMS owns content, the site owns design. Editorial copy, images, prices, and testimonials live in Strapi — never hardcoded in components.
+
+| Type | Shape | Consumed by |
+|---|---|---|
+| **Global settings** (singleton) | site name, tagline, contact, `logo`, `socialLinks`, footer text, gallery/CTA titles, section labels | header, nav, footer, CTA band, section titles on every route |
+| **Home** (singleton) | title, subtitle, `heroImage`, intro, `heroBaseline`, `heroTitle`, section titles | `/` hero, prestations band, gallery carousel |
+| **Prestation** (collection) | title, slug, `intro`, `heroImage`, `excerpt`, `kicker`, `steps`, `formules`, `testimonials`, `practicalDetails` | `/toiles`, `/papeterie` detail template; cards on `/` |
+| **Galerie** (collection) | title, slug, description, cover + gallery, `order` | `/galerie` mosaic, detail pages, home carousel |
+| **Page** (draft & publish) | title, slug, richtext `content`, `heroImage` | generic `/[slug]` routes (`a-propos`, `mentions-legales`, …) |
+| **Contact form** (singleton) + **Message de contact** (collection, admin-only) | form definition; one entry per submission | `/contact` form posts to `POST /api/contact/submit` (validated, honeypotted, throttled, stored, owner notified) |
+
+Conventions: `~~double-tilde~~` segments in richtext are author notes — stripped at render, never shown. `excerpt` is the short card text. French editorial copy stays French; never "fix" it into English. Every field documents itself in the admin in French (schema `description`s, e.g. where it appears and whether it feeds Google).
+
+API access: the public role is **read-only** (granted in bootstrap, `cms/src/index.ts`); the only public write is the contact-submit route. Full contract: [AGENTS.md](https://github.com/pierreWagou/atelier-limoun/blob/staging/AGENTS.md).
+
+## SEO posture
+
+- Static HTML per route, one `<h1>`, meta descriptions derived from CMS fields, `lang="fr"`.
+- `sitemap-index.xml` via `@astrojs/sitemap`, `robots.txt`, canonical URLs, Open Graph/Twitter cards, `LocalBusiness` JSON-LD.
+- Staging is never indexed: `site/nginx.conf` sends `X-Robots-Tag: noindex, nofollow` for the staging host only (the platform-layer equivalent of Vercel/Netlify preview headers).
+
+## Further reading
+
+- [Deployment](/deploy) — how code ships from push to prod, plus the ops runbook.
+- [SEO](/seo) — how referencing works here, Strapi's role, verification.
+- [Infrastructure](/infrastructure) — VPS, Ansible, DNS, tunnel, secrets, backups.
+- [Design](/design) — Penpot process and the design contract.
+- [Ops runbook](/deploy) — the step-by-step procedures behind the pages above.

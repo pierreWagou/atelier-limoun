@@ -4,7 +4,7 @@ Ce guide explique comment modifier le site de l'Atelier Limoun. Aucune compéten
 
 ## Se connecter
 
-1. Ouvrez [cms.atelier-limoun.fr](https://cms.atelier-limoun.fr) dans votre navigateur.
+1. Ouvrez [cms.atelierlimoun.fr](https://cms.atelierlimoun.fr) dans votre navigateur.
 2. Connectez-vous avec l'adresse e-mail et le mot de passe qui vous ont été remis.
 
 ::: tip Besoin d'aide ?
@@ -104,9 +104,15 @@ Les icônes du pied de page se gèrent aussi dans **Content** → **Global setti
 
 Chaque envoi du formulaire de contact arrive dans votre boîte email **et** dans **Content Manager** → **Message de contact** : cliquez une entrée pour lire tous les champs. Ne supprimez que les spams évidents — le reste est votre carnet de prospects.
 
+## Prévisualiser une page
+
+Sur un contenu **publié**, le bouton **Preview** (en haut de la page d'édition) ouvre la page telle qu'elle est en ligne — pratique pour vérifier le résultat.
+
+Le bouton n'apparaît que sur les contenus publiés : un brouillon n'a pas encore de page publique. Publiez d'abord (la page se crée en quelques minutes), puis prévisualisez.
+
 ## Le site se met à jour tout seul
 
-Après chaque publication, le site public se reconstruit automatiquement en **une minute environ**. Rafraîchissez la page [atelier-limoun.fr](https://atelier-limoun.fr) pour voir le résultat.
+Après chaque publication, le site public se reconstruit automatiquement en **une minute environ**. Rafraîchissez la page [atelierlimoun.fr](https://atelierlimoun.fr) pour voir le résultat.
 
 Si après 5 minutes rien n'a changé, contactez Pierre.
 
@@ -118,4 +124,5 @@ Si après 5 minutes rien n'a changé, contactez Pierre.
 | Ajouter une entrée galerie | **Content** → **Galeries** → Create new entry | Publish |
 | Cacher une entrée galerie | **Content** → **Galeries** → l'entrée | Unpublish |
 | Modifier une page | **Content** → **Pages** → la page | Save puis Publish |
+| Voir une page telle qu'elle est en ligne | le contenu **publié** → bouton **Preview** | (lecture seule, rien à publier) |
 | Lire un message du formulaire | **Content Manager** → **Message de contact** → l'entrée | (lecture seule, rien à publier) |

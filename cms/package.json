@@ -19,23 +19,23 @@
     "upgrade:dry": "npx @strapi/upgrade latest --dry"
   },
   "dependencies": {
-    "@strapi/database": "5.58.0",
-    "@strapi/plugin-cloud": "5.58.0",
-    "@strapi/plugin-users-permissions": "5.58.0",
-    "@strapi/provider-email-nodemailer": "5.58.0",
-    "@strapi/strapi": "5.60.0",
-    "better-sqlite3": "12.8.0",
+    "@strapi/database": "5.65.0",
+    "@strapi/plugin-cloud": "5.65.0",
+    "@strapi/plugin-users-permissions": "5.65.0",
+    "@strapi/provider-email-nodemailer": "5.65.0",
+    "@strapi/strapi": "5.65.0",
+    "better-sqlite3": "13.2.0",
     "pg": "^8.23.1",
-    "react": "^18.0.0",
-    "react-dom": "^18.0.0",
-    "react-router-dom": "^6.30.3",
-    "styled-components": "^6.0.0"
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.7",
+    "styled-components": "^6.7.0"
   },
   "devDependencies": {
-    "@types/node": "^20",
-    "@types/react": "^18",
-    "@types/react-dom": "^18",
-    "typescript": "^5"
+    "@types/node": "^26",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "typescript": "^7"
   },
   "engines": {
     "node": "22.x",

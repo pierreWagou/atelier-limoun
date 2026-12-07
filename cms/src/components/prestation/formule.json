@@ -17,6 +17,15 @@
     "price": {
       "type": "string",
       "description": "Prix affiché, ex : À partir de 120 € ou Sur devis."
+    },
+    "kicker": {
+      "type": "string",
+      "description": "Courte accroche sous l'image, ex : Une œuvre qui naît sous vos yeux."
+    },
+    "image": {
+      "type": "media",
+      "allowedTypes": ["images"],
+      "description": "Visuel de la carte formule."
     }
   }
 }

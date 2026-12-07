@@ -15,8 +15,8 @@ const gallery = galerie?.gallery ?? [];
 
 <Base title={galerie?.title ?? 'Galerie'} description={galerie?.description ?? undefined} image={cover}>
   <article>
-    <h1 class="section-title mb-10">{galerie?.title}</h1>
-    {galerie?.description && <p class="text-taupe text-[1.15rem] mt-4">{galerie.description}</p>}
+    <h1 class="mt-0 mb-4 text-center md:text-left text-[2.5rem] leading-[1.05]">{galerie?.title}</h1>
+    {galerie?.description && <p class="text-[1rem] leading-[1.4] mt-0 mb-4 text-left">{galerie.description}</p>}
     {cover && <img src={cover} alt={galerie?.title ?? ''} class="block w-full rounded mt-4" />}
     {
       gallery.length > 0 && (

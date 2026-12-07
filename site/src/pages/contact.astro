@@ -10,58 +10,79 @@ const fields = contact?.fields ?? [];
 const title = contact?.title ?? 'Contact';
 const submitUrl = `${STRAPI_URL}/api/contact/submit`;
 
-const parseOptions = (options?: string) =>
-  (options ?? '')
-    .split('\n')
-    .map((line) => line.trim())
-    .filter(Boolean)
-    .map((line) => {
+type OptionGroup = { header?: string; options: { label: string; value: string }[] };
+
+// A line without `|` is a group header (rendered without a checkbox);
+// choices that follow attach to it until the next header.
+const groupOptions = (options?: string): OptionGroup[] => {
+  const groups: OptionGroup[] = [{ options: [] }];
+  for (const line of (options ?? '').split('\n').map((l) => l.trim()).filter(Boolean)) {
+    if (!line.includes('|')) {
+      groups.push({ header: line, options: [] });
+    } else {
       const [label, value] = line.split('|').map((part) => part.trim());
-      return { label: label || value, value: value || label };
-    });
+      groups[groups.length - 1].options.push({ label: label || value, value: value || label });
+    }
+  }
+  return groups;
+};
 ---
 
 <Base title={title} description={excerptOf(contact?.intro)}>
-  <h1 class="section-title relative z-[1] -mb-[1.4rem]">{title}</h1>
+  <h1 class="section-title relative z-[1] -mb-[1.4rem] text-[2.5rem] md:text-[3.5rem] leading-[1.05]">{title}</h1>
   {contact?.intro && <div class="content" set:html={renderCmsContent(contact.intro)} />}
 
   {
     fields.length > 0 && submitUrl ? (
       <div class="band bg-sage px-[calc(50vw_-_50%)] pt-12 pb-14">
         <form data-contact-form={submitUrl} novalidate={false}>
-          <div class="max-w-[40rem] mx-auto bg-cream border border-hairline rounded-lg p-8">
+          <div class="max-w-[36rem] mx-auto bg-white border border-hairline rounded-lg p-6 md:p-10">
         {fields.map((field) => (
-          <div class="mb-5" data-field={field.name}>
+          <div class="mb-8" data-field={field.name}>
             {field.kind === 'checkboxes' ? (
               <fieldset data-required-group={field.required ? '' : undefined} class="border-0 p-0 m-0">
-                <legend class="block font-bold mb-[0.35rem] uppercase text-[0.85rem] tracking-[0.05em]">
+                <legend class="block font-semibold mb-[0.35rem] text-[0.875rem]">
                   {field.label}
-                  {field.required && <span class="text-taupe" aria-hidden="true"> *</span>}
+                  {field.required && <span aria-hidden="true"> *</span>}
                 </legend>
-                {parseOptions(field.options).map((option) => (
-                  <label class="flex gap-2 items-baseline font-normal mb-1 uppercase text-[0.9rem] tracking-[0.03em]">
-                    <input type="checkbox" name={field.name} value={option.value} class="accent-sage" />
-                    {option.label}
-                  </label>
+                {groupOptions(field.options)
+                  .filter((group) => group.header || group.options.length > 0)
+                  .map((group) => (
+                  <div class={group.header ? 'mt-3' : 'mt-1'}>
+                    {group.header && <p class="mb-1">{group.header}</p>}
+                    {group.options.map((option) => (
+                      <label
+                        class:list={[
+                          'flex gap-2 items-baseline font-normal mb-1 text-[0.875rem]',
+                          group.header && 'ml-10',
+                        ]}
+                      >
+                        <input type="checkbox" name={field.name} value={option.value} class="accent-sage" />
+                        {option.label}
+                      </label>
+                    ))}
+                  </div>
                 ))}
               </fieldset>
             ) : field.kind === 'date' ? (
               <>
-                <span class="block font-bold mb-[0.35rem] uppercase text-[0.85rem] tracking-[0.05em]" id={`label-${field.name}`}>
+                <span class="block font-semibold mb-[0.35rem] text-[0.875rem]" id={`label-${field.name}`}>
                   {field.label}
-                  {field.required && <span class="text-taupe" aria-hidden="true"> *</span>}
+                  {field.required && <span aria-hidden="true"> *</span>}
                 </span>
-                <DatePicker
-                  name={field.name ?? ''}
-                  label={field.label ?? 'Choisir des jours'}
-                  required={field.required}
-                />
+                <div class="mx-auto max-w-[16rem]">
+                  <DatePicker
+                    name={field.name ?? ''}
+                    label={field.label ?? 'Choisir des jours'}
+                    required={field.required}
+                  />
+                </div>
               </>
             ) : (
               <>
-                <label for={`field-${field.name}`} class="block font-bold mb-[0.35rem] uppercase text-[0.85rem] tracking-[0.05em]">
+                <label for={`field-${field.name}`} class="block font-semibold mb-[0.35rem] text-[0.875rem]">
                   {field.label}
-                  {field.required && <span class="text-taupe" aria-hidden="true"> *</span>}
+                  {field.required && <span aria-hidden="true"> *</span>}
                 </label>
                 {field.kind === 'textarea' ? (
                   <textarea
@@ -70,7 +91,7 @@ const parseOptions = (options?: string) =>
                     required={field.required}
                     placeholder={field.placeholder}
                     rows={5}
-                    class="w-full px-0 py-2 bg-transparent border-x-0 border-t-0 border-b border-ink rounded-none text-ink font-inherit min-h-[6rem] resize-y focus:border-sage"
+                    class="w-full px-0 py-2 bg-transparent border-x-0 border-t-0 border-b border-ink rounded-none text-ink font-inherit min-h-[12rem] resize-y focus:border-sage"
                   />
                 ) : (
                   <input
@@ -96,7 +117,7 @@ const parseOptions = (options?: string) =>
         </p>
         <p class="text-error font-bold" data-form-error hidden></p>
           </div>
-          <button class="table mx-auto mt-6 px-7 py-2.5 border border-cream rounded-full bg-transparent text-cream uppercase tracking-[0.04em] text-[0.9rem] cursor-pointer font-inherit" type="submit">
+          <button class="table mx-auto mt-6 px-7 py-2.5 border border-cream rounded-full bg-transparent text-cream uppercase tracking-[0.04em] text-[0.875rem] cursor-pointer font-inherit" type="submit">
             {contact?.submitLabel ?? 'Envoyer'}
           </button>
         </form>

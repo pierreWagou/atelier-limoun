@@ -8,7 +8,7 @@ const title = global?.galleryTitle ?? 'Galerie';
 ---
 
 <Base title={title}>
-  <h1 class="section-title relative z-[1] -mb-[1.4rem]">{title}</h1>
+  <h1 class="section-title relative z-[1] -mb-[1.4rem] text-[2.5rem] md:text-[3.5rem] leading-[1.05]">{title}</h1>
   <div class="band bg-taupe text-cream px-[calc(50vw_-_50%)] pt-12 pb-14">
     <ul class="block columns-2 md:columns-3 gap-6 p-0 m-0 list-none">
     {
@@ -16,16 +16,16 @@ const title = global?.galleryTitle ?? 'Galerie';
         const cover = mediaUrl(galerie.coverImage);
         return (
           <li class="break-inside-avoid mb-6">
-            <a href={`/galerie/${galerie.slug}`} class="no-underline text-inherit">
-              {
-                cover ? (
-                  <img src={cover} alt={galerie.title ?? ''} loading="lazy" class="block w-full aspect-auto object-cover rounded" />
-                ) : (
-                  <span class="block w-full aspect-[4/3] rounded bg-hairline" aria-hidden="true" />
-                )
-              }
-              <h2 class="text-[1.1rem] mt-2 mb-1 text-cream">{galerie.title}</h2>
-              {galerie.description && <p class="m-0 text-cream text-[0.95rem]">{galerie.description}</p>}
+            <a
+              href={`/galerie/${galerie.slug}`}
+              aria-label={galerie.title ?? 'Galerie'}
+              class="block no-underline text-inherit"
+            >
+              {cover ? (
+                <img src={cover} alt="" loading="lazy" class="block w-full aspect-auto object-cover rounded" />
+              ) : (
+                <span class="block w-full aspect-[4/3] rounded bg-hairline" aria-hidden="true" />
+              )}
             </a>
           </li>
         );

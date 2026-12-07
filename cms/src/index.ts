@@ -279,7 +279,7 @@ async function seedContactForm({ strapi }: { strapi: Core.Strapi }) {
           kind: 'checkboxes',
           required: true,
           options:
-            'Peinture de mariage|peinture\nLive-painting|live-painting\nPeinture en atelier|atelier\nPapeterie de mariage|papeterie\nIllustration unique|illustration\nFaire-part|faire-part\nPapeterie complète|complete\nAutre|autre',
+            'Peinture de mariage\nLive painting|live-painting\nPeinture en atelier|atelier\nPapeterie de mariage\nIllustration unique|illustration\nFaire-part|faire-part\nPapeterie complète|complete\nAutre|autre',
         },
         {
           label: 'Parlez-moi de vos idées et envies',

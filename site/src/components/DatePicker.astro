@@ -11,9 +11,9 @@ const { name, required, label } = Astro.props;
 <div data-datepicker>
   <input type="hidden" name={name} required={required} data-datepicker-value />
   <div class="flex items-center justify-between gap-4">
-    <button type="button" data-datepicker-prev aria-label="Mois précédent">‹</button>
+    <button class="bg-transparent border-0 text-ink text-[1.25rem] leading-none cursor-pointer px-2" type="button" data-datepicker-prev aria-label="Mois précédent">‹</button>
     <p class="datepicker-month" data-datepicker-label aria-live="polite"></p>
-    <button type="button" data-datepicker-next aria-label="Mois suivant">›</button>
+    <button class="bg-transparent border-0 text-ink text-[1.25rem] leading-none cursor-pointer px-2" type="button" data-datepicker-next aria-label="Mois suivant">›</button>
   </div>
   <fieldset class="datepicker-fieldset">
     <legend class="sr-only">{label ?? 'Choisir des jours'}</legend>

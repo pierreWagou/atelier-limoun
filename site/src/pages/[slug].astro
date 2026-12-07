@@ -19,9 +19,18 @@ const hero = mediaUrl(page?.heroImage);
 ---
 
 <Base title={page?.title ?? 'Page'} description={excerptOf(page?.content)} image={hero}>
-  <article>
-    <h1 class="section-title mb-10">{page?.title}</h1>
-    {hero && <img src={hero} alt={page?.title ?? ''} />}
-    {page?.content && <div class="content" set:html={renderCmsContent(page.content)} />}
-  </article>
+  <section class="band bg-gold px-[calc(50vw_-_50%)] py-10" aria-label={page?.title ?? 'Page'}>
+    {hero && (
+      <img
+        src={hero}
+        alt={page?.title ?? ''}
+        class="block w-full md:w-[45%] md:float-left md:mr-8 md:mb-4 mb-6 aspect-[4/3] object-cover rounded"
+      />
+    )}
+    <h1 class="mt-0 text-[1.5rem] md:text-[2.5rem] leading-[1.05]">{page?.title}</h1>
+    {page?.content && (
+      <div class="content text-[0.6875rem] md:text-base leading-[1.4]" set:html={renderCmsContent(page.content)} />
+    )}
+    <div class="clear-both"></div>
+  </section>
 </Base>

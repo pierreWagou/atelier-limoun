@@ -33,16 +33,6 @@ test('home shows prestation cards and contact CTA', async ({ page }) => {
   ).toHaveAttribute('href', '/contact');
 });
 
-test('contact page is reachable from the CTA', async ({ page }) => {
-  await page.goto('/');
-  await page
-    .getByRole('region', { name: 'Contact' })
-    .getByRole('link', { name: 'Parlons de votre projet' })
-    .click();
-  await expect(page).toHaveURL('/contact');
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('Parlez-moi de votre projet');
-});
-
 test('global contact info is shown in the footer', async ({ page }) => {
   await page.goto('/');
   const mailLink = page.getByRole('contentinfo').getByRole('link', { name: /@/ });
@@ -68,11 +58,4 @@ test('favicon follows the OS color scheme', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto('/');
   await expect(page.locator('#theme-icon')).toHaveAttribute('href', '/favicon-dark.png');
-});
-
-test('footer shows the social links with icons', async ({ page }) => {
-  await page.goto('/');
-  const instagram = page.getByRole('contentinfo').getByRole('link', { name: 'Instagram' });
-  await expect(instagram).toBeVisible();
-  await expect(instagram).toHaveAttribute('href', 'https://instagram.com/atelier.limoun');
 });

@@ -1,36 +1,81 @@
 ---
+import PrestationPage from '../components/PrestationPage.astro';
 import Base from '../layouts/Base.astro';
 import { renderCmsContent } from '../lib/markdown';
 import { excerptOf } from '../lib/seo';
-import { getPage, getPages, mediaUrl } from '../lib/strapi';
+import { getGlobal, getPage, getPages, getPrestation, getPrestations, mediaUrl } from '../lib/strapi';
 
 export async function getStaticPaths() {
-  // /contact and the legacy /accueil slug are not CMS-driven routes:
-  // /contact is driven by the contact single type.
-  const pages = await getPages();
-  return pages
-    .filter((page) => page.slug && page.slug !== 'contact' && page.slug !== 'accueil')
-    .map((page) => ({ params: { slug: page.slug } }));
+  // Static routes take precedence, so these slugs must never come from the
+  // CMS: /contact is driven by the contact single type, /galerie by the
+  // galerie collection, and /accueil is a legacy alias for /.
+  // (Defined inside: getStaticPaths is bundled separately at build time.)
+  const reserved = new Set(['contact', 'accueil', 'galerie']);
+  const [pages, prestations] = await Promise.all([
+    getPages().catch(() => []),
+    getPrestations().catch(() => []),
+  ]);
+  const seen = new Set<string>();
+  const paths: { params: { slug: string } }[] = [];
+  for (const prestation of prestations) {
+    if (!prestation.slug || reserved.has(prestation.slug) || seen.has(prestation.slug)) continue;
+    seen.add(prestation.slug);
+    paths.push({ params: { slug: prestation.slug } });
+  }
+  for (const page of pages) {
+    if (!page.slug || reserved.has(page.slug) || seen.has(page.slug)) continue;
+    seen.add(page.slug);
+    paths.push({ params: { slug: page.slug } });
+  }
+  return paths;
 }
 
 const { slug } = Astro.params;
-const page = await getPage(slug!);
-const hero = mediaUrl(page?.heroImage);
+// Prestation wins on slug collision: nav and cards link `/{slug}` to the prestation.
+const prestation = await getPrestation(slug!).catch(() => null);
+const page = prestation ? null : await getPage(slug!).catch(() => null);
+if (!prestation && !page) Astro.response.status = 404;
+const global = prestation ? await getGlobal().catch(() => null) : null;
+const hero = page ? (mediaUrl(page.heroImage) ?? undefined) : undefined;
 ---
 
-<Base title={page?.title ?? 'Page'} description={excerptOf(page?.content)} image={hero}>
-  <section class="band bg-gold px-[calc(50vw_-_50%)] py-10" aria-label={page?.title ?? 'Page'}>
-    {hero && (
-      <img
-        src={hero}
-        alt={page?.title ?? ''}
-        class="block w-full md:w-[45%] md:float-left md:mr-8 md:mb-4 mb-6 aspect-[4/3] object-cover rounded"
-      />
-    )}
-    <h1 class="mt-0 text-[1.5rem] md:text-[2.5rem] leading-[1.05]">{page?.title}</h1>
-    {page?.content && (
-      <div class="content text-[0.6875rem] md:text-base leading-[1.4]" set:html={renderCmsContent(page.content)} />
-    )}
-    <div class="clear-both"></div>
-  </section>
-</Base>
+{
+  prestation ? (
+    <PrestationPage
+      prestation={prestation}
+      stepsTitle={global?.stepsTitle ?? 'Fonctionnement'}
+      formulesTitle={global?.formulesTitle ?? 'Formules'}
+      detailsTitle={global?.detailsTitle ?? 'Détails pratiques'}
+      testimonialsTitle={global?.testimonialsTitle ?? "Les mots d'amour de nos mariés"}
+      pricePrefix={global?.pricePrefix ?? 'À partir de'}
+      includesLabel={global?.includesLabel ?? 'Comprend :'}
+      ctaTitle={global?.ctaTitle ?? 'Une question ?'}
+      ctaSubtitle={global?.ctaSubtitle}
+      ctaButtonLabel={global?.ctaButtonLabel ?? 'Parlons de votre projet'}
+    />
+  ) : page ? (
+    <Base title={page?.title ?? 'Page'} description={excerptOf(page?.content)} image={hero}>
+      <section class="band bg-gold px-[calc(50vw_-_50%)] py-10" aria-label={page?.title ?? 'Page'}>
+        {hero && (
+          <img
+            src={hero}
+            alt={page?.title ?? ''}
+            class="block w-full md:w-[45%] md:float-left md:mr-8 md:mb-4 mb-6 aspect-[4/3] object-cover rounded"
+          />
+        )}
+        <h1 class="mt-0 text-[1.5rem] md:text-[2.5rem] leading-[1.05]">{page?.title}</h1>
+        {page?.content && (
+          <div class="content text-[0.6875rem] md:text-base leading-[1.4]" set:html={renderCmsContent(page.content)} />
+        )}
+        <div class="clear-both" />
+      </section>
+    </Base>
+  ) : (
+    <Base title="Page introuvable">
+      <section class="hero">
+        <h1>Page introuvable</h1>
+        <p>Cette page n'existe pas ou plus.</p>
+      </section>
+    </Base>
+  )
+}

@@ -12,7 +12,14 @@ const PUBLIC_READ_ACTIONS = [
   'api::prestation.prestation.findOne',
   'api::galerie.galerie.find',
   'api::galerie.galerie.findOne',
+  'api::contact.contact.find',
+  'api::contact.contact.findOne',
 ];
+
+// The submit route is the only public write on the whole API. The
+// contact-message CRUD actions stay admin-only; only this custom action
+// is granted, and it validates + throttles before storing anything.
+const PUBLIC_WRITE_ACTIONS = ['api::contact-message.contact-message.submit'];
 
 async function grantPublicRead({ strapi }: { strapi: Core.Strapi }) {
   const publicRole = await strapi.db
@@ -25,19 +32,39 @@ async function grantPublicRead({ strapi }: { strapi: Core.Strapi }) {
     .findMany({ where: { role: publicRole.id } });
   const granted = new Set(existing.map((p) => p.action));
 
-  for (const action of PUBLIC_READ_ACTIONS) {
+  for (const action of [...PUBLIC_READ_ACTIONS, ...PUBLIC_WRITE_ACTIONS]) {
     if (!granted.has(action)) {
       await strapi.db.query('plugin::users-permissions.permission').create({
         data: { action, role: publicRole.id },
       });
     }
   }
-  strapi.log.info('Public read permissions granted for content APIs');
+  strapi.log.info('Public permissions granted for content APIs (read + contact submit)');
 }
 
 function isUniqueViolation(err: unknown): boolean {
   const e = err as { name?: string; message?: string };
   return e?.name === 'ValidationError' && /unique/i.test(e?.message ?? '');
+}
+
+// Fill fields that did not exist at first boot; never overwrite owner copy.
+async function backfillEmpty(
+  strapi: Core.Strapi,
+  uid: Parameters<Core.Strapi['documents']>[0],
+  defaults: Record<string, string | null>,
+) {
+  const entries = await strapi.documents(uid).findMany({ limit: 1 });
+  const entry = entries[0] as unknown as Record<string, unknown> | undefined;
+  if (!entry) return;
+  const patch: Record<string, string> = {};
+  for (const [key, value] of Object.entries(defaults)) {
+    if ((entry[key] === null || entry[key] === undefined || entry[key] === '') && value !== null) {
+      patch[key] = value;
+    }
+  }
+  if (Object.keys(patch).length > 0) {
+    await strapi.documents(uid).update({ documentId: entry.documentId as string, data: patch });
+  }
 }
 
 async function seedDemoContent({ strapi }: { strapi: Core.Strapi }) {
@@ -55,9 +82,33 @@ async function seedDemoContent({ strapi }: { strapi: Core.Strapi }) {
           contactEmail: 'contact@atelier-limoun.fr',
           footerText: 'Atelier Limoun — tous droits réservés',
           socialLinks: [{ network: 'instagram', url: 'https://instagram.com/atelier.limoun' }],
+          galleryTitle: 'Galerie',
+          ctaTitle: 'Une question ?',
+          ctaButtonLabel: 'Parlons de votre projet',
+          moreLabel: 'En savoir +',
+          stepsTitle: 'Fonctionnement',
+          formulesTitle: 'Formules',
+          detailsTitle: 'Détails pratiques',
+          testimonialsTitle: "Les mots d'amour de nos mariés",
+          pricePrefix: 'À partir de',
+          includesLabel: 'Comprend :',
         },
       });
       seeded = true;
+    } else {
+      // Backfill label fields added after first boot; never touch owner copy.
+      await backfillEmpty(strapi, 'api::global.global', {
+        galleryTitle: 'Galerie',
+        ctaTitle: 'Une question ?',
+        ctaButtonLabel: 'Parlons de votre projet',
+        moreLabel: 'En savoir +',
+        stepsTitle: 'Fonctionnement',
+        formulesTitle: 'Formules',
+        detailsTitle: 'Détails pratiques',
+        testimonialsTitle: "Les mots d'amour de nos mariés",
+        pricePrefix: 'À partir de',
+        includesLabel: 'Comprend :',
+      });
     }
 
     const hasHome = await strapi.documents('api::home.home').findMany({ limit: 1 });
@@ -67,9 +118,22 @@ async function seedDemoContent({ strapi }: { strapi: Core.Strapi }) {
           title: 'Atelier Limoun',
           subtitle: 'Créations artisanales sur mesure',
           intro: "<p>Bienvenue à l'Atelier Limoun. Découvrez nos créations et notre galerie.</p>",
+          heroTitle: 'Donner vie à votre plus belle histoire',
+          heroBaseline: 'Basée en Provence — disponible partout',
+          prestationsTitle: 'Prestations',
+          storiesTitle: 'Découvrez leurs histoires',
+          storiesLinkLabel: 'Découvrir la galerie',
         },
       });
       seeded = true;
+    } else {
+      await backfillEmpty(strapi, 'api::home.home', {
+        heroTitle: 'Donner vie à votre plus belle histoire',
+        heroBaseline: 'Basée en Provence — disponible partout',
+        prestationsTitle: 'Prestations',
+        storiesTitle: 'Découvrez leurs histoires',
+        storiesLinkLabel: 'Découvrir la galerie',
+      });
     }
 
     const demoGalerie = await strapi.documents('api::galerie.galerie').findMany({
@@ -106,6 +170,8 @@ async function seedDemoContent({ strapi }: { strapi: Core.Strapi }) {
     }
 
     if (await seedDemoPages({ strapi })) seeded = true;
+    if (await seedContactForm({ strapi })) seeded = true;
+    await backfillPrestationKickers({ strapi });
     await seedPrestations({ strapi });
 
     if (seeded) strapi.log.info('Demo content seeded');
@@ -166,17 +232,14 @@ async function seedAdminUser({ strapi }: { strapi: Core.Strapi }) {
 async function seedDemoPages({ strapi }: { strapi: Core.Strapi }) {
   // Per-slug guards below keep existing editorial content untouched while
   // still backfilling demo pages missing from the database.
+  // NOTE: no `accueil` or `contact` pages here. /contact is driven by the
+  // contact single type, and the home hero is driven 100% by the home
+  // singleton — either slug would collide with or shadow a dedicated route.
   const seeds = [
     {
-      title: 'Accueil',
-      slug: 'accueil',
-      content:
-        '<h1>Accueil</h1><p><strong>Donner vie à votre plus belle histoire</strong></p><p>Page de démonstration.</p>',
-    },
-    {
-      title: 'Contact',
-      slug: 'contact',
-      content: '<p><strong>Faisons connaissance</strong></p><p>Page de démonstration.</p>',
+      title: 'Mentions légales',
+      slug: 'mentions-legales',
+      content: '<p>Page de démonstration. Éditez-la depuis l’admin du CMS.</p>',
     },
   ];
 
@@ -193,6 +256,71 @@ async function seedDemoPages({ strapi }: { strapi: Core.Strapi }) {
   return seeded;
 }
 
+async function seedContactForm({ strapi }: { strapi: Core.Strapi }) {
+  const existing = await strapi.documents('api::contact.contact').findMany({ limit: 1 });
+  if (existing.length > 0) return false;
+  await strapi.documents('api::contact.contact').create({
+    data: {
+      title: 'Parlez-moi de votre projet',
+      fields: [
+        { label: 'Prénom', name: 'prenom', kind: 'text', required: true },
+        { label: 'Nom', name: 'nom', kind: 'text', required: true },
+        { label: 'Email', name: 'email', kind: 'email', required: true },
+        { label: 'Numéro de tél (facultatif)', name: 'telephone', kind: 'tel', required: false },
+        { label: 'Date du mariage', name: 'date', kind: 'date', required: true },
+        { label: 'Lieu du mariage', name: 'lieu', kind: 'text', required: true },
+        {
+          label: 'Votre projet',
+          name: 'projet',
+          kind: 'checkboxes',
+          required: true,
+          options:
+            'Peinture de mariage|peinture\nLive-painting|live-painting\nPeinture en atelier|atelier\nPapeterie de mariage|papeterie\nIllustration unique|illustration\nFaire-part|faire-part\nPapeterie complète|complete\nAutre|autre',
+        },
+        {
+          label: 'Parlez-moi de vos idées et envies',
+          name: 'message',
+          kind: 'textarea',
+          required: true,
+        },
+      ],
+      submitLabel: 'Envoyer',
+      successMessage: 'Merci ! Votre message a bien été envoyé — je reviens vers vous très vite.',
+    },
+  });
+  return true;
+}
+
+async function backfillPrestationKickers({ strapi }: { strapi: Core.Strapi }) {
+  const defaults: Record<string, string> = {
+    toiles: 'Live painting — commandes',
+    papeterie: 'Faire-part — sur mesure',
+  };
+  for (const [slug, kicker] of Object.entries(defaults)) {
+    const entries = await strapi.documents('api::prestation.prestation').findMany({
+      filters: { slug },
+    });
+    const entry = entries[0] as unknown as Record<string, unknown> | undefined;
+    if (!entry) continue;
+    if (!entry.kicker) {
+      await strapi.documents('api::prestation.prestation').update({
+        documentId: entry.documentId as string,
+        data: { kicker },
+      });
+    }
+    // Entries are published: push the backfill to the published version too.
+    const published = await strapi.documents('api::prestation.prestation').findMany({
+      status: 'published',
+      filters: { slug },
+    });
+    const pubEntry = published[0] as unknown as Record<string, unknown> | undefined;
+    if (pubEntry && !pubEntry.kicker) {
+      await strapi.documents('api::prestation.prestation').publish({
+        documentId: entry.documentId as string,
+      });
+    }
+  }
+}
 async function seedPrestations({ strapi }: { strapi: Core.Strapi }) {
   // Per-slug guards keep existing editorial content untouched while still
   // backfilling demo prestations missing from the database.
@@ -202,6 +330,7 @@ async function seedPrestations({ strapi }: { strapi: Core.Strapi }) {
       title: 'Toiles',
       slug: 'toiles',
       excerpt: 'Une toile créée en direct, sous vos yeux et ceux de vos invités.',
+      kicker: 'Live painting — commandes',
       steps: [
         { title: 'Premier contact', text: 'Parlez-nous de votre projet et de vos envies.' },
         { title: 'Croquis', text: 'Nous préparons une esquisse sur mesure.' },
@@ -230,6 +359,7 @@ async function seedPrestations({ strapi }: { strapi: Core.Strapi }) {
       title: 'Papeterie',
       slug: 'papeterie',
       excerpt: 'Faire-part et papeterie de mariage, dessinés sur mesure.',
+      kicker: 'Faire-part — sur mesure',
       steps: [
         { title: 'Premier contact', text: 'Parlez-nous de votre projet et de vos envies.' },
         { title: 'Maquette', text: 'Nous préparons une maquette personnalisée.' },

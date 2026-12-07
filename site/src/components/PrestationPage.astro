@@ -1,35 +1,75 @@
 ---
 import Base from '../layouts/Base.astro';
+import { renderCmsContent } from '../lib/markdown';
 import { mediaUrl, type StrapiPrestation } from '../lib/strapi';
+import CtaContact from './CtaContact.astro';
 import Formules from './Formules.astro';
 import Steps from './Steps.astro';
 import Testimonials from './Testimonials.astro';
 
 interface Props {
   prestation: StrapiPrestation;
+  stepsTitle: string;
+  formulesTitle: string;
+  detailsTitle: string;
+  testimonialsTitle: string;
+  pricePrefix: string;
+  includesLabel: string;
+  ctaTitle: string;
+  ctaButtonLabel: string;
 }
 
-const { prestation } = Astro.props;
+const {
+  prestation,
+  stepsTitle,
+  formulesTitle,
+  detailsTitle,
+  testimonialsTitle,
+  pricePrefix,
+  includesLabel,
+  ctaTitle,
+  ctaButtonLabel,
+} = Astro.props;
 const hero = mediaUrl(prestation.heroImage);
 ---
 
 <Base title={prestation.title ?? 'Prestation'}>
-  <section class="hero">
-    <h1>{prestation.title}</h1>
-    {hero && <img src={hero} alt={prestation.title ?? ''} />}
-    {prestation.intro && <div class="content" set:html={prestation.intro} />}
+  <section class="band bg-gold text-ink px-[calc(50vw_-_50%)] py-10">
+    <div
+      class:list={[
+        'max-w-shell mx-auto grid items-center gap-8',
+        hero ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1',
+      ]}
+    >
+      {
+        hero && (
+          <img src={hero} alt={prestation.title ?? ''} />
+        )
+      }
+      <div class="space-y-4">
+        <h1>{prestation.title}</h1>
+        {prestation.intro && <div class="content" set:html={renderCmsContent(prestation.intro)} />}
+      </div>
+    </div>
   </section>
 
-  <Steps steps={prestation.steps ?? []} />
-  <Formules formules={prestation.formules ?? []} />
-  <Testimonials testimonials={prestation.testimonials ?? []} />
+  <Steps steps={prestation.steps ?? []} title={stepsTitle} />
+  <Formules
+    formules={prestation.formules ?? []}
+    title={formulesTitle}
+    pricePrefix={pricePrefix}
+    includesLabel={includesLabel}
+  />
+  <Testimonials testimonials={prestation.testimonials ?? []} title={testimonialsTitle} />
 
   {
     prestation.practicalDetails && (
-      <section aria-label="Détails pratiques">
-        <h2>Détails pratiques</h2>
+      <section aria-label={detailsTitle}>
+        <h2 class="section-title mb-10">{detailsTitle}</h2>
         <div class="content" set:html={prestation.practicalDetails} />
       </section>
     )
   }
+
+  <CtaContact title={ctaTitle} buttonLabel={ctaButtonLabel} buttonHref="/contact" />
 </Base>

@@ -1,0 +1,32 @@
+{
+  "kind": "singleType",
+  "collectionName": "contacts",
+  "info": {
+    "displayName": "Contact form",
+    "singularName": "contact",
+    "pluralName": "contacts",
+    "description": "Contact page form: fields are owner-editable, delivery is configured in deploy env"
+  },
+  "attributes": {
+    "title": {
+      "type": "string",
+      "required": true
+    },
+    "intro": {
+      "type": "richtext"
+    },
+    "fields": {
+      "type": "component",
+      "repeatable": true,
+      "component": "contact.field"
+    },
+    "submitLabel": {
+      "type": "string",
+      "description": "Submit button label, e.g. Envoyer"
+    },
+    "successMessage": {
+      "type": "text",
+      "description": "Message shown after successful submission"
+    }
+  }
+}

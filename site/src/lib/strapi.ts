@@ -1,4 +1,4 @@
-const STRAPI_URL = import.meta.env.STRAPI_URL ?? 'http://localhost:1337';
+export const STRAPI_URL = import.meta.env.STRAPI_URL ?? 'http://localhost:1337';
 const STRAPI_TOKEN = import.meta.env.STRAPI_TOKEN;
 
 export interface StrapiImage {
@@ -30,6 +30,22 @@ export interface StrapiEntity {
   coverImage?: StrapiImage | null;
   gallery?: StrapiImage[];
   socialLinks?: { network: string; url: string }[];
+  galleryTitle?: string;
+  ctaTitle?: string;
+  ctaButtonLabel?: string;
+  moreLabel?: string;
+  stepsTitle?: string;
+  formulesTitle?: string;
+  detailsTitle?: string;
+  testimonialsTitle?: string;
+  pricePrefix?: string;
+  includesLabel?: string;
+  heroBaseline?: string;
+  heroTitle?: string;
+  prestationsTitle?: string;
+  storiesTitle?: string;
+  storiesLinkLabel?: string;
+  kicker?: string;
 }
 
 async function strapiFetch<T>(path: string): Promise<T> {
@@ -58,7 +74,7 @@ export async function getGlobal() {
 }
 
 export async function getHome() {
-  const { data } = await strapiFetch<StrapiResponse<StrapiEntity>>('/home');
+  const { data } = await strapiFetch<StrapiResponse<StrapiEntity>>('/home?populate=heroImage');
   return data;
 }
 
@@ -98,6 +114,7 @@ export interface StrapiPrestation {
   slug?: string;
   intro?: string;
   excerpt?: string;
+  kicker?: string;
   heroImage?: StrapiImage | null;
   steps?: StrapiStep[];
   formules?: StrapiFormule[];
@@ -105,9 +122,26 @@ export interface StrapiPrestation {
   practicalDetails?: string;
 }
 
+export interface StrapiContactField {
+  label?: string;
+  name?: string;
+  kind?: 'text' | 'email' | 'tel' | 'date' | 'textarea' | 'checkboxes';
+  required?: boolean;
+  placeholder?: string;
+  options?: string;
+}
+
+export interface StrapiContact {
+  title?: string;
+  intro?: string;
+  fields?: StrapiContactField[];
+  submitLabel?: string;
+  successMessage?: string;
+}
+
 export async function getPrestations() {
   const { data } = await strapiFetch<StrapiResponse<StrapiPrestation[]>>(
-    '/prestations?fields=title,slug,intro,excerpt&populate=heroImage',
+    '/prestations?fields=title,slug,intro,excerpt,kicker&populate=heroImage',
   );
   return data;
 }
@@ -120,7 +154,12 @@ export async function getPrestation(slug: string) {
 }
 
 export async function getPages() {
-  const { data } = await strapiFetch<StrapiResponse<StrapiEntity[]>>('/pages?fields=slug');
+  const { data } = await strapiFetch<StrapiResponse<StrapiEntity[]>>('/pages?fields=title,slug');
+  return data;
+}
+
+export async function getContact() {
+  const { data } = await strapiFetch<StrapiResponse<StrapiContact>>('/contact?populate=fields');
   return data;
 }
 

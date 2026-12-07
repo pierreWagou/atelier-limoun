@@ -374,6 +374,7 @@ Env (secrets never committed — `.env.example` holds placeholders only):
 | `APP_KEYS`, `JWT_SECRET` | fresh `openssl rand -hex 16` (APP_KEYS: two comma-separated) |
 | `API_TOKEN_SALT`, `ADMIN_JWT_SECRET`, `TRANSFER_TOKEN_SALT` | fresh `openssl rand -hex 16` each |
 | `SITE_REBUILD_URL` (+ optional `SITE_REBUILD_TOKEN`) | the site app's Dokploy deploy hook — see §4 |
+| `SMTP_HOST/PORT/USER/PASS` (+ optional `SMTP_SECURE`) | relay for contact-form notifications (`MAIL_FROM` sender, `MAIL_TO` override; recipient defaults to the global `contactEmail`). Without SMTP the entries are still saved and the failure is only logged — set this before announcing the form live |
 
 Two traps:
 
@@ -406,6 +407,7 @@ first build):
 | Var | Value |
 |---|---|
 | `STRAPI_URL` | `https://cms.atelierlimoun.fr` (public origin; dev fallback `http://localhost:1337` in `site/src/lib/strapi.ts` is for local dev only) |
+| Contact form | posts to the CMS itself (`POST <STRAPI_URL>/api/contact/submit`, validated + throttled server-side, stored as `contact-message`, owner notified by email). No third-party endpoint. Verify on staging first: submit once, check the entry in Strapi admin and the owner inbox. |
 
 ### Review flow: staging, not per-PR previews
 

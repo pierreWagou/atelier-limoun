@@ -1,26 +1,36 @@
 ---
 import Base from '../../layouts/Base.astro';
-import { getGaleries, mediaUrl } from '../../lib/strapi';
+import { getGaleries, getGlobal, mediaUrl } from '../../lib/strapi';
 
 const galeries = await getGaleries();
+const global = await getGlobal().catch(() => null);
+const title = global?.galleryTitle ?? 'Galerie';
 ---
 
-<Base title="Galerie">
-  <h1>Galerie</h1>
-  <ul class="gallery-grid">
+<Base title={title}>
+  <h1 class="section-title relative z-[1] -mb-[1.4rem]">{title}</h1>
+  <div class="band bg-taupe text-cream px-[calc(50vw_-_50%)] pt-12 pb-14">
+    <ul class="block columns-2 md:columns-3 gap-6 p-0 m-0 list-none">
     {
       galeries.map((galerie) => {
         const cover = mediaUrl(galerie.coverImage);
         return (
-          <li class="gallery-card">
-            <a href={`/galerie/${galerie.slug}`}>
-              {cover && <img src={cover} alt={galerie.title ?? ''} loading="lazy" />}
-              <h2>{galerie.title}</h2>
-              {galerie.description && <p>{galerie.description}</p>}
+          <li class="break-inside-avoid mb-6">
+            <a href={`/galerie/${galerie.slug}`} class="no-underline text-inherit">
+              {
+                cover ? (
+                  <img src={cover} alt={galerie.title ?? ''} loading="lazy" class="block w-full aspect-auto object-cover rounded" />
+                ) : (
+                  <span class="block w-full aspect-[4/3] rounded bg-hairline" aria-hidden="true" />
+                )
+              }
+              <h2 class="text-[1.1rem] mt-2 mb-1 text-cream">{galerie.title}</h2>
+              {galerie.description && <p class="m-0 text-cream text-[0.95rem]">{galerie.description}</p>}
             </a>
           </li>
         );
       })
     }
-  </ul>
+    </ul>
+  </div>
 </Base>

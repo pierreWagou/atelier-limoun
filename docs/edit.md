@@ -100,6 +100,10 @@ Le logo qui apparaît en haut de chaque page se choisit dans **Content** → **G
 
 Les icônes du pied de page se gèrent aussi dans **Content** → **Global settings** → **socialLinks** : choisissez le réseau (`instagram`, `facebook`, `pinterest`, `other`) et collez l'URL du profil. Cliquez **Save** puis **Publish**.
 
+## Lire les messages du formulaire
+
+Chaque envoi du formulaire de contact arrive dans votre boîte email **et** dans **Content Manager** → **Message de contact** : cliquez une entrée pour lire tous les champs. Ne supprimez que les spams évidents — le reste est votre carnet de prospects.
+
 ## Le site se met à jour tout seul
 
 Après chaque publication, le site public se reconstruit automatiquement en **une minute environ**. Rafraîchissez la page [atelier-limoun.fr](https://atelier-limoun.fr) pour voir le résultat.
@@ -114,3 +118,4 @@ Si après 5 minutes rien n'a changé, contactez Pierre.
 | Ajouter une entrée galerie | **Content** → **Galeries** → Create new entry | Publish |
 | Cacher une entrée galerie | **Content** → **Galeries** → l'entrée | Unpublish |
 | Modifier une page | **Content** → **Pages** → la page | Save puis Publish |
+| Lire un message du formulaire | **Content Manager** → **Message de contact** → l'entrée | (lecture seule, rien à publier) |

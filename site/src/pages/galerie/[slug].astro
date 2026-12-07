@@ -16,17 +16,18 @@ const gallery = galerie?.gallery ?? [];
 
 <Base title={galerie?.title ?? 'Galerie'} description={galerie?.description ?? undefined}>
   <article>
-    <h1>{galerie?.title}</h1>
-    {galerie?.description && <p class="subtitle">{galerie.description}</p>}
-    {cover && <img src={cover} alt={galerie?.title ?? ''} />}
+    <h1 class="section-title mb-10">{galerie?.title}</h1>
+    {galerie?.description && <p class="text-taupe text-[1.15rem] mt-4">{galerie.description}</p>}
+    {cover && <img src={cover} alt={galerie?.title ?? ''} class="block w-full rounded mt-4" />}
     {
       gallery.length > 0 && (
-        <div class="gallery">
+        <div class="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-4 mt-8">
           {gallery.map((image) => (
             <img
               src={mediaUrl(image)}
               alt={image.alternativeText ?? galerie?.title ?? ''}
               loading="lazy"
+              class="block w-full rounded"
             />
           ))}
         </div>

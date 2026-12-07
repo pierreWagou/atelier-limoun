@@ -1,5 +1,24 @@
 import type { Schema, Struct } from '@strapi/strapi';
 
+export interface ContactField extends Struct.ComponentSchema {
+  collectionName: 'components_contact_fields';
+  info: {
+    displayName: 'Form field';
+    icon: 'pencil';
+  };
+  attributes: {
+    kind: Schema.Attribute.Enumeration<
+      ['text', 'email', 'tel', 'date', 'textarea', 'checkboxes']
+    > &
+      Schema.Attribute.Required;
+    label: Schema.Attribute.String & Schema.Attribute.Required;
+    name: Schema.Attribute.String & Schema.Attribute.Required;
+    options: Schema.Attribute.Text;
+    placeholder: Schema.Attribute.String;
+    required: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
+  };
+}
+
 export interface PrestationFormule extends Struct.ComponentSchema {
   collectionName: 'components_prestation_formules';
   info: {
@@ -55,6 +74,7 @@ export interface SharedSocialLink extends Struct.ComponentSchema {
 declare module '@strapi/strapi' {
   export namespace Public {
     export interface ComponentSchemas {
+      'contact.field': ContactField;
       'prestation.formule': PrestationFormule;
       'prestation.step': PrestationStep;
       'prestation.testimonial': PrestationTestimonial;

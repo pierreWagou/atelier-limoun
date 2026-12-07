@@ -4,6 +4,7 @@ dist/
 .env
 .env.*
 !.env.example
+.secrets/
 .tmp/
 *.log
 .DS_Store

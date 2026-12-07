@@ -3,26 +3,29 @@ import type { StrapiStep } from '../lib/strapi';
 
 interface Props {
   steps: StrapiStep[];
+  title: string;
 }
 
-const { steps } = Astro.props;
+const { steps, title } = Astro.props;
 ---
 
 {
   steps.length > 0 && (
-    <section aria-label="Fonctionnement">
-      <h2>Fonctionnement</h2>
-      <ol class="steps">
+    <section aria-label={title}>
+      <h2 class="section-title mb-10">{title}</h2>
+      <div class="m-0 p-0 list-none">
         {steps.map((step) => (
-          <li class="step">
-            <span class="step-text">
-              <strong>{step.title}</strong>
-              {step.text && <span> — {step.text}</span>}
-            </span>
-            <span class="step-check" aria-hidden="true">✓</span>
-          </li>
+          <details class="py-3 border-b border-hairline group" name="fonctionnement">
+            <summary class="flex justify-between items-baseline gap-4 cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+              <span>
+                <strong>{step.title}</strong>
+              </span>
+              <span class="inline-block text-[1.4rem] leading-none text-taupe transition-transform group-open:rotate-90" aria-hidden="true">›</span>
+            </summary>
+            {step.text && <p class="mt-2 mb-1 text-taupe">{step.text}</p>}
+          </details>
         ))}
-      </ol>
+      </div>
     </section>
   )
 }

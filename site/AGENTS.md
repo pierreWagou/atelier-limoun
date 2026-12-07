@@ -10,6 +10,16 @@ astro dev --background
 
 Manage the background server with `astro dev stop`, `astro dev status`, and `astro dev logs`.
 
+## Visual iteration (mandatory)
+
+After any `.astro`/CSS change affecting rendering, the agent MUST look at its own work:
+
+1. Render locally (seeded CMS on `:1337` + `astro dev`) — no pushes to see local work, no committed scripts. Captures are throwaway local commands (ephemeral Playwright/Chromium one-liner into gitignored `test-results/`); cloud screenshots of staging are a pre-merge sanity check only.
+2. Run the machine gates before judging pixels: `npm run check:design` (no hardcoded hex outside `src/styles/global.css`) and `npm run test:e2e -- e2e/design.spec.ts` (no horizontal overflow, no key-element overlap, h1 inside viewport at 1440px and 375px). Fix red gates first.
+3. Capture full-page at desktop 1440px and mobile 375px: `/`, `/toiles`, `/papeterie`, `/contact`, `/a-propos`, `/galerie`, one `/galerie/*` detail page.
+4. `read` every PNG and walk the checklist: no overlap → no horizontal scroll → no clipped headings/buttons → sections aligned to the shell → rhythm/whitespace even → hierarchy clear → contrast OK → mobile stacks (`.hero-split`, `.hero-band-inner`, grids/masonry) instead of squeezing.
+5. Fix, re-capture, re-read until clean and matching `site/DESIGN.md`; cite screenshot passes in the summary.
+
 ## Documentation
 
 Full documentation: https://docs.astro.build

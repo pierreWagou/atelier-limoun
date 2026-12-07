@@ -1,0 +1,23 @@
+version: 2
+updates:
+  # Monthly grouped bumps: one PR per app instead of the default weekly
+  # per-dependency firehose (which also spams CI on every PR).
+  - package-ecosystem: "npm"
+    directory: "/site"
+    schedule:
+      interval: "monthly"
+    groups:
+      site-deps:
+        patterns:
+          - "*"
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: "npm"
+    directory: "/cms"
+    schedule:
+      interval: "monthly"
+    groups:
+      cms-deps:
+        patterns:
+          - "*"
+    open-pull-requests-limit: 5

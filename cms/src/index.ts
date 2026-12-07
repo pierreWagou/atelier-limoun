@@ -473,6 +473,7 @@ async function seedDevMcpToken({ strapi }: { strapi: Core.Strapi }) {
   strapi.log.warn('Created dev MCP token "local-mcp" — development only, never use in production');
 }
 
+import { triggerIndexNow } from './api/shared/indexnow';
 import { triggerSiteRebuild } from './api/shared/rebuild';
 
 // Types whose changes must never rebuild the site (machine-written, not content).
@@ -485,17 +486,23 @@ const NO_REBUILD_UIDS = new Set(['api::contact-message.contact-message']);
 //   Contact single types save straight to published). Draft saves carry no
 //   publishedAt, so the guard skips them.
 async function subscribePublishRebuild({ strapi }: { strapi: Core.Strapi }) {
-  strapi.eventHub.on('entry.publish', async ({ uid }: { uid: string }) => {
-    if (NO_REBUILD_UIDS.has(uid)) return;
-    await triggerSiteRebuild();
-  });
+  strapi.eventHub.on(
+    'entry.publish',
+    async ({ uid, entry }: { uid: string; entry?: Record<string, unknown> }) => {
+      if (NO_REBUILD_UIDS.has(uid)) return;
+      await triggerSiteRebuild();
+      await triggerIndexNow(uid, entry, process.env.CLIENT_URL);
+    },
+  );
   for (const event of ['entry.create', 'entry.update'] as const) {
     strapi.eventHub.on(
       event,
-      async ({ uid, entry }: { uid: string; entry?: { publishedAt?: unknown } }) => {
+      async ({ uid, entry }: { uid: string; entry?: Record<string, unknown> }) => {
         if (NO_REBUILD_UIDS.has(uid)) return;
-        if (!entry?.publishedAt) return;
+        const published = entry as { publishedAt?: unknown } | undefined;
+        if (!published?.publishedAt) return;
         await triggerSiteRebuild();
+        await triggerIndexNow(uid, entry, process.env.CLIENT_URL);
       },
     );
   }

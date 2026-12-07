@@ -360,8 +360,9 @@ async function seedPrestations({ strapi }: { strapi: Core.Strapi }) {
       ],
     },
     {
-      title: 'Papeterie',
+      title: 'Papeterie de mariage',
       slug: 'papeterie',
+      navLabel: 'Papeterie',
       excerpt: 'Faire-part et papeterie de mariage, dessinés sur mesure.',
       kicker: 'Faire-part — sur mesure',
       steps: [

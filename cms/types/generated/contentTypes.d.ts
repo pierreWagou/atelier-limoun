@@ -682,6 +682,7 @@ export interface ApiPrestationPrestation extends Struct.CollectionTypeSchema {
       'api::prestation.prestation'
     > &
       Schema.Attribute.Private;
+    navLabel: Schema.Attribute.String;
     practicalDetails: Schema.Attribute.RichText;
     publishedAt: Schema.Attribute.DateTime;
     slug: Schema.Attribute.UID<'title'> & Schema.Attribute.Required;

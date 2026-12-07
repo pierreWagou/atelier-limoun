@@ -59,7 +59,8 @@ test('header shows the site brand (logo image or name)', async ({ page }) => {
 
 test('head declares favicon, touch icon and theme color', async ({ page }) => {
   await page.goto('/');
-  await expect(page.locator('link[rel="icon"][href="/favicon-32x32.png"]')).toHaveCount(1);
+  await expect(page.locator('link[rel="icon"][href="/favicon-light.png"]')).toHaveCount(1);
+  await expect(page.locator('link[rel="icon"][href="/favicon-dark.png"]')).toHaveCount(1);
   await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveCount(1);
   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#faf7f2');
 });

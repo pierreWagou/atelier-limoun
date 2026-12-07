@@ -469,6 +469,21 @@ async function seedDevMcpToken({ strapi }: { strapi: Core.Strapi }) {
   strapi.log.warn('Created dev MCP token "local-mcp" — development only, never use in production');
 }
 
+import { triggerSiteRebuild } from './api/shared/rebuild';
+
+// Types whose changes must never rebuild the site (machine-written, not content).
+const NO_REBUILD_UIDS = new Set(['api::contact-message.contact-message']);
+
+// One subscriber for every content type, present and future: Strapi emits
+// entry.publish on the event hub for all of them. Replaces the old per-type
+// lifecycles.ts files (which silently missed new types).
+async function subscribePublishRebuild({ strapi }: { strapi: Core.Strapi }) {
+  strapi.eventHub.on('entry.publish', async ({ uid }: { uid: string }) => {
+    if (NO_REBUILD_UIDS.has(uid)) return;
+    await triggerSiteRebuild();
+  });
+}
+
 // Announce a fresh build so CI rebuilds the site against this CMS version,
 // not the previous one. Fires at most once per build: the announced SHA is
 // stored in core_store (no schema change), so plain restarts stay silent.
@@ -511,6 +526,7 @@ export default {
     await seedAdminUser({ strapi });
     await seedDemoContent({ strapi });
     await seedDevMcpToken({ strapi });
+    subscribePublishRebuild({ strapi });
     await announceBuild({ strapi });
   },
 };

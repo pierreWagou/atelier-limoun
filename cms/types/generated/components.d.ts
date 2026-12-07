@@ -27,6 +27,8 @@ export interface PrestationFormule extends Struct.ComponentSchema {
   };
   attributes: {
     description: Schema.Attribute.RichText;
+    image: Schema.Attribute.Media<'images'>;
+    kicker: Schema.Attribute.String;
     name: Schema.Attribute.String & Schema.Attribute.Required;
     price: Schema.Attribute.String;
   };

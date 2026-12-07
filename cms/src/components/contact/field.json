@@ -32,7 +32,7 @@
     },
     "options": {
       "type": "text",
-      "description": "Choix des cases à cocher, un par ligne : Étiquette | valeur."
+      "description": "Choix des cases à cocher, un par ligne : Étiquette | valeur. Une ligne sans | crée un titre de groupe (sans case) ; les choix suivants s'y rattachent jusqu'au prochain titre."
     }
   }
 }

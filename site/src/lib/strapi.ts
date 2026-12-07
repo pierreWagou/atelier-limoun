@@ -102,6 +102,8 @@ export interface StrapiFormule {
   name?: string;
   description?: string;
   price?: string;
+  kicker?: string;
+  image?: StrapiImage | null;
 }
 
 export interface StrapiTestimonial {
@@ -149,7 +151,7 @@ export async function getPrestations() {
 
 export async function getPrestation(slug: string) {
   const { data } = await strapiFetch<StrapiResponse<StrapiPrestation[]>>(
-    `/prestations?filters[slug][$eq]=${encodeURIComponent(slug)}&populate=heroImage&populate=steps&populate=formules&populate=testimonials`,
+    `/prestations?filters[slug][$eq]=${encodeURIComponent(slug)}&populate[heroImage]=true&populate[steps]=*&populate[formules][populate]=*&populate[testimonials]=*`,
   );
   return data[0] ?? null;
 }

@@ -17,6 +17,7 @@ const testimonialsTitle = global?.testimonialsTitle ?? "Les mots d'amour de nos 
 const pricePrefix = global?.pricePrefix ?? 'À partir de';
 const includesLabel = global?.includesLabel ?? 'Comprend :';
 const ctaTitle = global?.ctaTitle ?? 'Une question ?';
+const ctaSubtitle = global?.ctaSubtitle;
 const ctaButtonLabel = global?.ctaButtonLabel ?? 'Parlons de votre projet';
 ---
 
@@ -31,6 +32,7 @@ const ctaButtonLabel = global?.ctaButtonLabel ?? 'Parlons de votre projet';
       pricePrefix={pricePrefix}
       includesLabel={includesLabel}
       ctaTitle={ctaTitle}
+      ctaSubtitle={ctaSubtitle}
       ctaButtonLabel={ctaButtonLabel}
     />
   ) : page ? (

@@ -17,6 +17,7 @@ interface Props {
   pricePrefix: string;
   includesLabel: string;
   ctaTitle: string;
+  ctaSubtitle?: string;
   ctaButtonLabel: string;
 }
 
@@ -29,6 +30,7 @@ const {
   pricePrefix,
   includesLabel,
   ctaTitle,
+  ctaSubtitle,
   ctaButtonLabel,
 } = Astro.props;
 const hero = mediaUrl(prestation.heroImage);
@@ -49,8 +51,10 @@ const seoDescription = prestation.excerpt ?? excerptOf(prestation.intro);
         )
       }
       <div class="space-y-4">
-        <h1>{prestation.title}</h1>
-        {prestation.intro && <div class="content" set:html={renderCmsContent(prestation.intro)} />}
+        <h1 class="mt-0 text-[1.5rem] md:text-[2.5rem] leading-[1.05]">{prestation.title}</h1>
+        {prestation.intro && (
+          <div class="content text-[0.6875rem] md:text-base leading-[1.4]" set:html={renderCmsContent(prestation.intro)} />
+        )}
       </div>
     </div>
   </section>
@@ -61,17 +65,10 @@ const seoDescription = prestation.excerpt ?? excerptOf(prestation.intro);
     title={formulesTitle}
     pricePrefix={pricePrefix}
     includesLabel={includesLabel}
+    detailsTitle={prestation.practicalDetails ? detailsTitle : undefined}
+    details={prestation.practicalDetails}
   />
   <Testimonials testimonials={prestation.testimonials ?? []} title={testimonialsTitle} />
 
-  {
-    prestation.practicalDetails && (
-      <section aria-label={detailsTitle}>
-        <h2 class="section-title mb-10">{detailsTitle}</h2>
-        <div class="content" set:html={prestation.practicalDetails} />
-      </section>
-    )
-  }
-
-  <CtaContact title={ctaTitle} buttonLabel={ctaButtonLabel} buttonHref="/contact" />
+  <CtaContact title={ctaTitle} subtitle={ctaSubtitle} buttonLabel={ctaButtonLabel} buttonHref="/contact" />
 </Base>

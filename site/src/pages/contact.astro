@@ -2,6 +2,7 @@
 import DatePicker from '../components/DatePicker.astro';
 import Base from '../layouts/Base.astro';
 import { renderCmsContent } from '../lib/markdown';
+import { excerptOf } from '../lib/seo';
 import { getContact, STRAPI_URL } from '../lib/strapi';
 
 const contact = await getContact().catch(() => null);
@@ -20,7 +21,7 @@ const parseOptions = (options?: string) =>
     });
 ---
 
-<Base title={title}>
+<Base title={title} description={excerptOf(contact?.intro)}>
   <h1 class="section-title relative z-[1] -mb-[1.4rem]">{title}</h1>
   {contact?.intro && <div class="content" set:html={renderCmsContent(contact.intro)} />}
 

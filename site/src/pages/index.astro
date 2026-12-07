@@ -4,6 +4,7 @@ import GalerieCarousel from '../components/GalerieCarousel.astro';
 import PrestationCard from '../components/PrestationCard.astro';
 import Base from '../layouts/Base.astro';
 import { renderCmsContent } from '../lib/markdown';
+import { excerptOf } from '../lib/seo';
 import { getGaleries, getGlobal, getHome, getPrestations, mediaUrl } from '../lib/strapi';
 
 const home = await getHome();
@@ -25,14 +26,14 @@ const ctaButtonLabel = global?.ctaButtonLabel ?? 'Parlons de votre projet';
 const moreLabel = global?.moreLabel ?? 'En savoir +';
 ---
 
-<Base title={title} description={subtitle}>
+<Base title={title} description={subtitle ?? excerptOf(intro)} image={hero}>
   <section class="mx-auto max-w-[60.75rem] mb-12 flex items-center gap-8 max-[32rem]:flex-col max-[32rem]:gap-4">
     {
       hero && (
         <img
           class="flex-none w-full md:basis-[49%] min-w-0 aspect-[4/3] object-cover"
           src={hero}
-          alt={home.heroImage?.alternativeText ?? ''}
+          alt={home.heroImage?.alternativeText ?? title}
         />
       )
     }

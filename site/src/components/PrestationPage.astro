@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import { renderCmsContent } from '../lib/markdown';
+import { excerptOf } from '../lib/seo';
 import { mediaUrl, type StrapiPrestation } from '../lib/strapi';
 import CtaContact from './CtaContact.astro';
 import Formules from './Formules.astro';
@@ -31,9 +32,10 @@ const {
   ctaButtonLabel,
 } = Astro.props;
 const hero = mediaUrl(prestation.heroImage);
+const seoDescription = prestation.excerpt ?? excerptOf(prestation.intro);
 ---
 
-<Base title={prestation.title ?? 'Prestation'}>
+<Base title={prestation.title ?? 'Prestation'} description={seoDescription} image={hero}>
   <section class="band bg-gold text-ink px-[calc(50vw_-_50%)] py-10">
     <div
       class:list={[

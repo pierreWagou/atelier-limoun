@@ -115,6 +115,7 @@ export interface StrapiPrestation {
   documentId: string;
   title?: string;
   slug?: string;
+  navLabel?: string;
   intro?: string;
   excerpt?: string;
   kicker?: string;
@@ -144,7 +145,7 @@ export interface StrapiContact {
 
 export async function getPrestations() {
   const { data } = await strapiFetch<StrapiResponse<StrapiPrestation[]>>(
-    '/prestations?fields=title,slug,intro,excerpt,kicker&populate=heroImage',
+    '/prestations?fields=title,slug,navLabel,intro,excerpt,kicker&populate=heroImage',
   );
   return data;
 }

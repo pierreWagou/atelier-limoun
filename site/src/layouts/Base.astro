@@ -48,7 +48,7 @@ const navItems: NavItem[] = [
     .filter((prestation) => prestation.slug)
     .map((prestation) => ({
       href: `/${prestation.slug}`,
-      label: prestation.title ?? prestation.slug ?? '',
+      label: prestation.navLabel || prestation.title || prestation.slug || '',
     })),
   { href: contactHref, label: 'Contact' },
   { href: '/a-propos', label: pageTitle('a-propos', 'À propos') },

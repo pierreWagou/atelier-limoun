@@ -1,8 +1,10 @@
 node_modules
 dist
 build
+.strapi
 .tmp
 .env
 .env.*
 !.env.example
 exports
+transfer_*.log

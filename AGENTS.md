@@ -2,7 +2,7 @@
 
 ## Project
 
-Showcase website for a friend's craft atelier — `atelier-limoun.fr`.
+Showcase website for a friend's craft atelier — `atelierlimoun.fr`.
 Astro 7 static site (`site/`) + Strapi 5 headless CMS (`cms/`) on a single VPS behind Dokploy and Cloudflare. Human onboarding lives in the [README](README.md).
 
 ## Source of truth

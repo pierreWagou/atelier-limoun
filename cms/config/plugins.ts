@@ -37,8 +37,8 @@ const config = ({ env }: Core.Config.Shared.ConfigParams): Core.Config.Plugin =>
         },
       },
       settings: {
-        defaultFrom: env('MAIL_FROM', 'no-reply@atelier-limoun.fr'),
-        defaultReplyTo: env('MAIL_FROM', 'no-reply@atelier-limoun.fr'),
+        defaultFrom: env('MAIL_FROM', 'no-reply@atelierlimoun.fr'),
+        defaultReplyTo: env('MAIL_FROM', 'no-reply@atelierlimoun.fr'),
       },
     },
   },

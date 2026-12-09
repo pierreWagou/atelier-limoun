@@ -708,6 +708,7 @@ export interface ApiPrestationPrestation extends Struct.CollectionTypeSchema {
     createdAt: Schema.Attribute.DateTime;
     createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
+    details: Schema.Attribute.Component<'prestation.detail', true>;
     excerpt: Schema.Attribute.Text;
     formules: Schema.Attribute.Component<'prestation.formule', true>;
     heroImage: Schema.Attribute.Media<'images'>;
@@ -720,7 +721,6 @@ export interface ApiPrestationPrestation extends Struct.CollectionTypeSchema {
     > &
       Schema.Attribute.Private;
     navLabel: Schema.Attribute.String;
-    practicalDetails: Schema.Attribute.RichText;
     publishedAt: Schema.Attribute.DateTime;
     slug: Schema.Attribute.UID<'title'> & Schema.Attribute.Required;
     steps: Schema.Attribute.Component<'prestation.step', true>;

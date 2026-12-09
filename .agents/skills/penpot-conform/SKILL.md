@@ -74,7 +74,7 @@ penpotUtils.tokenOverview()
 
 ## CMS contract (see the `cms` skill for the full model)
 
-Copy is never hardcoded. A design slot with no CMS field means **adding** one, in one change: component schema → `site/src/lib/strapi.ts` interface → seed/backfill in `cms/src/index.ts` → populate in the query. Populate pitfalls: never mix string form (`populate=x`) with object form (`populate[y][populate]=*`) in one query string (400 `Invalid key`); media fields need `populate[field]=true`, components need `populate[comp][populate]=*`. Writes go to `strapi-local` only; staging/prod are read-only.
+Copy is never hardcoded. A design slot with no CMS field means **adding** one, in one change: component schema → `site/src/lib/strapi.ts` interface → seed/backfill in `cms/src/index.ts` → populate in the query. Creating or reorganising CMS **entries** to fit the design is also allowed (new prestation/galerie entries, ordering, media placement) — structure, not copy: seed them with the design's text, keep the owner's published copy verbatim, publish what the site reads, delete what the site no longer renders. Populate pitfalls: never mix string form (`populate=x`) with object form (`populate[y][populate]=*`) in one query string (400 `Invalid key`); media fields need `populate[field]=true`, components need `populate[comp][populate]=*`. Writes go to `strapi-local` only; staging/prod are read-only.
 
 ## Responsive
 
@@ -87,5 +87,5 @@ Per `site/AGENTS.md` and repo rules: `mise run lint`, `mise run check`, `mise ru
 ## Non-goals
 
 - Never restyle Penpot to match the site, or route design feedback anywhere but to the user.
-- Never invent CMS copy to fill a design slot — render conditionally and let the owner fill it.
+- Never invent editorial copy to fill a design slot — render conditionally and let the owner fill it. (Structural entries are fine per the CMS contract above; words are not.)
 - Stale-looking Penpot pages (old chrome on one page while the rest moved on) are designer oversights: implement the shared chrome, follow the page's content layout, and flag it to the user.

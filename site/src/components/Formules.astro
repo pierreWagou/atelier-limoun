@@ -7,11 +7,9 @@ interface Props {
   title: string;
   pricePrefix: string;
   includesLabel: string;
-  detailsTitle?: string;
-  details?: string;
 }
 
-const { formules, title, pricePrefix, includesLabel, detailsTitle, details } = Astro.props;
+const { formules, title, pricePrefix, includesLabel } = Astro.props;
 ---
 
 {
@@ -64,12 +62,6 @@ const { formules, title, pricePrefix, includesLabel, detailsTitle, details } = A
             );
           })}
         </ul>
-        {detailsTitle && details && (
-          <div class="details-band mx-auto max-w-[51rem] mt-14">
-            <h2 class="section-title mb-10 text-[2.25rem] leading-[1.05]">{detailsTitle}</h2>
-            <div class="content" set:html={details} />
-          </div>
-        )}
       </div>
     </section>
   )

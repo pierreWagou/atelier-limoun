@@ -1,0 +1,23 @@
+{
+  "collectionName": "components_prestation_details",
+  "info": {
+    "displayName": "Detail",
+    "icon": "information"
+  },
+  "attributes": {
+    "title": {
+      "type": "string",
+      "required": true,
+      "description": "Titre du point pratique, ex : Délais, Livraison."
+    },
+    "text": {
+      "type": "richtext",
+      "description": "Texte du point pratique. Les notes entre ~~tildes~~ restent privées."
+    },
+    "image": {
+      "type": "media",
+      "allowedTypes": ["images"],
+      "description": "Visuel facultatif du point pratique."
+    }
+  }
+}

@@ -112,6 +112,12 @@ export interface StrapiTestimonial {
   image?: StrapiImage | null;
 }
 
+export interface StrapiDetail {
+  title?: string;
+  text?: string;
+  image?: StrapiImage | null;
+}
+
 export interface StrapiPrestation {
   documentId: string;
   title?: string;
@@ -124,7 +130,7 @@ export interface StrapiPrestation {
   steps?: StrapiStep[];
   formules?: StrapiFormule[];
   testimonials?: StrapiTestimonial[];
-  practicalDetails?: string;
+  details?: StrapiDetail[];
 }
 
 export interface StrapiContactField {
@@ -153,7 +159,7 @@ export async function getPrestations() {
 
 export async function getPrestation(slug: string) {
   const { data } = await strapiFetch<StrapiResponse<StrapiPrestation[]>>(
-    `/prestations?filters[slug][$eq]=${encodeURIComponent(slug)}&populate[heroImage]=true&populate[steps]=*&populate[formules][populate]=*&populate[testimonials][populate]=*`,
+    `/prestations?filters[slug][$eq]=${encodeURIComponent(slug)}&populate[heroImage]=true&populate[steps]=*&populate[formules][populate]=*&populate[testimonials][populate]=*&populate[details][populate]=*`,
   );
   return data[0] ?? null;
 }

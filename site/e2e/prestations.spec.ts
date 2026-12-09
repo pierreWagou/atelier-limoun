@@ -9,6 +9,9 @@ test('toiles page renders steps and two formules', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Toiles');
   await expect(page.getByRole('heading', { name: 'Fonctionnement' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Formules' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Détails pratiques' })).toBeVisible();
+  const detailsSection = page.getByRole('region', { name: 'Détails pratiques' });
+  await expect(detailsSection.getByRole('heading', { level: 3 })).toHaveCount(2);
   await expect(page.getByRole('heading', { name: "Les mots d'amour" })).toBeVisible();
   expect(pageErrors).toEqual([]);
 });

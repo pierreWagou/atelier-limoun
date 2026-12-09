@@ -4,6 +4,7 @@ import { renderCmsContent } from '../lib/markdown';
 import { excerptOf } from '../lib/seo';
 import { mediaUrl, type StrapiPrestation } from '../lib/strapi';
 import CtaContact from './CtaContact.astro';
+import Details from './Details.astro';
 import Formules from './Formules.astro';
 import LivreOr from './LivreOr.astro';
 import Steps from './Steps.astro';
@@ -65,9 +66,8 @@ const seoDescription = prestation.excerpt ?? excerptOf(prestation.intro);
     title={formulesTitle}
     pricePrefix={pricePrefix}
     includesLabel={includesLabel}
-    detailsTitle={prestation.practicalDetails ? detailsTitle : undefined}
-    details={prestation.practicalDetails}
   />
+  <Details details={prestation.details ?? []} title={detailsTitle} />
   <LivreOr testimonials={prestation.testimonials ?? []} title={testimonialsTitle} />
 
   <CtaContact title={ctaTitle} subtitle={ctaSubtitle} buttonLabel={ctaButtonLabel} buttonHref="/contact" />

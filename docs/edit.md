@@ -80,7 +80,7 @@ Les pages **Toiles** et **Papeterie** se modifient dans **Content** → **Presta
 - **steps** — les étapes du fonctionnement, dans l'ordre (cliquez **+** pour ajouter, glissez pour réordonner)
 - **formules** — les cartes de prix : **name**, **description** (le texte et la liste du contenu), **price** (ex : « À partir de 120 € »)
 - **testimonials** — les mots d'amour des mariés : **quote** (le texte) et **author** (le prénom)
-- **practicalDetails** — les détails pratiques en bas de page (ex : la précision sur les tarifs)
+- **details** — les points pratiques sous les formules : un **titre** + un **texte** + une **image** facultative par point, dans l'ordre (cliquez **+** pour ajouter, glissez pour réordonner)
 
 Cliquez **Save** puis **Publish** pour mettre le site à jour.
 

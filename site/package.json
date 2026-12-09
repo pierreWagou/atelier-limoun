@@ -19,6 +19,7 @@
     "@astrojs/sitemap": "^3.2.1",
     "@fontsource-variable/manrope": "^5.3.0",
     "@fontsource/gloock": "^5.3.0",
+    "@gullabs/flipbook-core": "^3.2.2",
     "astro": "^7.4.0",
     "marked": "^18.3.0"
   },

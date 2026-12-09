@@ -5,8 +5,8 @@ import { excerptOf } from '../lib/seo';
 import { mediaUrl, type StrapiPrestation } from '../lib/strapi';
 import CtaContact from './CtaContact.astro';
 import Formules from './Formules.astro';
+import LivreOr from './LivreOr.astro';
 import Steps from './Steps.astro';
-import Testimonials from './Testimonials.astro';
 
 interface Props {
   prestation: StrapiPrestation;
@@ -68,7 +68,7 @@ const seoDescription = prestation.excerpt ?? excerptOf(prestation.intro);
     detailsTitle={prestation.practicalDetails ? detailsTitle : undefined}
     details={prestation.practicalDetails}
   />
-  <Testimonials testimonials={prestation.testimonials ?? []} title={testimonialsTitle} />
+  <LivreOr testimonials={prestation.testimonials ?? []} title={testimonialsTitle} />
 
   <CtaContact title={ctaTitle} subtitle={ctaSubtitle} buttonLabel={ctaButtonLabel} buttonHref="/contact" />
 </Base>

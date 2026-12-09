@@ -54,6 +54,7 @@ export interface PrestationTestimonial extends Struct.ComponentSchema {
   };
   attributes: {
     author: Schema.Attribute.String;
+    image: Schema.Attribute.Media<'images'>;
     quote: Schema.Attribute.Text & Schema.Attribute.Required;
   };
 }

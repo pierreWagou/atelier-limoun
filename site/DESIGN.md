@@ -40,7 +40,7 @@ Keep one mapping, reuse instead of reinventing. New component only when nothing 
 - Hero band (mustard) -> `.hero-band` / `.hero-band-inner`
 - Full-bleed band -> `.band` + `.band-sage` / `.band-gold` / `.band-taupe` (only full-bleed pattern)
 - Prestation card -> `src/components/PrestationCard.astro` (+ `.prestation-grid`)
-- Prestation page (steps + formules + testimonials + CTA) -> `src/components/PrestationPage.astro` with `Steps.astro`, `Formules.astro`, `Testimonials.astro`, `CtaContact.astro`
+- Prestation page (steps + formules + testimonials + CTA) -> `src/components/PrestationPage.astro` with `Steps.astro`, `Formules.astro`, `LivreOr.astro`, `CtaContact.astro`
 - Gallery carousel -> `src/components/GalerieCarousel.astro`
 - Contact form + date picker -> `src/components/DatePicker.astro` inside the contact page
 - Gallery mosaic -> `.gallery-masonry` list

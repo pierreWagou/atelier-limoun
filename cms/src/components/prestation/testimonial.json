@@ -13,6 +13,11 @@
     "author": {
       "type": "string",
       "description": "Prénom de l'autrice ou de l'auteur."
+    },
+    "image": {
+      "type": "media",
+      "allowedTypes": ["images"],
+      "description": "Photo affichée sur la page de gauche du livre d'or."
     }
   }
 }

@@ -1,0 +1,264 @@
+---
+import { mediaUrl, type StrapiTestimonial } from '../lib/strapi';
+
+interface Props {
+  testimonials: StrapiTestimonial[];
+  title: string;
+}
+
+const { testimonials, title } = Astro.props;
+
+// The design sets the title as "Les mots d'❤︎ de nos mariés" — the heart
+// stands in for the word "amour". The CMS keeps the plain word; the
+// substitution happens here so owner copy stays verbatim (and audible).
+const titleParts = title.split(/(amour)/i);
+
+// One testimonial = two flippable leaves: photo on the left, quote on the
+// right — plus a front and a back cover (hardCovers shows those alone).
+// Without JS the leaves stack as a readable list (engine enhances).
+const leafCount = testimonials.length * 2 + 2;
+---
+
+{
+  testimonials.length > 0 && (
+    <section aria-label={title}>
+      <h2
+        class="section-title mb-10 text-[2.25rem] md:text-[3rem] leading-[1.05]"
+        aria-label={title}
+      >
+        {titleParts.map((part) =>
+          part.toLowerCase() === 'amour' ? (
+            <>
+              <svg
+                class="text-taupe align-baseline mx-[0.1em]"
+                viewBox="0 0 24 24"
+                width="0.9em"
+                height="0.9em"
+                fill="currentColor"
+                aria-hidden="true"
+              >
+                <path d="M12 21s-7.5-4.9-10-9.5C.5 8 2.5 4.5 6 4.5c2 0 3.5 1.1 4.5 2.7C11.5 5.6 13 4.5 15 4.5c3.5 0 5.5 3.5 4 7-2.5 4.6-7 8.5-7 8.5z" />
+              </svg>
+              <span class="sr-only">amour</span>
+            </>
+          ) : (
+            part
+          ),
+        )}
+      </h2>
+      <div data-livreor>
+        <div class="flex items-center gap-2">
+          <button
+            class="flex-none bg-transparent border-0 text-ink text-[1.5rem] leading-none cursor-pointer px-1"
+            type="button"
+            data-book-nav="prev"
+            aria-label="Témoignage précédent"
+          >
+            ‹
+          </button>
+          <div class="flex-1 min-w-0 mx-auto w-full max-w-[52rem]">
+            <div class="livreor-book" data-book>
+              <div class="livreor-leaf" data-book-leaf>
+                <div class="livreor-leaf-inner livreor-cover livreor-cover-front">
+                  <span class="livreor-cover-title">
+                    {titleParts.map((part) =>
+                      part.toLowerCase() === 'amour' ? (
+                        <>
+                          <svg
+                            class="text-cream align-baseline mx-[0.1em]"
+                            viewBox="0 0 24 24"
+                            width="0.9em"
+                            height="0.9em"
+                            fill="currentColor"
+                            aria-hidden="true"
+                          >
+                            <path d="M12 21s-7.5-4.9-10-9.5C.5 8 2.5 4.5 6 4.5c2 0 3.5 1.1 4.5 2.7C11.5 5.6 13 4.5 15 4.5c3.5 0 5.5 3.5 4 7-2.5 4.6-7 8.5-7 8.5z" />
+                          </svg>
+                          <span class="sr-only">amour</span>
+                        </>
+                      ) : (
+                        part
+                      ),
+                    )}
+                  </span>
+                </div>
+              </div>
+              {testimonials.map((t) => {
+                const cover = mediaUrl(t.image);
+                return (
+                  <>
+                    <div class="livreor-leaf" data-book-leaf>
+                      <div class="livreor-leaf-inner livreor-photo">
+                        {cover ? (
+                          <img
+                            src={cover}
+                            alt={t.image?.alternativeText ?? ''}
+                            class="block w-full h-full aspect-[4/3] object-cover rounded-none"
+                            loading="lazy"
+                          />
+                        ) : (
+                          <span class="block w-full h-full aspect-[4/3] bg-hairline" aria-hidden="true" />
+                        )}
+                      </div>
+                    </div>
+                    <div class="livreor-leaf" data-book-leaf>
+                      <div class="livreor-leaf-inner livreor-quote">
+                        <blockquote class="m-0 mb-2 text-[0.75rem] md:text-base leading-[1.6]">
+                          {t.quote}
+                        </blockquote>
+                        {t.author && (
+                          <p class="m-0 text-taupe text-[0.75rem] md:text-[0.9375rem]">
+                            — {t.author}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  </>
+                );
+              })}
+              <div class="livreor-leaf" data-book-leaf>
+                <div class="livreor-leaf-inner livreor-cover livreor-cover-back">
+                  <svg
+                    class="text-cream"
+                    viewBox="0 0 24 24"
+                    width="2rem"
+                    height="2rem"
+                    fill="currentColor"
+                    aria-hidden="true"
+                  >
+                    <path d="M12 21s-7.5-4.9-10-9.5C.5 8 2.5 4.5 6 4.5c2 0 3.5 1.1 4.5 2.7C11.5 5.6 13 4.5 15 4.5c3.5 0 5.5 3.5 4 7-2.5 4.6-7 8.5-7 8.5z" />
+                  </svg>
+                  <span class="livreor-cover-name">Atelier Limoun</span>
+                </div>
+              </div>
+              </div>
+          </div>
+          <button
+            class="flex-none bg-transparent border-0 text-ink text-[1.5rem] leading-none cursor-pointer px-1"
+            type="button"
+            data-book-nav="next"
+            aria-label="Témoignage suivant"
+          >
+            ›
+          </button>
+        </div>
+        <p
+          class="text-center mt-4 text-taupe text-[0.8125rem]"
+          data-book-count
+          aria-live="polite"
+        >
+          Page 1 / {leafCount}
+        </p>
+      </div>
+    </section>
+  )
+}
+
+<script>
+  import { FlipCorner, PageFlip } from '@gullabs/flipbook-core';
+
+  document.documentElement.classList.add('js');
+
+  for (const root of document.querySelectorAll('[data-livreor]')) {
+    if (!(root instanceof HTMLElement)) continue;
+    const bookEl = root.querySelector('[data-book]');
+    const leaves = [...root.querySelectorAll('[data-book-leaf]')];
+    const count = root.querySelector('[data-book-count]');
+    if (!(bookEl instanceof HTMLElement) || leaves.length <= 1) continue;
+
+    // Paper color comes from the design token so the book matches the page.
+    // No fallback hex: the token always exists, otherwise the engine default.
+    const cream =
+      getComputedStyle(document.documentElement).getPropertyValue('--color-cream').trim() ||
+      undefined;
+
+    const book = new PageFlip(bookEl, {
+      width: 440,
+      height: 600,
+      sizing: 'responsive',
+      minWidth: 280,
+      maxWidth: 620,
+      minHeight: 380,
+      maxHeight: 820,
+      drawShadow: true,
+      // Capped like the reference demo: at full intensity the mid-turn
+      // shading washes the sage covers grey; at half intensity the turn
+      // keeps its depth while the cover stays readable in flight.
+      maxShadowOpacity: 0.5,
+      flippingTime: 800,
+      usePortrait: true,
+      hardCovers: true,
+      flipOnClick: 'corners',
+      foldCornerOnHover: true,
+      respectReducedMotion: true,
+      respectInteractiveContent: true,
+      pageBackground: cream,
+    });
+    book.loadFromHTML(leaves as HTMLElement[]);
+
+    const renderCount = (visible: number[], pageCount: number) => {
+      if (!count) return;
+      const shown = visible.map((i) => i + 1).join('–');
+      count.textContent = `Page ${shown} / ${pageCount}`;
+    };
+
+    // Lone hardcover: the empty half is page background showing through,
+    // so the full-block drop shadow would outline a void. Swap it for a
+    // soft shadow weighted toward the cover side instead. Read-only class
+    // toggle — no layout writes, the engine never re-fits. Gated on
+    // landscape; in portrait the lone cover fills the block.
+    const markLoneCover = () => {
+      if (!(bookEl instanceof HTMLElement)) return;
+      const visible = book.getVisiblePages();
+      const last = book.getPageCount() - 1;
+      const lone = visible.length === 1 && book.getOrientation() === 'landscape';
+      bookEl.classList.toggle('is-cover-front', lone && visible[0] === 0);
+      bookEl.classList.toggle('is-cover-back', lone && visible[0] === last);
+    };
+
+    // Engine hardcovers show lone covers on one spread half with plain
+    // paper on the other — the documented layout, left untouched like the
+    // reference demo. Counter follows engine state; turns are direct
+    // engine calls.
+    book.on('flip', (e) => {
+      renderCount(e.data.visiblePages, e.data.pageCount);
+      markLoneCover();
+    });
+    // Mid-turn the static spine shading above would sit frozen under the
+    // engine's animated fold shadow, so it steps aside until the book
+    // settles back to `read`.
+    book.on('changeState', (e) => {
+      if (bookEl instanceof HTMLElement) {
+        bookEl.classList.toggle('is-turning', e.data.state !== 'read');
+      }
+    });
+    // Load-time events proved unreliable for the initial counter in testing,
+    // so sync from engine state directly: on next paint (orientation settled)
+    // and on resize (rotation can flip portrait/landscape). `flip` covers turns.
+    const syncCount = () => {
+      renderCount(book.getVisiblePages(), book.getPageCount());
+      markLoneCover();
+    };
+    requestAnimationFrame(() => requestAnimationFrame(syncCount));
+    let resizeTimer = 0;
+    window.addEventListener('resize', () => {
+      window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(syncCount, 150);
+    });
+
+    for (const btn of root.querySelectorAll('[data-book-nav]')) {
+      btn.addEventListener('click', () => {
+        if ((btn as HTMLElement).dataset.bookNav === 'prev') {
+          book.flipPrev(FlipCorner.TOP);
+        } else {
+          book.flipNext(FlipCorner.TOP);
+        }
+      });
+    }
+    root.addEventListener('keydown', (event) => {
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      if (event.key === 'ArrowLeft') book.flipPrev(FlipCorner.TOP);
+      if (event.key === 'ArrowRight') book.flipNext(FlipCorner.TOP);
+    });
+  }
+</script>

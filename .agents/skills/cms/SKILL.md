@@ -27,7 +27,7 @@ Conventions: `~~double-tilde~~` segments in richtext are author notes — stripp
 
 ## Working with content (via `strapi-local`, `strapi-staging`, `strapi-prod`)
 
-The repo `opencode.json` defines one MCP server per CMS tier (`oauth: false`, `Authorization: Bearer {file:./.secrets/strapi-<tier>-token}`). Writes are allowed on local only — staging and prod write tools are denied in `opencode.json` permissions, so those tiers are read-only for agents. Check `opencode mcp list`.
+The repo `.opencode/opencode.json` defines one MCP server per CMS tier (`oauth: false`, `Authorization: Bearer {file:./.secrets/strapi-<tier>-token}`). Writes are allowed on local only — staging and prod write tools are denied in `opencode.json` permissions, so those tiers are read-only for agents. Check `opencode mcp list`.
 
 - **local** (`http://localhost:1337/mcp`): dev token seeded by bootstrap (`local-mcp`, full admin permissions), stored in gitignored `.secrets/strapi-local-token`. Full read/write.
 - **staging** (`https://staging-cms.atelierlimoun.fr/mcp`): token created manually in the staging admin (Settings → API Tokens), pasted into `.secrets/strapi-staging-token`. Reads only.

@@ -13,10 +13,12 @@ const { testimonials, title } = Astro.props;
 // substitution happens here so owner copy stays verbatim (and audible).
 const titleParts = title.split(/(amour)/i);
 
-// One testimonial = two flippable leaves: photo on the left, quote on the
-// right — plus a front and a back cover (hardCovers shows those alone).
-// Without JS the leaves stack as a readable list (engine enhances).
-const leafCount = testimonials.length * 2 + 2;
+const n = testimonials.length;
+// Landscape sheets (double-sided, rigid flip around the spine):
+// sheet 0 = cover / photo0, sheet i = quote(i-1) / photo(i),
+// sheet n = quote(n-1) / back cover. Turning sheet k shows spread k.
+const sheetCount = n + 1;
+// Portrait cards (single-sided deck): cover, photo0, quote0, …, cover.
 ---
 
 {
@@ -58,51 +60,174 @@ const leafCount = testimonials.length * 2 + 2;
           </button>
           <div class="flex-1 min-w-0 mx-auto w-full max-w-[52rem]">
             <div class="livreor-book" data-book>
-              <div class="livreor-leaf" data-book-leaf>
-                <div class="livreor-leaf-inner livreor-cover livreor-cover-front">
-                  <span class="livreor-cover-title">
-                    {titleParts.map((part) =>
-                      part.toLowerCase() === 'amour' ? (
-                        <>
-                          <svg
-                            class="text-cream align-baseline mx-[0.1em]"
-                            viewBox="0 0 24 24"
-                            width="0.9em"
-                            height="0.9em"
-                            fill="currentColor"
-                            aria-hidden="true"
-                          >
-                            <path d="M12 21s-7.5-4.9-10-9.5C.5 8 2.5 4.5 6 4.5c2 0 3.5 1.1 4.5 2.7C11.5 5.6 13 4.5 15 4.5c3.5 0 5.5 3.5 4 7-2.5 4.6-7 8.5-7 8.5z" />
-                          </svg>
-                          <span class="sr-only">amour</span>
-                        </>
-                      ) : (
-                        part
-                      ),
-                    )}
-                  </span>
-                </div>
-              </div>
-              {testimonials.map((t) => {
-                const cover = mediaUrl(t.image);
-                return (
-                  <>
-                    <div class="livreor-leaf" data-book-leaf>
-                      <div class="livreor-leaf-inner livreor-photo">
-                        {cover ? (
+              <div class="livreor-sheets" data-sheets>
+                <div class="livreor-sheet" data-sheet="0">
+                  <div class="livreor-face livreor-front">
+                    <div class="livreor-page livreor-cover">
+                      <span class="livreor-cover-title">
+                        {titleParts.map((part) =>
+                          part.toLowerCase() === 'amour' ? (
+                            <>
+                              <svg
+                                class="text-cream align-baseline mx-[0.1em]"
+                                viewBox="0 0 24 24"
+                                width="0.9em"
+                                height="0.9em"
+                                fill="currentColor"
+                                aria-hidden="true"
+                              >
+                                <path d="M12 21s-7.5-4.9-10-9.5C.5 8 2.5 4.5 6 4.5c2 0 3.5 1.1 4.5 2.7C11.5 5.6 13 4.5 15 4.5c3.5 0 5.5 3.5 4 7-2.5 4.6-7 8.5-7 8.5z" />
+                              </svg>
+                              <span class="sr-only">amour</span>
+                            </>
+                          ) : (
+                            part
+                          ),
+                        )}
+                      </span>
+                    </div>
+                    <div class="livreor-shade" data-shade aria-hidden="true" />
+                  </div>
+                  <div class="livreor-face livreor-back">
+                    <div class="livreor-page livreor-photo">
+                      {(() => {
+                        const cover = mediaUrl(testimonials[0].image);
+                        return cover ? (
                           <img
                             src={cover}
-                            alt={t.image?.alternativeText ?? ''}
+                            alt={testimonials[0].image?.alternativeText ?? ''}
                             class="block w-full h-full aspect-[4/3] object-cover rounded-none"
                             loading="lazy"
+                            draggable="false"
                           />
                         ) : (
-                          <span class="block w-full h-full aspect-[4/3] bg-hairline" aria-hidden="true" />
-                        )}
+                          <span class="livreor-photo-empty" aria-hidden="true"><span class="livreor-photo-frame" /></span>
+                        );
+                      })()}
+                    </div>
+                    <div class="livreor-shade" data-shade aria-hidden="true" />
+                  </div>
+                </div>
+                {testimonials.map((t, i) =>
+                  i < n - 1 ? (
+                    <div class="livreor-sheet" data-sheet={i + 1}>
+                      <div class="livreor-face livreor-front">
+                        <div class="livreor-page livreor-quote">
+                          <blockquote class="m-0 mb-2 text-[0.75rem] md:text-base leading-[1.6]">
+                            {t.quote}
+                          </blockquote>
+                          {t.author && (
+                            <p class="m-0 text-taupe text-[0.75rem] md:text-[0.9375rem]">
+                              — {t.author}
+                            </p>
+                          )}
+                        </div>
+                        <div class="livreor-shade" data-shade aria-hidden="true" />
+                      </div>
+                      <div class="livreor-face livreor-back">
+                        <div class="livreor-page livreor-photo">
+                          {(() => {
+                            const cover = mediaUrl(testimonials[i + 1].image);
+                            return cover ? (
+                              <img
+                                src={cover}
+                                alt={testimonials[i + 1].image?.alternativeText ?? ''}
+                                class="block w-full h-full aspect-[4/3] object-cover rounded-none"
+                                loading="lazy"
+                                draggable="false"
+                              />
+                            ) : (
+                              <span class="livreor-photo-empty" aria-hidden="true"><span class="livreor-photo-frame" /></span>
+                            );
+                          })()}
+                        </div>
+                        <div class="livreor-shade" data-shade aria-hidden="true" />
                       </div>
                     </div>
-                    <div class="livreor-leaf" data-book-leaf>
-                      <div class="livreor-leaf-inner livreor-quote">
+                  ) : null,
+                )}
+                <div class="livreor-sheet" data-sheet={n}>
+                  <div class="livreor-face livreor-front">
+                    <div class="livreor-page livreor-quote">
+                      <blockquote class="m-0 mb-2 text-[0.75rem] md:text-base leading-[1.6]">
+                        {testimonials[n - 1].quote}
+                      </blockquote>
+                      {testimonials[n - 1].author && (
+                        <p class="m-0 text-taupe text-[0.75rem] md:text-[0.9375rem]">
+                          — {testimonials[n - 1].author}
+                        </p>
+                      )}
+                    </div>
+                    <div class="livreor-shade" data-shade aria-hidden="true" />
+                  </div>
+                  <div class="livreor-face livreor-back">
+                    <div class="livreor-page livreor-cover">
+                      <svg
+                        class="text-cream"
+                        viewBox="0 0 24 24"
+                        width="2rem"
+                        height="2rem"
+                        fill="currentColor"
+                        aria-hidden="true"
+                      >
+                        <path d="M12 21s-7.5-4.9-10-9.5C.5 8 2.5 4.5 6 4.5c2 0 3.5 1.1 4.5 2.7C11.5 5.6 13 4.5 15 4.5c3.5 0 5.5 3.5 4 7-2.5 4.6-7 8.5-7 8.5z" />
+                      </svg>
+                      <span class="livreor-cover-name">Atelier Limoun</span>
+                    </div>
+                    <div class="livreor-shade" data-shade aria-hidden="true" />
+                  </div>
+                </div>
+              </div>
+              <div class="livreor-cards" data-cards>
+                <div class="livreor-card" data-card="0">
+                  <div class="livreor-page livreor-cover">
+                    <span class="livreor-cover-title">
+                      {titleParts.map((part) =>
+                        part.toLowerCase() === 'amour' ? (
+                          <>
+                            <svg
+                              class="text-cream align-baseline mx-[0.1em]"
+                              viewBox="0 0 24 24"
+                              width="0.9em"
+                              height="0.9em"
+                              fill="currentColor"
+                              aria-hidden="true"
+                            >
+                              <path d="M12 21s-7.5-4.9-10-9.5C.5 8 2.5 4.5 6 4.5c2 0 3.5 1.1 4.5 2.7C11.5 5.6 13 4.5 15 4.5c3.5 0 5.5 3.5 4 7-2.5 4.6-7 8.5-7 8.5z" />
+                            </svg>
+                            <span class="sr-only">amour</span>
+                          </>
+                        ) : (
+                          part
+                        ),
+                      )}
+                    </span>
+                  </div>
+                  <div class="livreor-shade" data-shade aria-hidden="true" />
+                </div>
+                {testimonials.map((t, i) => (
+                  <>
+                    <div class="livreor-card" data-card={2 * i + 1}>
+                      <div class="livreor-page livreor-photo">
+                        {(() => {
+                          const cover = mediaUrl(t.image);
+                          return cover ? (
+                            <img
+                              src={cover}
+                              alt={t.image?.alternativeText ?? ''}
+                              class="block w-full h-full aspect-[4/3] object-cover rounded-none"
+                              loading="lazy"
+                              draggable="false"
+                            />
+                          ) : (
+                            <span class="livreor-photo-empty" aria-hidden="true"><span class="livreor-photo-frame" /></span>
+                          );
+                        })()}
+                      </div>
+                      <div class="livreor-shade" data-shade aria-hidden="true" />
+                    </div>
+                    <div class="livreor-card" data-card={2 * i + 2}>
+                      <div class="livreor-page livreor-quote">
                         <blockquote class="m-0 mb-2 text-[0.75rem] md:text-base leading-[1.6]">
                           {t.quote}
                         </blockquote>
@@ -112,26 +237,28 @@ const leafCount = testimonials.length * 2 + 2;
                           </p>
                         )}
                       </div>
+                      <div class="livreor-shade" data-shade aria-hidden="true" />
                     </div>
                   </>
-                );
-              })}
-              <div class="livreor-leaf" data-book-leaf>
-                <div class="livreor-leaf-inner livreor-cover livreor-cover-back">
-                  <svg
-                    class="text-cream"
-                    viewBox="0 0 24 24"
-                    width="2rem"
-                    height="2rem"
-                    fill="currentColor"
-                    aria-hidden="true"
-                  >
-                    <path d="M12 21s-7.5-4.9-10-9.5C.5 8 2.5 4.5 6 4.5c2 0 3.5 1.1 4.5 2.7C11.5 5.6 13 4.5 15 4.5c3.5 0 5.5 3.5 4 7-2.5 4.6-7 8.5-7 8.5z" />
-                  </svg>
-                  <span class="livreor-cover-name">Atelier Limoun</span>
+                ))}
+                <div class="livreor-card" data-card={2 * n + 1}>
+                  <div class="livreor-page livreor-cover">
+                    <svg
+                      class="text-cream"
+                      viewBox="0 0 24 24"
+                      width="2rem"
+                      height="2rem"
+                      fill="currentColor"
+                      aria-hidden="true"
+                    >
+                      <path d="M12 21s-7.5-4.9-10-9.5C.5 8 2.5 4.5 6 4.5c2 0 3.5 1.1 4.5 2.7C11.5 5.6 13 4.5 15 4.5c3.5 0 5.5 3.5 4 7-2.5 4.6-7 8.5-7 8.5z" />
+                    </svg>
+                    <span class="livreor-cover-name">Atelier Limoun</span>
+                  </div>
+                  <div class="livreor-shade" data-shade aria-hidden="true" />
                 </div>
               </div>
-              </div>
+            </div>
           </div>
           <button
             class="flex-none bg-transparent border-0 text-ink text-[1.5rem] leading-none cursor-pointer px-1"
@@ -147,7 +274,7 @@ const leafCount = testimonials.length * 2 + 2;
           data-book-count
           aria-live="polite"
         >
-          Page 1 / {leafCount}
+          Page 1 / {sheetCount + 1}
         </p>
       </div>
     </section>
@@ -155,110 +282,352 @@ const leafCount = testimonials.length * 2 + 2;
 }
 
 <script>
-  import { FlipCorner, PageFlip } from '@gullabs/flipbook-core';
+  import { animate, motionValue } from 'motion';
 
   document.documentElement.classList.add('js');
 
   for (const root of document.querySelectorAll('[data-livreor]')) {
     if (!(root instanceof HTMLElement)) continue;
     const bookEl = root.querySelector('[data-book]');
-    const leaves = [...root.querySelectorAll('[data-book-leaf]')];
+    const sheets = [...root.querySelectorAll('[data-sheet]')];
+    const cards = [...root.querySelectorAll('[data-card]')];
     const count = root.querySelector('[data-book-count]');
-    if (!(bookEl instanceof HTMLElement) || leaves.length <= 1) continue;
+    if (!(bookEl instanceof HTMLElement) || sheets.length === 0) continue;
 
-    // Paper color comes from the design token so the book matches the page.
-    // No fallback hex: the token always exists, otherwise the engine default.
-    const cream =
-      getComputedStyle(document.documentElement).getPropertyValue('--color-cream').trim() ||
-      undefined;
+    const total = sheets.length; // max sheets turned (closed back)
+    const lastCard = cards.length - 1;
+    const mq = window.matchMedia('(max-width: 47.9375rem)');
+    const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    const book = new PageFlip(bookEl, {
-      width: 440,
-      height: 600,
-      sizing: 'responsive',
-      minWidth: 280,
-      maxWidth: 620,
-      minHeight: 380,
-      maxHeight: 820,
-      drawShadow: true,
-      // Capped like the reference demo: at full intensity the mid-turn
-      // shading washes the sage covers grey; at half intensity the turn
-      // keeps its depth while the cover stays readable in flight.
-      maxShadowOpacity: 0.5,
-      flippingTime: 800,
-      usePortrait: true,
-      hardCovers: true,
-      flipOnClick: 'corners',
-      foldCornerOnHover: true,
-      respectReducedMotion: true,
-      respectInteractiveContent: true,
-      pageBackground: cream,
-    });
-    book.loadFromHTML(leaves as HTMLElement[]);
+    // k = turned sheets (spread mode), j = top card (card mode).
+    let k = 0;
+    let j = 0;
+    let flying: { kind: 'sheet' | 'card'; index: number; dir: 1 | -1 } | null = null;
+    let peek: { kind: 'sheet' | 'card'; index: number; dir: 1 | -1 } | null = null;
+    let controls: { stop: () => void } | null = null;
+    // Fold progress in px, driven by motion (drag gesture or turn animation).
+    // Rotation + shading derive from it every frame, so shading can never
+    // freeze mid-turn: at rest progress is 0 and all shade is 0.
+    const mv = motionValue(0);
+    let span = 1;
 
-    const renderCount = (visible: number[], pageCount: number) => {
+    const mode = () => (mq.matches ? 'card' : 'spread');
+    const measure = () => {
+      span =
+        mode() === 'spread'
+          ? Math.max(1, bookEl.clientWidth / 2)
+          : Math.max(1, bookEl.clientWidth);
+    };
+
+    const renderCount = () => {
       if (!count) return;
-      const shown = visible.map((i) => i + 1).join('–');
-      count.textContent = `Page ${shown} / ${pageCount}`;
+      count.textContent =
+        mode() === 'spread' ? `Page ${k + 1} / ${total + 1}` : `Page ${j + 1} / ${lastCard + 1}`;
     };
 
-    // Lone hardcover: the empty half is page background showing through,
-    // so the full-block drop shadow would outline a void. Swap it for a
-    // soft shadow weighted toward the cover side instead. Read-only class
-    // toggle — no layout writes, the engine never re-fits. Gated on
-    // landscape; in portrait the lone cover fills the block.
-    const markLoneCover = () => {
-      if (!(bookEl instanceof HTMLElement)) return;
-      const visible = book.getVisiblePages();
-      const last = book.getPageCount() - 1;
-      const lone = visible.length === 1 && book.getOrientation() === 'landscape';
-      bookEl.classList.toggle('is-cover-front', lone && visible[0] === 0);
-      bookEl.classList.toggle('is-cover-back', lone && visible[0] === last);
-    };
-
-    // Engine hardcovers show lone covers on one spread half with plain
-    // paper on the other — the documented layout, left untouched like the
-    // reference demo. Counter follows engine state; turns are direct
-    // engine calls.
-    book.on('flip', (e) => {
-      renderCount(e.data.visiblePages, e.data.pageCount);
-      markLoneCover();
-    });
-    // Mid-turn the static spine shading above would sit frozen under the
-    // engine's animated fold shadow, so it steps aside until the book
-    // settles back to `read`.
-    book.on('changeState', (e) => {
-      if (bookEl instanceof HTMLElement) {
-        bookEl.classList.toggle('is-turning', e.data.state !== 'read');
+    const layout = () => {
+      const closed = mode() === 'spread' && (k === 0 || k === total);
+      bookEl.classList.toggle('is-closed', closed);
+      // is-closed only hooks the cover-only resting shadows. The block
+      // frame drops out mid-flight (see is-airborne) so nothing static
+      // rims a half-empty book; the flying sheet carries its own shadow,
+      // glued to the page so it cannot paint beyond it.
+      bookEl.classList.remove('is-airborne');
+      bookEl.style.boxShadow = '';
+      for (let i = 0; i < sheets.length; i++) {
+        const el = sheets[i] as HTMLElement;
+        el.style.transform = `rotateY(${i < k ? -180 : 0}deg)`;
+        el.style.zIndex = String(i < k ? i + 1 : total - i + total + 1);
+        el.classList.remove('is-flying');
+        el.querySelectorAll('[data-shade]').forEach((s) => {
+          (s as HTMLElement).style.opacity = '0';
+        });
       }
-    });
-    // Load-time events proved unreliable for the initial counter in testing,
-    // so sync from engine state directly: on next paint (orientation settled)
-    // and on resize (rotation can flip portrait/landscape). `flip` covers turns.
-    const syncCount = () => {
-      renderCount(book.getVisiblePages(), book.getPageCount());
-      markLoneCover();
+      for (let i = 0; i < cards.length; i++) {
+        const el = cards[i] as HTMLElement;
+        el.style.transform = 'rotateY(0deg)';
+        el.style.display = i < j ? 'none' : 'block';
+        el.style.zIndex = String(cards.length - i);
+        el.classList.remove('is-flying');
+        el.querySelectorAll('[data-shade]').forEach((s) => {
+          (s as HTMLElement).style.opacity = '0';
+        });
+      }
     };
-    requestAnimationFrame(() => requestAnimationFrame(syncCount));
-    let resizeTimer = 0;
-    window.addEventListener('resize', () => {
-      window.clearTimeout(resizeTimer);
-      resizeTimer = window.setTimeout(syncCount, 150);
+
+    // Sets shade overlays, skipping empty photo slots: an ownerless photo
+    // must stay pristine cream whether it rests, turns, or is revealed.
+    const setShade = (root: Element, v: string, skipEmpty: boolean) => {
+      root.querySelectorAll('[data-shade]').forEach((s) => {
+        const se = s as HTMLElement;
+        if (skipEmpty && se.closest('.livreor-face, .livreor-card')?.querySelector('.livreor-photo-empty')) return;
+        se.style.opacity = v;
+      });
+    };
+
+    // Paint the flying sheet/card from fold progress p in [0, 1]. Called on
+    // every motion value change (turn animation, release settle) and on
+    // every pointer move during a drag — one render path for both, so the
+    // drag scrubs the identical animation the buttons play.
+    const renderFlight = (p01: number) => {
+      if (!flying) return;
+      const p = Math.min(1, Math.max(0, p01));
+      const els = flying.kind === 'sheet' ? sheets : cards;
+      const el = els[flying.index] as HTMLElement;
+      el.style.transform = `rotateY(${flying.dir === 1 ? -180 * p : -180 * (1 - p)}deg)`;
+      const shade = String(Math.sin(Math.PI * p) * 0.65);
+      setShade(el, shade, true);
+    };
+    const paint = () => {
+      if (!flying) return;
+      const raw = mv.get() / span;
+      renderFlight(flying.dir === 1 ? raw : -raw);
+    };
+    mv.on('change', paint);
+
+    const canTurn = (dir: 1 | -1) =>
+      mode() === 'spread'
+        ? dir === 1
+          ? k < total
+          : k > 0
+        : dir === 1
+          ? j < lastCard
+          : j > 0;
+
+    const startFlight = (dir: 1 | -1) => {
+      controls?.stop();
+      peek = null;
+      scrubbing = false;
+      layout();
+      // The static frame drops out only for opening/closing turns, where a
+      // void half would otherwise be rimmed. Middle spreads keep it
+      // untouched. The flying sheet's own shadow carries the mid-turn
+      // depth instead, glued to the page so it cannot paint beyond it.
+      const spread = mode() === 'spread';
+      const destClosed = spread && ((dir === 1 && k === total - 1) || (dir === -1 && k === 1));
+      const fromClosed = spread && bookEl.classList.contains('is-closed');
+      if (fromClosed || destClosed) bookEl.classList.add('is-airborne');
+      measure();
+      mv.set(0);
+      if (mode() === 'spread') {
+        flying = { kind: 'sheet', index: dir === 1 ? k : k - 1, dir };
+      } else {
+        flying = { kind: 'card', index: dir === 1 ? j : j - 1, dir };
+        if (dir === -1) {
+          // The returning card rests hidden; stage it at full fold first.
+          const el = cards[flying.index] as HTMLElement;
+          el.style.display = 'block';
+          el.style.transform = 'rotateY(-180deg)';
+        }
+      }
+      const el = (flying.kind === 'sheet' ? sheets : cards)[flying.index] as HTMLElement;
+      el.style.zIndex = '1000';
+      el.classList.add('is-flying');
+    };
+
+    const finalize = (commit: boolean) => {
+      if (!flying) return;
+      const f = flying;
+      flying = null;
+      controls = null;
+      if (commit) {
+        if (f.kind === 'sheet') k += f.dir;
+        else j += f.dir;
+      }
+      mv.set(0);
+      layout();
+      renderCount();
+    };
+
+    const turn = (dir: 1 | -1) => {
+      if (flying) finalize(true);
+      if (!canTurn(dir)) return;
+      if (reduceMotion()) {
+        if (mode() === 'spread') k += dir;
+        else j += dir;
+        layout();
+        renderCount();
+        return;
+      }
+      startFlight(dir);
+      const c = animate(mv, dir * span, { duration: 1.05, ease: 'easeInOut' });
+      controls = c;
+      c.then(
+        () => {
+          if (controls === c) finalize(true);
+        },
+        () => {},
+      );
+    };
+
+    // Direct manipulation: pointer position maps straight onto fold
+    // progress, through the exact same render path as the button turn —
+    // so a drag scrubs the identical animation. Motion still owns every
+    // animated transition (button turns, release settle, peek).
+    let activePointer: number | null = null;
+    let startX = 0;
+    let samples: Array<{ t: number; x: number }> = [];
+    const clearPointer = () => {
+      activePointer = null;
+      samples = [];
+      bookEl.classList.remove('is-grabbing');
+    };
+    bookEl.addEventListener('pointerdown', (event) => {
+      if (activePointer !== null || !event.isPrimary) return;
+      if (event.pointerType === 'mouse' && event.button !== 0) return;
+      if (flying) finalize(true);
+      measure();
+      activePointer = event.pointerId;
+      startX = event.clientX;
+      samples = [{ t: performance.now(), x: event.clientX }];
+      try {
+        bookEl.setPointerCapture(event.pointerId);
+      } catch {
+        /* pointer capture unavailable */
+      }
+      bookEl.classList.add('is-grabbing');
     });
+    bookEl.addEventListener('pointermove', (event) => {
+      if (event.pointerId !== activePointer) return;
+      const now = performance.now();
+      samples.push({ t: now, x: event.clientX });
+      while (samples.length > 2 && now - samples[0].t > 120) samples.shift();
+      const dx = event.clientX - startX;
+      if (!flying) {
+        if (Math.abs(dx) < 10) return;
+        const dir = (dx < 0 ? 1 : -1) as 1 | -1;
+        if (!canTurn(dir)) return;
+        startFlight(dir);
+      }
+      renderFlight(Math.abs(dx) / span);
+    });
+    const endPointer = (event: PointerEvent, commit: boolean) => {
+      if (event.pointerId !== activePointer) return;
+      const wasFlying = flying;
+      clearPointer();
+      if (!wasFlying) return;
+      let v = 0;
+      if (samples.length > 1) {
+        const first = samples[0];
+        const last = samples[samples.length - 1];
+        v = Math.abs(last.x - first.x) / Math.max(1, last.t - first.t);
+      }
+      const dir = wasFlying.dir;
+      const p = Math.min(1, Math.abs(event.clientX - startX) / span);
+      const go = commit && (p > 0.35 || v > 0.55);
+      mv.set(p * span * dir);
+      const c = animate(mv, go ? dir * span : 0, {
+        type: 'spring',
+        duration: go ? 0.8 : 0.5,
+        bounce: 0,
+      });
+      controls = c;
+      c.then(
+        () => {
+          if (controls === c) finalize(go);
+        },
+        () => {},
+      );
+    };
+    bookEl.addEventListener('pointerup', (event) => endPointer(event, true));
+    bookEl.addEventListener('pointercancel', (event) => endPointer(event, false));
+
+    // Hover peel: the fore-edge chases the cursor — deeper into the edge
+    // zone, stronger the lift. A smoothing loop eases toward the cursor
+    // target every frame, so entering from outside the book eases in
+    // instead of snapping, and leaving eases back out. Any real gesture
+    // or turn clears it and layout() restores the resting state.
+    let peekV = 0;
+    let scrubTarget = 0;
+    let scrubbing = false;
+    const applyPeek = (v: number) => {
+      peekV = v;
+      if (!peek) return;
+      const el = (peek.kind === 'sheet' ? sheets : cards)[peek.index] as HTMLElement;
+      el.style.transform = `rotateY(${peek.dir === 1 ? -28 * v : -180 + 28 * v}deg)`;
+      setShade(el, String(v * 0.35), true);
+    };
+    const scrubTick = () => {
+      if (!peek) {
+        scrubbing = false;
+        return;
+      }
+      // Slew-rate limited: constant-speed chase, so entry from outside
+      // eases in over ~200ms instead of jumping, and tracking never snaps.
+      const step = Math.max(-0.05, Math.min(0.05, scrubTarget - peekV));
+      const nv = peekV + step;
+      if (Math.abs(nv - scrubTarget) < 0.004) {
+        applyPeek(scrubTarget);
+        if (scrubTarget === 0) {
+          peek = null;
+          layout();
+        }
+        scrubbing = false;
+        return;
+      }
+      applyPeek(nv);
+      requestAnimationFrame(scrubTick);
+    };
+    const scrubTo = (t: number) => {
+      scrubTarget = t;
+      if (!scrubbing) {
+        scrubbing = true;
+        requestAnimationFrame(scrubTick);
+      }
+    };
+    const clearPeek = (instant: boolean) => {
+      if (!peek && !scrubbing) return;
+      if (instant) {
+        peek = null;
+        scrubbing = false;
+        layout();
+        return;
+      }
+      scrubTo(0);
+    };
+    bookEl.addEventListener('mousemove', (event) => {
+      if (flying || reduceMotion()) return;
+      const rect = bookEl.getBoundingClientRect();
+      const x = (event.clientX - rect.left) / rect.width;
+      const want = (x > 0.75 ? 1 : x < 0.25 ? -1 : 0) as 0 | 1 | -1;
+      if (!want || !canTurn(want)) {
+        clearPeek(false);
+        return;
+      }
+      const kind = (mode() === 'spread' ? 'sheet' : 'card') as 'sheet' | 'card';
+      if (!peek || peek.dir !== want || peek.kind !== kind) {
+        clearPeek(true);
+        peek = {
+          kind,
+          index: want === 1 ? (kind === 'sheet' ? k : j) : (kind === 'sheet' ? k - 1 : j - 1),
+          dir: want,
+        };
+        const el = (kind === 'sheet' ? sheets : cards)[peek.index] as HTMLElement;
+        el.style.zIndex = '1000';
+      }
+      scrubTo(want === 1 ? (x - 0.75) / 0.25 : (0.25 - x) / 0.25);
+    });
+    bookEl.addEventListener('mouseleave', () => clearPeek(false));
 
     for (const btn of root.querySelectorAll('[data-book-nav]')) {
       btn.addEventListener('click', () => {
-        if ((btn as HTMLElement).dataset.bookNav === 'prev') {
-          book.flipPrev(FlipCorner.TOP);
-        } else {
-          book.flipNext(FlipCorner.TOP);
-        }
+        turn((btn as HTMLElement).dataset.bookNav === 'prev' ? -1 : 1);
       });
     }
     root.addEventListener('keydown', (event) => {
       if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-      if (event.key === 'ArrowLeft') book.flipPrev(FlipCorner.TOP);
-      if (event.key === 'ArrowRight') book.flipNext(FlipCorner.TOP);
+      turn(event.key === 'ArrowLeft' ? -1 : 1);
     });
+    mq.addEventListener('change', () => {
+      if (flying) finalize(false);
+      // Carry position across decks: spread k shows cards 2k-1/2k.
+      if (mode() === 'card') j = k === 0 ? 0 : k === total ? lastCard : 2 * k;
+      else k = j === 0 ? 0 : j === lastCard ? total : Math.ceil(j / 2);
+      layout();
+      renderCount();
+    });
+
+    layout();
+    renderCount();
   }
 </script>

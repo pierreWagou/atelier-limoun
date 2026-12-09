@@ -126,43 +126,216 @@
     margin-right: 1.25rem;
   }
 
-  /* Livre d'or: once JS runs (html.js) the flip engine owns leaf-root
-     layout + paper — style only the inner wrapper. Without JS the leaves
-     stack as plain cards. Borders and spine shadows are paint-only and
-     follow the demo recipe (stable .--left/.--right hooks). */
-  .livreor-leaf {
+  /* Livre d'or: custom rigid-flip book. Motion.dev drives fold progress;
+     rotation + shading derive from it every frame, so shading can never
+     freeze mid-turn — at rest progress is 0 and every shade is 0.
+     Landscape shows double-sided sheets around a center spine; portrait
+     shows a single-sided card deck. Without JS both stack as a list. */
+  .livreor-book {
+    position: relative;
+    overflow: hidden;
+    background: var(--color-cream);
+    box-shadow: 0 0 20px 0 color-mix(in srgb, var(--color-ink) 50%, transparent);
+    perspective: 2400px;
+    cursor: grab;
+    touch-action: pan-y;
+  }
+
+  .livreor-book.is-grabbing {
+    cursor: grabbing;
+    user-select: none;
+  }
+
+  /* The turning page carries its own outer shadow: glued to the sheet, it
+     travels horizontally with the page by construction — sync is
+     structural, never timed, and it cannot paint beyond the page itself. */
+  .livreor-sheet.is-flying,
+  .livreor-card.is-flying {
+    box-shadow: 0 0 22px 8px color-mix(in srgb, var(--color-ink) 35%, transparent);
+  }
+
+  .livreor-sheets {
+    position: relative;
+    aspect-ratio: 3 / 2;
+  }
+
+  .livreor-sheet {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    width: 50%;
+    transform-origin: left center;
+    transform-style: preserve-3d;
+  }
+
+  .livreor-face {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    background: var(--color-cream);
     border: 1px solid var(--color-hairline);
+    backface-visibility: hidden;
   }
 
-  .livreor-leaf.--left {
-    box-shadow: inset -7px 0 30px -7px color-mix(in srgb, var(--color-ink) 40%, transparent);
-  }
-
-  .livreor-leaf.--right {
+  .livreor-face.livreor-front {
+    border-left: 0;
     box-shadow: inset 7px 0 30px -7px color-mix(in srgb, var(--color-ink) 40%, transparent);
   }
 
-  /* Mid-turn the static spine shading would sit frozen under the engine's
-     animated fold shadow, so it steps aside until the book settles back
-     to `read`. Paint-only, like everything else here. */
-  .livreor-book.is-turning .livreor-leaf.--left,
-  .livreor-book.is-turning .livreor-leaf.--right {
+  .livreor-face.livreor-back {
+    transform: rotateY(180deg);
+    border-right: 0;
+    box-shadow: inset -7px 0 30px -7px color-mix(in srgb, var(--color-ink) 40%, transparent);
+  }
+
+  /* The flying sheet carries only progress-driven shading (see .livreor-shade):
+     its static spine shading steps aside for the flight. */
+  .livreor-sheet.is-flying .livreor-face {
     box-shadow: none;
   }
 
-  html:not(.js) .livreor-leaf {
-    border: 1px solid var(--color-hairline);
-    border-radius: 8px;
+  .livreor-shade {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0;
+  }
+
+  .livreor-front .livreor-shade,
+  .livreor-card .livreor-shade {
+    background:
+      linear-gradient(
+        to right,
+        color-mix(in srgb, var(--color-ink) 45%, transparent),
+        transparent 45%
+      ),
+      linear-gradient(
+        to left,
+        color-mix(in srgb, var(--color-ink) 35%, transparent),
+        transparent 30%
+      );
+  }
+
+  .livreor-back .livreor-shade {
+    background:
+      linear-gradient(
+        to left,
+        color-mix(in srgb, var(--color-ink) 45%, transparent),
+        transparent 45%
+      ),
+      linear-gradient(
+        to right,
+        color-mix(in srgb, var(--color-ink) 35%, transparent),
+        transparent 30%
+      );
+  }
+
+  .livreor-cards {
+    display: none;
+  }
+
+  @media (max-width: 47.9375rem) {
+    .livreor-sheets {
+      display: none;
+    }
+
+    .livreor-cards {
+      display: block;
+      position: relative;
+      aspect-ratio: 3 / 4;
+      max-width: 26rem;
+      margin-inline: auto;
+    }
+  }
+
+  .livreor-card {
+    position: absolute;
+    inset: 0;
     overflow: hidden;
+    background: var(--color-cream);
+    border: 1px solid var(--color-hairline);
+    backface-visibility: hidden;
+  }
+
+  /* Empty photo slot (owner hasn't added testimonial photos yet): cream
+     page with a hairline frame instead of a flat grey slab, so the half
+     reads as designed whitespace rather than a shadow. */
+  .livreor-photo-empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
     background: var(--color-cream);
   }
 
-  html:not(.js) .livreor-leaf + .livreor-leaf {
-    margin-top: 1.5rem;
+  .livreor-photo-frame {
+    width: 72%;
+    aspect-ratio: 4 / 3;
+    border: 1px solid var(--color-hairline);
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--color-ink) 5%, transparent);
   }
 
-  html.js .livreor-leaf-inner {
+  /* Without JS both decks stack as a readable list (cards hidden to avoid
+     duplicating content). Higher specificity keeps these above the
+     geometry rules without relying on source order. */
+  html:not(.js) .livreor-book .livreor-cards {
+    display: none;
+  }
+
+  html:not(.js) .livreor-book .livreor-sheets {
+    aspect-ratio: auto;
+  }
+
+  html:not(.js) .livreor-book .livreor-sheet {
+    position: static;
+  }
+
+  html:not(.js) .livreor-book .livreor-face {
+    position: static;
+    transform: none;
+    margin-top: 1.5rem;
+    border: 1px solid var(--color-hairline);
+    border-radius: 8px;
+  }
+
+  html:not(.js) .livreor-book .livreor-shade {
+    display: none;
+  }
+
+  html.js .livreor-page {
     height: 100%;
+  }
+
+  /* Closed book (landscape): the frame lives on the cover half only —
+     nothing rims the void half, not even its outer edges. The cover face
+     carries top/outer/bottom shadows (no spine-side spill); flying sheets
+     are excluded so turns keep progress-only shading. Portrait shows a
+     lone card, so the block keeps its frame there. */
+  @media (min-width: 48rem) {
+    .livreor-book.is-closed {
+      box-shadow: none;
+    }
+    .livreor-book.is-closed .livreor-sheet:first-child:not(.is-flying) > .livreor-front {
+      box-shadow:
+        inset 7px 0 30px -7px color-mix(in srgb, var(--color-ink) 40%, transparent),
+        18px 0 26px -6px color-mix(in srgb, var(--color-ink) 60%, transparent);
+    }
+
+    .livreor-book.is-closed .livreor-sheet:last-child:not(.is-flying) > .livreor-back {
+      box-shadow:
+        inset -7px 0 30px -7px color-mix(in srgb, var(--color-ink) 40%, transparent),
+        -18px 0 26px -6px color-mix(in srgb, var(--color-ink) 60%, transparent);
+    }
+  }
+
+  /* Mid-flight the block frame drops out and the flying sheet carries its
+     own shadow instead: glued to the sheet, it travels horizontally with
+     the turn by construction — no timing windows, no static outline. */
+  .livreor-book.is-airborne {
+    box-shadow: none;
   }
 
   .livreor-quote {
@@ -178,8 +351,8 @@
     }
   }
 
-  /* Hardcovers: solid sage boards with cream type, same inner hook as the
-     content leaves so the engine treats them identically. */
+  /* Hardcovers: solid sage boards with cream type. The inset vignette is
+     constant paint; mid-turn shading rides the progress-driven overlay. */
   .livreor-cover {
     display: flex;
     flex-direction: column;
@@ -191,23 +364,7 @@
     color: var(--color-cream);
     text-align: center;
     padding: 2rem;
-    box-shadow: inset 0 0 60px color-mix(in srgb, var(--color-ink) 25%, transparent);
-  }
-
-  /* Traveling cover shadows, after the reference demo: an outer shadow on
-     the spine side rides the leaf itself (plain classes travel with the
-     engine's mid-turn clones; ancestor selectors would not). Front throws
-     left, back throws right. */
-  .livreor-cover.livreor-cover-front {
-    box-shadow:
-      inset 0 0 60px color-mix(in srgb, var(--color-ink) 25%, transparent),
-      -2px 0 5px 2px color-mix(in srgb, var(--color-ink) 40%, transparent);
-  }
-
-  .livreor-cover.livreor-cover-back {
-    box-shadow:
-      inset 0 0 60px color-mix(in srgb, var(--color-ink) 25%, transparent),
-      10px 0 8px 0 color-mix(in srgb, var(--color-ink) 40%, transparent);
+    box-shadow: inset 0 0 30px 0 color-mix(in srgb, var(--color-ink) 25%, transparent);
   }
 
   .livreor-cover-title {
@@ -222,26 +379,6 @@
     font-size: 0.8125rem;
     letter-spacing: 0.12em;
     text-transform: uppercase;
-  }
-
-  /* Demo-style presentation: no frame or mat — the engine block carries
-     a soft drop shadow, leaves carry hairline borders and spine shading,
-     covers carry an inset vignette. All paint, zero layout interference. */
-  .livreor-book {
-    background: var(--color-cream);
-    box-shadow: 0 0 20px 0 color-mix(in srgb, var(--color-ink) 50%, transparent);
-  }
-
-  /* Lone hardcover: the empty half is page background, so a full-block
-     shadow would outline a void. Weight it toward the cover side instead.
-     Gated with the is-cover-* classes (landscape only), spreads keep the
-     full shadow. */
-  .livreor-book.is-cover-front {
-    box-shadow: none;
-  }
-
-  .livreor-book.is-cover-back {
-    box-shadow: none;
   }
 
   .gallery-marquee.marquee-paused {

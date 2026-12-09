@@ -2,11 +2,11 @@
 import Base from '../layouts/Base.astro';
 import { renderCmsContent } from '../lib/markdown';
 import { excerptOf } from '../lib/seo';
-import { mediaUrl, type StrapiPrestation } from '../lib/strapi';
+import { mediaUrl, type StrapiEntity, type StrapiPrestation } from '../lib/strapi';
 import CtaContact from './CtaContact.astro';
 import Details from './Details.astro';
 import Formules from './Formules.astro';
-import LivreOr from './LivreOr.astro';
+import GalerieCarousel from './GalerieCarousel.astro';
 import Steps from './Steps.astro';
 
 interface Props {
@@ -14,7 +14,9 @@ interface Props {
   stepsTitle: string;
   formulesTitle: string;
   detailsTitle: string;
-  testimonialsTitle: string;
+  storiesTitle: string;
+  storiesLinkLabel: string;
+  galeries: StrapiEntity[];
   pricePrefix: string;
   includesLabel: string;
   ctaTitle: string;
@@ -27,7 +29,9 @@ const {
   stepsTitle,
   formulesTitle,
   detailsTitle,
-  testimonialsTitle,
+  storiesTitle,
+  storiesLinkLabel,
+  galeries,
   pricePrefix,
   includesLabel,
   ctaTitle,
@@ -68,7 +72,12 @@ const seoDescription = prestation.excerpt ?? excerptOf(prestation.intro);
     includesLabel={includesLabel}
   />
   <Details details={prestation.details ?? []} title={detailsTitle} />
-  <LivreOr testimonials={prestation.testimonials ?? []} title={testimonialsTitle} />
+  <GalerieCarousel
+    galeries={galeries}
+    title={storiesTitle}
+    linkLabel={storiesLinkLabel}
+    linkHref="/galerie"
+  />
 
   <CtaContact title={ctaTitle} subtitle={ctaSubtitle} buttonLabel={ctaButtonLabel} buttonHref="/contact" />
 </Base>

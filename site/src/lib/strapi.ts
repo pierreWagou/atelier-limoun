@@ -152,7 +152,7 @@ export interface StrapiContact {
 
 export async function getPrestations() {
   const { data } = await strapiFetch<StrapiResponse<StrapiPrestation[]>>(
-    '/prestations?fields=title,slug,navLabel,intro,excerpt,kicker&populate=heroImage',
+    '/prestations?fields=title,slug,navLabel,intro,excerpt,kicker&populate=heroImage&populate=testimonials',
   );
   return data;
 }

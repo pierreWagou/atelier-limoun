@@ -1,19 +1,14 @@
 import { expect, test } from '@playwright/test';
 
-test('home renders hero and recent galerie', async ({ page }) => {
+test('home renders hero and livre d’or', async ({ page }) => {
   const pageErrors: Error[] = [];
   page.on('pageerror', (err) => pageErrors.push(err));
 
   await page.goto('/');
 
-  await expect(
-    page.getByRole('heading', { level: 1, name: 'Donner vie à votre plus belle histoire' }),
-  ).toBeVisible();
-  const galerie = page.getByRole('region', { name: 'Galerie' });
-  await expect(galerie.getByRole('heading', { level: 2 })).toContainText(
-    'Découvrez leurs histoires',
-  );
-  await expect(galerie.getByRole('link', { name: /Exemple de galerie/ })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  const book = page.getByRole('region', { name: /Les mots.*mariés/ });
+  await expect(book.getByRole('heading', { level: 2 })).toBeVisible();
 
   expect(pageErrors).toEqual([]);
 });

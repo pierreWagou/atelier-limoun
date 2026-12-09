@@ -13,7 +13,7 @@ const { title, subtitle, buttonLabel, buttonHref } = Astro.props;
   <h2 class="section-title mb-6 text-cream text-[3rem] leading-[1.05]">{title}</h2>
   {subtitle && <p class="mx-auto mb-8 max-w-[47rem] text-[0.875rem] leading-[1.4] whitespace-pre-line">{subtitle}</p>}
   <p>
-    <a class="inline-flex min-w-[14.75rem] min-h-[2.3125rem] items-center justify-center px-7 py-2 border border-cream rounded-full no-underline text-cream uppercase tracking-[0.04em] text-[0.875rem]" href={buttonHref}>
+    <a class="inline-flex min-w-[14.75rem] min-h-[2.3125rem] items-center justify-center px-7 py-2 border border-ink rounded-full bg-ink no-underline text-cream uppercase tracking-[0.04em] text-[0.875rem]" href={buttonHref}>
       {buttonLabel}
     </a>
   </p>

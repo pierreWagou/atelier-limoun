@@ -3,7 +3,7 @@ import PrestationPage from '../components/PrestationPage.astro';
 import Base from '../layouts/Base.astro';
 import { renderCmsContent } from '../lib/markdown';
 import { excerptOf } from '../lib/seo';
-import { getGlobal, getPage, getPages, getPrestation, getPrestations, mediaUrl } from '../lib/strapi';
+import { getGaleries, getGlobal, getHome, getPage, getPages, getPrestation, getPrestations, mediaUrl } from '../lib/strapi';
 
 export async function getStaticPaths() {
   // Static routes take precedence, so these slugs must never come from the
@@ -36,6 +36,8 @@ const prestation = await getPrestation(slug!).catch(() => null);
 const page = prestation ? null : await getPage(slug!).catch(() => null);
 if (!prestation && !page) Astro.response.status = 404;
 const global = prestation ? await getGlobal().catch(() => null) : null;
+const galeries = prestation ? await getGaleries().catch(() => []) : [];
+const home = prestation ? await getHome().catch(() => null) : null;
 const hero = page ? (mediaUrl(page.heroImage) ?? undefined) : undefined;
 ---
 
@@ -46,7 +48,9 @@ const hero = page ? (mediaUrl(page.heroImage) ?? undefined) : undefined;
       stepsTitle={global?.stepsTitle ?? 'Fonctionnement'}
       formulesTitle={global?.formulesTitle ?? 'Formules'}
       detailsTitle={global?.detailsTitle ?? 'Détails pratiques'}
-      testimonialsTitle={global?.testimonialsTitle ?? "Les mots d'amour de nos mariés"}
+      storiesTitle={home?.storiesTitle ?? 'Découvrez leurs histoires'}
+      storiesLinkLabel={home?.storiesLinkLabel ?? 'Découvrir la galerie'}
+      galeries={galeries}
       pricePrefix={global?.pricePrefix ?? 'À partir de'}
       includesLabel={global?.includesLabel ?? 'Comprend :'}
       ctaTitle={global?.ctaTitle ?? 'Une question ?'}

@@ -493,6 +493,14 @@ const lenClass = (quote: string | undefined) => {
         el.querySelectorAll('[data-shade]').forEach((s) => {
           (s as HTMLElement).style.opacity = '0';
         });
+        // Folios live on front (quote) faces: only the resting right page
+        // shows its number. Turned sheets face away (their folio would
+        // mirror through in some engines) and stacked sheets sit occluded
+        // underneath — hide both, deterministically, instead of trusting
+        // the compositor's backface culling of layered children.
+        el.querySelectorAll('.livreor-folio').forEach((f) => {
+          (f as HTMLElement).style.display = i === k ? '' : 'none';
+        });
       }
       for (let i = 0; i < cards.length; i++) {
         const el = cards[i] as HTMLElement;
@@ -585,6 +593,16 @@ const lenClass = (quote: string | undefined) => {
       el.style.transform = `rotateY(${flying.dir === 1 ? -180 * p : -180 * (1 - p)}deg)`;
       if (flying.kind === 'sheet') {
         paintSpreadFlyer(el, p, flying.dir);
+        // The folio rides its front face: visible while the face points at
+        // the viewer (first half forward, second half backward), cut
+        // exactly at edge-on. Compositor backface culling can't be trusted
+        // for the layered folio — without this it mirrors through the
+        // whole second half in some engines. Drag scrubs re-drive this
+        // every frame, so scrubbing back and forth stays correct.
+        const faceToward = flying.dir === 1 ? p < 0.5 : p > 0.5;
+        el.querySelectorAll('.livreor-folio').forEach((f) => {
+          (f as HTMLElement).style.display = faceToward ? '' : 'none';
+        });
         if (coverFlight) {
           // Endpoint-driven alpha: linear handoff between the two resting
           // values, so the shadow grows or yields progressively and both
@@ -691,6 +709,13 @@ const lenClass = (quote: string | undefined) => {
         }
         if (dir === 1 && k + 1 < sheets.length) {
           revealed = sheets[k + 1] as HTMLElement;
+          // The landing right page uncovers progressively as the flyer
+          // lifts — its text is there from the first frame, so its folio
+          // must be too. layout() hid it at rest; switch it back on for
+          // the flight (finalize re-hides whatever shouldn't show).
+          revealed.querySelectorAll('.livreor-folio').forEach((f) => {
+            (f as HTMLElement).style.display = '';
+          });
         }
       } else {
         flying = { kind: 'card', index: dir === 1 ? j : j - 1, dir };

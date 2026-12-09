@@ -382,6 +382,10 @@
     z-index: 10;
     pointer-events: none;
     font-family: var(--font-sans);
+    /* The folio is positioned + layered, which some engines composite
+       through the face's backface culling — showing it mirrored on the
+       turned page. Cull it directly so it dies with its face. */
+    backface-visibility: hidden;
   }
 
   .livreor-quote {
@@ -491,6 +495,14 @@
     font-size: 1.75rem;
     line-height: 1.1;
     margin: 0;
+  }
+
+  /* Same inner margin as the quote pages (see .livreor-quote): the cover
+     type must sit no closer to the edge than the testimonials. */
+  @media (min-width: 48rem) {
+    .livreor-cover {
+      padding: 2.75rem;
+    }
   }
 
   .livreor-cover-name {

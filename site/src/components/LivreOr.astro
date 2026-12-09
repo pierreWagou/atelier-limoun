@@ -327,8 +327,9 @@ const sheetCount = n + 1;
     let coverClosing = false;
     // Rest outer alpha of the flying cover at flight start/end (spread).
     // Front cover rests with an outer shadow, back cover without — the
-    // flight interpolates between them, humping mid-turn when both are 0
-    // so the shadow stays present without ever popping.
+    // flight interpolates between them, holding steady through the turn
+    // when both ends are 0 so the shadow stays glued to the page instead
+    // of swelling away and back.
     let coverStartA = 0;
     let coverEndA = 0;
     let peek: { kind: 'sheet' | 'card'; index: number; dir: 1 | -1 } | null = null;
@@ -468,11 +469,18 @@ const sheetCount = n + 1;
       if (flying.kind === 'sheet') {
         paintSpreadFlyer(el, p, flying.dir);
         if (coverFlight) {
-          // Endpoint-driven alpha: linear handoff when one end rests with a
-          // shadow, mid-turn hump when neither does — present throughout,
-          // exact at both ends, never a swap.
+          // Endpoint-driven alpha: linear handoff when an end rests with a
+          // shadow; lift-hold-land envelope when both ends rest clean, so
+          // the shadow appears with the lift, rides the page, and settles
+          // with the landing — never a swap, never a swell.
+          const ease = (t: number) => {
+            const c = Math.min(1, Math.max(0, t));
+            return c * c * (3 - 2 * c);
+          };
           const bow = coverStartA === 0 && coverEndA === 0;
-          const a = bow ? 0.6 * s : coverStartA + (coverEndA - coverStartA) * p;
+          const a = bow
+            ? 0.6 * ease(p / 0.15) * (1 - ease((p - 0.85) / 0.15))
+            : coverStartA + (coverEndA - coverStartA) * p;
           el.style.boxShadow = coverSheetShadow(p, a);
           if (!coverClosing) {
             bookEl.style.boxShadow = `0 0 20px 0 rgb(36 32 29 / ${String(frameReturn(p))})`;

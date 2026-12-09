@@ -322,35 +322,44 @@
   /* Closed book: the shadow lives on the cover itself, never on the block
      frame — nothing rims the void half (landscape) or floats detached
      (portrait). Resting covers carry their own outer shadow; flying sheets
-     and cards are excluded so turns keep progress-only shading. */
+     and cards are excluded so turns keep progress-only shading. The
+     :not(.is-airborne) guard keeps these resting rules off mid-flight, so a
+     turned-away cover can't paint a second outer shadow under the flyer. */
   .livreor-book.is-closed {
     box-shadow: none;
   }
   @media (min-width: 48rem) {
-    .livreor-book.is-closed .livreor-sheet:first-child:not(.is-flying) > .livreor-front {
+    .livreor-book.is-closed:not(.is-airborne)
+      .livreor-sheet:first-child:not(.is-flying)
+      > .livreor-front {
       box-shadow:
         inset 7px 0 30px -7px color-mix(in srgb, var(--color-ink) 40%, transparent),
-        18px 0 26px -6px color-mix(in srgb, var(--color-ink) 60%, transparent);
+        18px 0 26px 0 color-mix(in srgb, var(--color-ink) 60%, transparent);
     }
 
-    .livreor-book.is-closed .livreor-sheet:last-child:not(.is-flying) > .livreor-back {
-      box-shadow:
-        inset -7px 0 30px -7px color-mix(in srgb, var(--color-ink) 40%, transparent),
-        -18px 0 26px -6px color-mix(in srgb, var(--color-ink) 60%, transparent);
+    .livreor-book.is-closed:not(.is-airborne)
+      .livreor-sheet:last-child:not(.is-flying)
+      > .livreor-back {
+      /* No outer shadow on the back cover's left edge — the spine inset
+         alone carries it, mirroring nothing; the front cover keeps its
+         outer-side shadow. */
+      box-shadow: inset -7px 0 30px -7px color-mix(in srgb, var(--color-ink) 40%, transparent);
     }
   }
 
   @media (max-width: 47.9375rem) {
-    .livreor-book.is-closed .livreor-card:first-child:not(.is-flying),
-    .livreor-book.is-closed .livreor-card:last-child:not(.is-flying) {
+    .livreor-book.is-closed:not(.is-airborne) .livreor-card:first-child:not(.is-flying),
+    .livreor-book.is-closed:not(.is-airborne) .livreor-card:last-child:not(.is-flying) {
       box-shadow: 0 0 20px 0 color-mix(in srgb, var(--color-ink) 50%, transparent);
     }
   }
 
   /* Cover flights (spread open/close, portrait first/last card): the block
      frame stays fully out and the rest-matched shadow sits steady on the
-     turning cover — never faded, never rims the empty half. All other
-     flights keep the frame, dipped progressively back to full at landing. */
+     turning cover — never faded, never rims the empty half. While airborne
+     the resting cover rules above stay off too, so a turned-away cover
+     can't paint a second outer shadow under the flyer. All other flights
+     keep the frame, dipped progressively back to full at landing. */
   .livreor-book.is-airborne {
     box-shadow: none;
   }

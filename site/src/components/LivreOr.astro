@@ -303,6 +303,25 @@ const sheetCount = n + 1;
     let k = 0;
     let j = 0;
     let flying: { kind: 'sheet' | 'card'; index: number; dir: 1 | -1 } | null = null;
+    // Forward turns reveal a resting page underneath (next sheet/card):
+    // it gets a progress-driven cast shade so depth grows gradually
+    // instead of popping in at landing. Backward turns reveal the flying
+    // page itself, which already carries the hump — no receiver needed.
+    let receiving: HTMLElement | null = null;
+    // True when the receiver is the page being covered (destination stack)
+    // rather than the page being revealed. Covered shade ramps
+    // monotonically with p (hidden under the flyer at p = 1, so clearing
+    // it is invisible); revealed shade humps like the flyer.
+    let receivingCovered = false;
+    // Spread forward turns also reveal the next right page as the flyer
+    // lifts: it gets a progressive inner-shade hump (0 at both ends, so
+    // clearing it at landing is invisible) instead of popping to rest.
+    let revealed: HTMLElement | null = null;
+    // True for flights touching a closed cover (spread open/close, portrait
+    // first/last card): the rest-matched shadow stays pinned on the cover —
+    // steady, never faded — while the frame stays fully out so nothing rims
+    // the void half.
+    let coverFlight = false;
     let peek: { kind: 'sheet' | 'card'; index: number; dir: 1 | -1 } | null = null;
     let controls: { stop: () => void } | null = null;
     // Fold progress in px, driven by motion (drag gesture or turn animation).
@@ -326,12 +345,13 @@ const sheetCount = n + 1;
     };
 
     const layout = () => {
-      const closed = mode() === 'spread' && (k === 0 || k === total);
+      const closed = mode() === 'spread' ? k === 0 || k === total : j === 0 || j === lastCard;
       bookEl.classList.toggle('is-closed', closed);
       // is-closed only hooks the cover-only resting shadows. The block
-      // frame drops out mid-flight (see is-airborne) so nothing static
-      // rims a half-empty book; the flying sheet carries its own shadow,
-      // glued to the page so it cannot paint beyond it.
+      // frame drops out only for opening/closing spread turns (see
+      // is-airborne) where a void half would otherwise be rimmed. All
+      // other flights keep the frame but dip it progressively (see
+      // renderFlight) so it can never stack dark with the flying shadow.
       bookEl.classList.remove('is-airborne');
       bookEl.style.boxShadow = '';
       for (let i = 0; i < sheets.length; i++) {
@@ -339,6 +359,10 @@ const sheetCount = n + 1;
         el.style.transform = `rotateY(${i < k ? -180 : 0}deg)`;
         el.style.zIndex = String(i < k ? i + 1 : total - i + total + 1);
         el.classList.remove('is-flying');
+        el.style.boxShadow = '';
+        el.querySelectorAll('.livreor-face').forEach((f) => {
+          (f as HTMLElement).style.boxShadow = '';
+        });
         el.querySelectorAll('[data-shade]').forEach((s) => {
           (s as HTMLElement).style.opacity = '0';
         });
@@ -349,6 +373,7 @@ const sheetCount = n + 1;
         el.style.display = i < j ? 'none' : 'block';
         el.style.zIndex = String(cards.length - i);
         el.classList.remove('is-flying');
+        el.style.boxShadow = '';
         el.querySelectorAll('[data-shade]').forEach((s) => {
           (s as HTMLElement).style.opacity = '0';
         });
@@ -365,18 +390,72 @@ const sheetCount = n + 1;
       });
     };
 
+    // Animates the flyer's own spine insets face by face, so the resting
+    // inset is never switched binary: the face turning away fades from its
+    // resting inset as it goes edge-on (hidden past mid-turn), while the
+    // revealed face — invisible while backface-hidden — grows into the
+    // resting inset as it lands. Both curves meet rest exactly at the ends.
+    const paintSpreadFlyer = (el: HTMLElement, p: number, dir: 1 | -1) => {
+      const gone = Math.min(1, Math.max(0, p * 2));
+      const here = Math.min(1, Math.max(0, (p - 0.5) * 2));
+      const front = el.querySelector('.livreor-front') as HTMLElement | null;
+      const back = el.querySelector('.livreor-back') as HTMLElement | null;
+      const inset = (side: string, a: number) => `inset ${side} 0 30px -7px rgb(36 32 29 / ${String(a)})`;
+      if (dir === 1) {
+        if (front) front.style.boxShadow = inset('7px', 0.4 * (1 - gone));
+        if (back) back.style.boxShadow = inset('-7px', 0.4 * here);
+      } else {
+        if (back) back.style.boxShadow = inset('-7px', 0.4 * (1 - gone));
+        if (front) front.style.boxShadow = inset('7px', 0.4 * here);
+      }
+    };
+
     // Paint the flying sheet/card from fold progress p in [0, 1]. Called on
     // every motion value change (turn animation, release settle) and on
     // every pointer move during a drag — one render path for both, so the
     // drag scrubs the identical animation the buttons play.
+    // The turning page stays steady outer-wise: no outer shadow mid-flight
+    // (inline transparent overrides the .is-flying fallback; covers pin
+    // their rest-matched shadow instead). Inner spine shading is animated
+    // on the flyer's own faces, the covered page ramps monotonically, and
+    // the revealed right page humps — every curve meets rest at the ends,
+    // so nothing pops. Cover flights keep the frame fully out so nothing
+    // rims the void half.
+    // Sheet flyers animate their own spine insets face by face (see
+    // paintSpreadFlyer) instead of an overlay — the revealed face grows
+    // into its resting inset as it lands. Card flyers have no inset, so
+    // they keep the overlay hump when they are the revealed page.
     const renderFlight = (p01: number) => {
       if (!flying) return;
       const p = Math.min(1, Math.max(0, p01));
+      const s = Math.sin(Math.PI * p);
       const els = flying.kind === 'sheet' ? sheets : cards;
       const el = els[flying.index] as HTMLElement;
       el.style.transform = `rotateY(${flying.dir === 1 ? -180 * p : -180 * (1 - p)}deg)`;
-      const shade = String(Math.sin(Math.PI * p) * 0.65);
-      setShade(el, shade, true);
+      if (flying.kind === 'sheet') {
+        paintSpreadFlyer(el, p, flying.dir);
+        el.style.boxShadow =
+          coverFlight && flying.index === 0
+            ? '18px 0 26px -6px rgb(36 32 29 / 0.6)'
+            : coverFlight
+              ? '-18px 0 26px -6px rgb(36 32 29 / 0.6)'
+              : '0 0 22px 8px rgb(36 32 29 / 0)';
+      } else if (coverFlight) {
+        el.style.boxShadow = '0 0 20px 0 rgb(36 32 29 / 0.5)';
+        setShade(el, flying.dir === -1 ? String(s * 0.65) : '0', true);
+      } else {
+        el.style.boxShadow = '0 0 22px 8px rgb(36 32 29 / 0)';
+        setShade(el, flying.dir === -1 ? String(s * 0.65) : '0', true);
+      }
+      if (receiving) {
+        setShade(receiving, receivingCovered ? String(p * 0.5) : String(s * 0.45), true);
+      }
+      if (revealed) {
+        setShade(revealed, String(s * 0.45), true);
+      }
+      if (!coverFlight && !bookEl.classList.contains('is-airborne')) {
+        bookEl.style.boxShadow = `0 0 20px 0 rgb(36 32 29 / ${String(0.5 * (1 - 0.7 * s))})`;
+      }
     };
     const paint = () => {
       if (!flying) return;
@@ -399,20 +478,53 @@ const sheetCount = n + 1;
       peek = null;
       scrubbing = false;
       layout();
-      // The static frame drops out only for opening/closing turns, where a
-      // void half would otherwise be rimmed. Middle spreads keep it
-      // untouched. The flying sheet's own shadow carries the mid-turn
-      // depth instead, glued to the page so it cannot paint beyond it.
+      // Cover flights touch a closed cover (spread open/close, portrait
+      // first/last card): the rest-matched shadow stays pinned on the
+      // turning cover — steady, never faded — while the frame stays fully
+      // out so no shadow rims the empty half. All other flights dip the
+      // frame progressively instead.
       const spread = mode() === 'spread';
       const destClosed = spread && ((dir === 1 && k === total - 1) || (dir === -1 && k === 1));
       const fromClosed = spread && bookEl.classList.contains('is-closed');
-      if (fromClosed || destClosed) bookEl.classList.add('is-airborne');
+      coverFlight = false;
+      if (spread) {
+        coverFlight = fromClosed || destClosed;
+      } else {
+        const leaving = j === 0 || j === lastCard;
+        const landing = j + dir === 0 || j + dir === lastCard;
+        coverFlight = leaving || landing;
+      }
+      if (coverFlight) bookEl.classList.add('is-airborne');
       measure();
       mv.set(0);
+      // The animated shadow lives on the covered page (destination stack):
+      // spread forward lands on the left top, spread backward re-covers
+      // the right top, card backward re-covers the current top. Spread
+      // opening (k = 0 forward) covers nothing, and portrait cover flights
+      // carry the shadow on the card itself — no receiver either way.
+      receiving = null;
+      receivingCovered = false;
+      revealed = null;
       if (mode() === 'spread') {
         flying = { kind: 'sheet', index: dir === 1 ? k : k - 1, dir };
+        const covered = dir === 1 ? k - 1 : k;
+        if (covered >= 0 && covered < sheets.length) {
+          receiving = sheets[covered] as HTMLElement;
+          receivingCovered = true;
+        }
+        if (dir === 1 && k + 1 < sheets.length) {
+          revealed = sheets[k + 1] as HTMLElement;
+        }
       } else {
         flying = { kind: 'card', index: dir === 1 ? j : j - 1, dir };
+        if (!coverFlight) {
+          if (dir === -1) {
+            receiving = cards[j] as HTMLElement;
+            receivingCovered = true;
+          } else if (j + 1 < cards.length) {
+            receiving = cards[j + 1] as HTMLElement;
+          }
+        }
         if (dir === -1) {
           // The returning card rests hidden; stage it at full fold first.
           const el = cards[flying.index] as HTMLElement;
@@ -423,12 +535,19 @@ const sheetCount = n + 1;
       const el = (flying.kind === 'sheet' ? sheets : cards)[flying.index] as HTMLElement;
       el.style.zIndex = '1000';
       el.classList.add('is-flying');
+      // Inline transparent shadows from p = 0 so the class-level shadows
+      // never flash in binary — everything below ramps with progress.
+      renderFlight(0);
     };
 
     const finalize = (commit: boolean) => {
       if (!flying) return;
       const f = flying;
       flying = null;
+      receiving = null;
+      receivingCovered = false;
+      revealed = null;
+      coverFlight = false;
       controls = null;
       if (commit) {
         if (f.kind === 'sheet') k += f.dir;

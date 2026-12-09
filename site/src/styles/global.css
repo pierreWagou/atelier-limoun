@@ -146,9 +146,19 @@
     user-select: none;
   }
 
-  /* The turning page carries its own outer shadow: glued to the sheet, it
-     travels horizontally with the page by construction — sync is
-     structural, never timed, and it cannot paint beyond the page itself. */
+  /* Let cover shadows paint past the book edge while mid-turn sweeps still
+     can't scroll the page. Old browsers keep overflow: hidden above. */
+  @supports (overflow: clip) {
+    .livreor-book {
+      overflow: clip;
+      overflow-clip-margin: 48px;
+    }
+  }
+
+  /* Fallback outer shadow for the turning page. Mid-flight JS pins it to
+     transparent inline — the flyer stays steady and the animated shadow
+     lives on the covered page — except cover flights, which pin the
+     rest-matched cover shadow so the shadow rides the cover. */
   .livreor-sheet.is-flying,
   .livreor-card.is-flying {
     box-shadow: 0 0 22px 8px color-mix(in srgb, var(--color-ink) 35%, transparent);
@@ -309,15 +319,14 @@
     height: 100%;
   }
 
-  /* Closed book (landscape): the frame lives on the cover half only —
-     nothing rims the void half, not even its outer edges. The cover face
-     carries top/outer/bottom shadows (no spine-side spill); flying sheets
-     are excluded so turns keep progress-only shading. Portrait shows a
-     lone card, so the block keeps its frame there. */
+  /* Closed book: the shadow lives on the cover itself, never on the block
+     frame — nothing rims the void half (landscape) or floats detached
+     (portrait). Resting covers carry their own outer shadow; flying sheets
+     and cards are excluded so turns keep progress-only shading. */
+  .livreor-book.is-closed {
+    box-shadow: none;
+  }
   @media (min-width: 48rem) {
-    .livreor-book.is-closed {
-      box-shadow: none;
-    }
     .livreor-book.is-closed .livreor-sheet:first-child:not(.is-flying) > .livreor-front {
       box-shadow:
         inset 7px 0 30px -7px color-mix(in srgb, var(--color-ink) 40%, transparent),
@@ -331,9 +340,17 @@
     }
   }
 
-  /* Mid-flight the block frame drops out and the flying sheet carries its
-     own shadow instead: glued to the sheet, it travels horizontally with
-     the turn by construction — no timing windows, no static outline. */
+  @media (max-width: 47.9375rem) {
+    .livreor-book.is-closed .livreor-card:first-child:not(.is-flying),
+    .livreor-book.is-closed .livreor-card:last-child:not(.is-flying) {
+      box-shadow: 0 0 20px 0 color-mix(in srgb, var(--color-ink) 50%, transparent);
+    }
+  }
+
+  /* Cover flights (spread open/close, portrait first/last card): the block
+     frame stays fully out and the rest-matched shadow sits steady on the
+     turning cover — never faded, never rims the empty half. All other
+     flights keep the frame, dipped progressively back to full at landing. */
   .livreor-book.is-airborne {
     box-shadow: none;
   }

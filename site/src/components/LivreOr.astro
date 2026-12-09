@@ -17,8 +17,28 @@ const n = testimonials.length;
 // Landscape sheets (double-sided, rigid flip around the spine):
 // sheet 0 = cover / photo0, sheet i = quote(i-1) / photo(i),
 // sheet n = quote(n-1) / back cover. Turning sheet k shows spread k.
-const sheetCount = n + 1;
 // Portrait cards (single-sided deck): cover, photo0, quote0, …, cover.
+
+// Handwriting voice per testimonial: a stable rotation through the curated
+// set, so adjacent pages always differ yet each author keeps their voice
+// across loads, decks, and CMS re-seeds (same position = same voice).
+const HAND_FONTS = ['font-hand-1', 'font-hand-2', 'font-hand-3'];
+const handClass = (i: number) => HAND_FONTS[i % HAND_FONTS.length];
+// Word lists for the write-on animation (see .livreor-w): words, not chars,
+// so lines still wrap naturally and assistive tech hears whole words. The
+// spans themselves are built inline in markup below — frontmatter is plain
+// TS and can't contain JSX.
+const STEP = 0.07;
+const AUTHOR_PAUSE = 0.2;
+const splitWords = (quote: string | undefined) => (quote ?? '').split(' ').filter((w) => w.length > 0);
+const authorDelay = (quote: string | undefined) =>
+  `${(splitWords(quote).length * STEP + AUTHOR_PAUSE).toFixed(2)}s`;
+// Length tier for adaptive type size (see .livreor-len-*): short quotes
+// breathe large, long ones shrink to fit the fixed-aspect page.
+const lenClass = (quote: string | undefined) => {
+  const n = (quote ?? '').length;
+  return n > 140 ? 'livreor-len-l' : n > 70 ? 'livreor-len-m' : 'livreor-len-s';
+};
 ---
 
 {
@@ -104,6 +124,7 @@ const sheetCount = n + 1;
                           <span class="livreor-photo-empty" aria-hidden="true"><span class="livreor-photo-frame" /></span>
                         );
                       })()}
+                      
                     </div>
                     <div class="livreor-shade" data-shade aria-hidden="true" />
                   </div>
@@ -112,15 +133,24 @@ const sheetCount = n + 1;
                   i < n - 1 ? (
                     <div class="livreor-sheet" data-sheet={i + 1}>
                       <div class="livreor-face livreor-front">
-                        <div class="livreor-page livreor-quote">
-                          <blockquote class="m-0 mb-2 text-[0.75rem] md:text-base leading-[1.6]">
-                            {t.quote}
+                        <div class={`livreor-page livreor-quote ${handClass(i)} ${lenClass(t.quote)}`}>
+                          <blockquote class="m-0 mb-2 leading-[1.6]">
+                            {splitWords(t.quote).map((w, wi, arr) => (
+                              <>
+                                <span class="livreor-w" style={`--d:${(wi * STEP).toFixed(2)}s`}>{w}</span>
+                                {wi < arr.length - 1 ? ' ' : ''}
+                              </>
+                            ))}
                           </blockquote>
                           {t.author && (
-                            <p class="m-0 text-taupe text-[0.75rem] md:text-[0.9375rem]">
+                            <p
+                              class="m-0 text-taupe text-[0.75rem] md:text-[0.9375rem] livreor-w"
+                              style={`--d:${authorDelay(t.quote)}`}
+                            >
                               — {t.author}
                             </p>
                           )}
+                          <span class="livreor-folio text-taupe text-[0.8125rem] tabular-nums">{i + 1} / {n}</span>
                         </div>
                         <div class="livreor-shade" data-shade aria-hidden="true" />
                       </div>
@@ -140,6 +170,7 @@ const sheetCount = n + 1;
                               <span class="livreor-photo-empty" aria-hidden="true"><span class="livreor-photo-frame" /></span>
                             );
                           })()}
+                          
                         </div>
                         <div class="livreor-shade" data-shade aria-hidden="true" />
                       </div>
@@ -148,15 +179,24 @@ const sheetCount = n + 1;
                 )}
                 <div class="livreor-sheet" data-sheet={n}>
                   <div class="livreor-face livreor-front">
-                    <div class="livreor-page livreor-quote">
-                      <blockquote class="m-0 mb-2 text-[0.75rem] md:text-base leading-[1.6]">
-                        {testimonials[n - 1].quote}
+                    <div class={`livreor-page livreor-quote ${handClass(n - 1)} ${lenClass(testimonials[n - 1].quote)}`}>
+                      <blockquote class="m-0 mb-2 leading-[1.6]">
+                        {splitWords(testimonials[n - 1].quote).map((w, wi, arr) => (
+                          <>
+                            <span class="livreor-w" style={`--d:${(wi * STEP).toFixed(2)}s`}>{w}</span>
+                            {wi < arr.length - 1 ? ' ' : ''}
+                          </>
+                        ))}
                       </blockquote>
                       {testimonials[n - 1].author && (
-                        <p class="m-0 text-taupe text-[0.75rem] md:text-[0.9375rem]">
+                        <p
+                          class="m-0 text-taupe text-[0.75rem] md:text-[0.9375rem] livreor-w"
+                          style={`--d:${authorDelay(testimonials[n - 1].quote)}`}
+                        >
                           — {testimonials[n - 1].author}
                         </p>
                       )}
+                      <span class="livreor-folio text-taupe text-[0.8125rem] tabular-nums">{n} / {n}</span>
                     </div>
                     <div class="livreor-shade" data-shade aria-hidden="true" />
                   </div>
@@ -227,15 +267,24 @@ const sheetCount = n + 1;
                       <div class="livreor-shade" data-shade aria-hidden="true" />
                     </div>
                     <div class="livreor-card" data-card={2 * i + 2}>
-                      <div class="livreor-page livreor-quote">
-                        <blockquote class="m-0 mb-2 text-[0.75rem] md:text-base leading-[1.6]">
-                          {t.quote}
+                      <div class={`livreor-page livreor-quote ${handClass(i)} ${lenClass(t.quote)}`}>
+                        <blockquote class="m-0 mb-2 leading-[1.6]">
+                          {splitWords(t.quote).map((w, wi, arr) => (
+                            <>
+                              <span class="livreor-w" style={`--d:${(wi * STEP).toFixed(2)}s`}>{w}</span>
+                              {wi < arr.length - 1 ? ' ' : ''}
+                            </>
+                          ))}
                         </blockquote>
                         {t.author && (
-                          <p class="m-0 text-taupe text-[0.75rem] md:text-[0.9375rem]">
+                          <p
+                            class="m-0 text-taupe text-[0.75rem] md:text-[0.9375rem] livreor-w"
+                            style={`--d:${authorDelay(t.quote)}`}
+                          >
                             — {t.author}
                           </p>
                         )}
+                        <span class="livreor-folio text-taupe text-[0.8125rem] tabular-nums">{i + 1} / {n}</span>
                       </div>
                       <div class="livreor-shade" data-shade aria-hidden="true" />
                     </div>
@@ -269,12 +318,8 @@ const sheetCount = n + 1;
             ›
           </button>
         </div>
-        <p
-          class="text-center mt-4 text-taupe text-[0.8125rem]"
-          data-book-count
-          aria-live="polite"
-        >
-          Page 1 / {sheetCount + 1}
+        <p class="sr-only" data-book-count aria-live="polite">
+          Couverture
         </p>
       </div>
     </section>
@@ -303,10 +348,53 @@ const sheetCount = n + 1;
     let k = 0;
     let j = 0;
     let flying: { kind: 'sheet' | 'card'; index: number; dir: 1 | -1 } | null = null;
+    // Self-play: the closed book opens itself and ambles back and forth
+    // through the pages until the visitor takes over. Any direct
+    // manipulation (nav buttons, drag start, arrow keys) stops it for
+    // good; hover peeks and hidden tabs only pause it. Never runs under
+    // reduced motion. Scheduling happens in finalize, so the next turn
+    // always waits for the current one to land.
+    let auto = !reduceMotion();
+    let autoDir: 1 | -1 = 1;
+    let autoTimer: number | null = null;
+    const AUTO_FIRST_DELAY = 1400;
+    const AUTO_PAUSE = 2800;
+    const clearAutoTimer = () => {
+      if (autoTimer !== null) {
+        window.clearTimeout(autoTimer);
+        autoTimer = null;
+      }
+    };
+    // Called by every direct-manipulation entry point before it acts.
+    const stopAuto = () => {
+      clearAutoTimer();
+      auto = false;
+    };
+    const scheduleAuto = (ms: number) => {
+      clearAutoTimer();
+      if (!auto) return;
+      if (reduceMotion()) {
+        auto = false;
+        return;
+      }
+      autoTimer = window.setTimeout(autoStep, ms);
+    };
+    const autoStep = () => {
+      autoTimer = null;
+      if (!auto || flying) return;
+      if (reduceMotion()) {
+        auto = false;
+        return;
+      }
+      if (!canTurn(autoDir)) autoDir = autoDir === 1 ? -1 : 1;
+      if (!canTurn(autoDir)) return;
+      turn(autoDir);
+    };
     // Forward turns reveal a resting page underneath (next sheet/card):
     // it gets a progress-driven cast shade so depth grows gradually
-    // instead of popping in at landing. Backward turns reveal the flying
-    // page itself, which already carries the hump — no receiver needed.
+    // instead of popping in at landing. Backward middle turns shade the
+    // covered page instead; backward cover flights shade nothing (the
+    // flyer itself is the revealed page).
     let receiving: HTMLElement | null = null;
     // True when the receiver is the page being covered (destination stack)
     // rather than the page being revealed. Covered shade ramps
@@ -318,18 +406,17 @@ const sheetCount = n + 1;
     // clearing it at landing is invisible) instead of popping to rest.
     let revealed: HTMLElement | null = null;
     // True for flights touching a closed cover (spread open/close, portrait
-    // first/last card): the rest-matched shadow stays pinned on the cover —
-    // steady, never faded — while the frame stays fully out so nothing rims
-    // the void half.
+    // first/last card). The cover's outer shadow interpolates between its
+    // resting values at both ends (see coverStartA/coverEndA) while the
+    // frame stays fully out, so nothing rims the void half.
     let coverFlight = false;
     // True when a cover flight lands closed. Landing open hands the shadow
     // over during the turn; landing closed already matches rest.
     let coverClosing = false;
     // Rest outer alpha of the flying cover at flight start/end (spread).
-    // Front cover rests with an outer shadow, back cover without — the
-    // flight interpolates between them, holding steady through the turn
-    // when both ends are 0 so the shadow stays glued to the page instead
-    // of swelling away and back.
+    // Both covers rest with an outer shadow; open air has none. The flight
+    // linearly interpolates between the two rest values, so the shadow
+    // grows or yields progressively and both ends meet rest exactly.
     let coverStartA = 0;
     let coverEndA = 0;
     let peek: { kind: 'sheet' | 'card'; index: number; dir: 1 | -1 } | null = null;
@@ -348,15 +435,45 @@ const sheetCount = n + 1;
           : Math.max(1, bookEl.clientWidth);
     };
 
+    // Screen-reader announcer mirrors the visible folio: one number per
+    // testimonial (photo + text), covers announced as covers.
     const renderCount = () => {
       if (!count) return;
-      count.textContent =
-        mode() === 'spread' ? `Page ${k + 1} / ${total + 1}` : `Page ${j + 1} / ${lastCard + 1}`;
+      const nT = sheets.length - 1;
+      if (mode() === 'spread') {
+        if (k === 0 || k === total) count.textContent = 'Couverture';
+        else count.textContent = `Page ${k} / ${nT}`;
+      } else {
+        if (j === 0 || j === lastCard) count.textContent = 'Couverture';
+        else count.textContent = `Page ${Math.ceil(j / 2)} / ${nT}`;
+      }
+    };
+
+    // Marks the currently visible quote page as written so its words
+    // animate in (see .livreor-w). Called after every rest state: initial
+    // paint, turn end, deck switch, reduced-motion jump. Adding twice is a
+    // no-op, so animations never replay — hidden pages simply wait until
+    // a turn reveals them.
+    const writeVisible = () => {
+      let page: Element | null = null;
+      if (mode() === 'spread') {
+        if (k < sheets.length) page = sheets[k];
+      } else if (j <= lastCard) {
+        page = cards[j];
+      }
+      page?.querySelector('.livreor-quote')?.classList.add('is-written');
     };
 
     const layout = () => {
       const closed = mode() === 'spread' ? k === 0 || k === total : j === 0 || j === lastCard;
       bookEl.classList.toggle('is-closed', closed);
+      // Which cover is shut (spread only). The resting cover shadows key
+      // off these — never off is-closed alone — so a turned-away cover
+      // can't paint its shadow under the flyer: some engines rasterize
+      // backface-culled faces' shadows, doubling the edge in Firefox
+      // while Chromium stays clean.
+      bookEl.classList.toggle('is-shut-front', mode() === 'spread' && k === 0);
+      bookEl.classList.toggle('is-shut-back', mode() === 'spread' && k === total);
       // is-closed only hooks the cover-only resting shadows. The block
       // frame drops out only for opening/closing spread turns (see
       // is-airborne) where a void half would otherwise be rimmed. All
@@ -424,16 +541,16 @@ const sheetCount = n + 1;
     // every motion value change (turn animation, release settle) and on
     // every pointer move during a drag — one render path for both, so the
     // drag scrubs the identical animation the buttons play.
-    // The turning page stays steady outer-wise on middle flights: no outer
-    // shadow mid-flight (inline transparent overrides the .is-flying
-    // fallback). Inner spine shading is animated on the flyer's own faces,
-    // the covered page ramps monotonically, and the revealed right page
-    // humps — every curve meets rest at the ends, so nothing pops. Cover
-    // flights landing closed pin the rest-matched shadow on the cover.
-    // Sheet flyers animate their own spine insets face by face (see
-    // paintSpreadFlyer) instead of an overlay — the revealed face grows
-    // into its resting inset as it lands. Card flyers have no inset, so
-    // they keep the overlay hump when they are the revealed page.
+    // Middle flights carry no outer shadow on the flyer itself; instead the
+    // block frame dips progressively, the covered page ramps monotonically,
+    // and the revealed right page humps — every curve meets rest at the
+    // ends, so nothing pops. Cover flights interpolate the cover's own
+    // outer shadow between its resting values at both ends (see
+    // coverStartA/coverEndA). Sheet flyers animate their own spine insets
+    // face by face (see paintSpreadFlyer) instead of an overlay — the
+    // revealed face grows into its resting inset as it lands. Card flyers
+    // have no inset, so they keep the overlay hump when they are the
+    // revealed page.
     // Cover shadow breathing: the offset/blur tighten as the cover goes
     // edge-on (a thin edge casts a thin shadow) and relax back toward the
     // ends. The offset is always local +x (fore-edge): the sheet itself is
@@ -442,8 +559,8 @@ const sheetCount = n + 1;
     // Flights landing open hand the shadow over *during* the turn:
     // the cover yields linearly across the whole flight while the frame
     // returns only once the landing half is covered (p > 0.7), so nothing
-    // rims the void early and nothing swaps suddenly at landing. Flights
-    // landing closed keep the steady rest-matched shadow throughout.
+    // rims the void early. Flights landing closed ramp the cover's shadow
+    // up from zero to the resting value for the same reason in reverse.
     const coverEdge = (p: number) => Math.abs(Math.cos(Math.PI * p));
     const coverSheetShadow = (p: number, alpha: number) => {
       const e = coverEdge(p);
@@ -469,18 +586,10 @@ const sheetCount = n + 1;
       if (flying.kind === 'sheet') {
         paintSpreadFlyer(el, p, flying.dir);
         if (coverFlight) {
-          // Endpoint-driven alpha: linear handoff when an end rests with a
-          // shadow; lift-hold-land envelope when both ends rest clean, so
-          // the shadow appears with the lift, rides the page, and settles
-          // with the landing — never a swap, never a swell.
-          const ease = (t: number) => {
-            const c = Math.min(1, Math.max(0, t));
-            return c * c * (3 - 2 * c);
-          };
-          const bow = coverStartA === 0 && coverEndA === 0;
-          const a = bow
-            ? 0.6 * ease(p / 0.15) * (1 - ease((p - 0.85) / 0.15))
-            : coverStartA + (coverEndA - coverStartA) * p;
+          // Endpoint-driven alpha: linear handoff between the two resting
+          // values, so the shadow grows or yields progressively and both
+          // ends meet rest exactly — never a swap, never a swell.
+          const a = coverStartA + (coverEndA - coverStartA) * p;
           el.style.boxShadow = coverSheetShadow(p, a);
           if (!coverClosing) {
             bookEl.style.boxShadow = `0 0 20px 0 rgb(36 32 29 / ${String(frameReturn(p))})`;
@@ -505,7 +614,7 @@ const sheetCount = n + 1;
       if (revealed) {
         setShade(revealed, String(s * 0.45), true);
       }
-      if (!coverFlight && !bookEl.classList.contains('is-airborne')) {
+      if (!coverFlight) {
         bookEl.style.boxShadow = `0 0 20px 0 rgb(36 32 29 / ${String(0.5 * (1 - 0.7 * s))})`;
       }
     };
@@ -531,10 +640,10 @@ const sheetCount = n + 1;
       scrubbing = false;
       layout();
       // Cover flights touch a closed cover (spread open/close, portrait
-      // first/last card): the rest-matched shadow stays pinned on the
-      // turning cover — steady, never faded — while the frame stays fully
-      // out so no shadow rims the empty half. All other flights dip the
-      // frame progressively instead.
+      // first/last card): the cover's outer shadow interpolates between
+      // its resting values (see coverStartA/coverEndA) while the frame
+      // stays fully out so no shadow rims the empty half. All other
+      // flights dip the frame progressively instead.
       const spread = mode() === 'spread';
       const destClosed = spread && ((dir === 1 && k === total - 1) || (dir === -1 && k === 1));
       const fromClosed = spread && bookEl.classList.contains('is-closed');
@@ -568,11 +677,11 @@ const sheetCount = n + 1;
         // or its shaded sliver stays visible past the landing fore-edge
         // while the cover is still foreshortened and reads as a second
         // shadow. The revealed page keeps its progressive hump.
-        // Endpoint alphas follow the resting covers: front rests with an
-        // outer shadow, back rests without — the flight interpolates.
+        // Endpoint alphas follow the resting covers (both rest with an outer
+        // shadow now): the flight linearly interpolates between them.
         if (coverFlight) {
-          coverStartA = fromClosed && flying.index === 0 ? 0.6 : 0;
-          coverEndA = coverClosing && flying.index === 0 ? 0.6 : 0;
+          coverStartA = fromClosed ? 0.6 : 0;
+          coverEndA = coverClosing ? 0.6 : 0;
         } else {
           const covered = dir === 1 ? k - 1 : k;
           if (covered >= 0 && covered < sheets.length) {
@@ -603,8 +712,8 @@ const sheetCount = n + 1;
       const el = (flying.kind === 'sheet' ? sheets : cards)[flying.index] as HTMLElement;
       el.style.zIndex = '1000';
       el.classList.add('is-flying');
-      // Inline transparent shadows from p = 0 so the class-level shadows
-      // never flash in binary — everything below ramps with progress.
+      // Paint the resting state into every inline style from p = 0, so no
+      // class-level value ever flashes in binary mid-flight.
       renderFlight(0);
     };
 
@@ -625,6 +734,10 @@ const sheetCount = n + 1;
       mv.set(0);
       layout();
       renderCount();
+      writeVisible();
+      // Self-play continues only after auto-initiated turns land; every
+      // direct-manipulation path clears `auto` before it can get here.
+      if (commit && auto) scheduleAuto(AUTO_PAUSE);
     };
 
     const turn = (dir: 1 | -1) => {
@@ -635,6 +748,7 @@ const sheetCount = n + 1;
         else j += dir;
         layout();
         renderCount();
+        writeVisible();
         return;
       }
       startFlight(dir);
@@ -661,6 +775,7 @@ const sheetCount = n + 1;
       bookEl.classList.remove('is-grabbing');
     };
     bookEl.addEventListener('pointerdown', (event) => {
+      stopAuto();
       if (activePointer !== null || !event.isPrimary) return;
       if (event.pointerType === 'mouse' && event.button !== 0) return;
       if (flying) finalize(true);
@@ -774,7 +889,9 @@ const sheetCount = n + 1;
       scrubTo(0);
     };
     bookEl.addEventListener('mousemove', (event) => {
-      if (flying || reduceMotion()) return;
+      // No hover peel on a closed book: the resting cover must sit still —
+      // its lift reads as a second shadow layer appearing out of nowhere.
+      if (flying || reduceMotion() || bookEl.classList.contains('is-closed')) return;
       const rect = bookEl.getBoundingClientRect();
       const x = (event.clientX - rect.left) / rect.width;
       const want = (x > 0.75 ? 1 : x < 0.25 ? -1 : 0) as 0 | 1 | -1;
@@ -799,13 +916,22 @@ const sheetCount = n + 1;
 
     for (const btn of root.querySelectorAll('[data-book-nav]')) {
       btn.addEventListener('click', () => {
+        stopAuto();
         turn((btn as HTMLElement).dataset.bookNav === 'prev' ? -1 : 1);
       });
     }
     root.addEventListener('keydown', (event) => {
       if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      stopAuto();
       turn(event.key === 'ArrowLeft' ? -1 : 1);
     });
+    document.addEventListener('visibilitychange', () => {
+      // Hidden tabs only pause the loop: the flag survives, the timer does
+      // not, so reopening the tab resumes the amble instead of jumping.
+      if (document.hidden) clearAutoTimer();
+      else if (auto && autoTimer === null && !flying) scheduleAuto(AUTO_PAUSE);
+    });
+
     mq.addEventListener('change', () => {
       if (flying) finalize(false);
       // Carry position across decks: spread k shows cards 2k-1/2k.
@@ -813,9 +939,14 @@ const sheetCount = n + 1;
       else k = j === 0 ? 0 : j === lastCard ? total : Math.ceil(j / 2);
       layout();
       renderCount();
+      writeVisible();
     });
 
     layout();
     renderCount();
+    writeVisible();
+    // The book opens itself shortly after load; every later turn chains
+    // off landings via finalize. Direct manipulation stops it for good.
+    scheduleAuto(AUTO_FIRST_DELAY);
   }
 </script>

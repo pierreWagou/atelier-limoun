@@ -1,5 +1,11 @@
 @import "@fontsource-variable/manrope";
 @import "@fontsource/gloock";
+@import "@fontsource/caveat/latin-400.css";
+@import "@fontsource/caveat/latin-ext-400.css";
+@import "@fontsource/shadows-into-light/latin-400.css";
+@import "@fontsource/shadows-into-light/latin-ext-400.css";
+@import "@fontsource/kalam/latin-400.css";
+@import "@fontsource/kalam/latin-ext-400.css";
 @import "tailwindcss";
 
 /* Design tokens — single source of truth (see site/DESIGN.md).
@@ -16,6 +22,12 @@
 
   --font-sans: Manrope, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-display: Gloock, Georgia, "Times New Roman", serif;
+
+  /* Handwriting voices for testimonials, one per author (see LivreOr):
+     latin + latin-ext subsets cover French diacritics. */
+  --font-hand-1: "Caveat", "Segoe Print", "Bradley Hand", cursive;
+  --font-hand-2: "Shadows Into Light", "Segoe Print", "Bradley Hand", cursive;
+  --font-hand-3: "Kalam", "Segoe Print", "Bradley Hand", cursive;
 
   --container-shell: 68rem;
 
@@ -155,15 +167,6 @@
     }
   }
 
-  /* Fallback outer shadow for the turning page. Mid-flight JS pins it to
-     transparent inline — the flyer stays steady and the animated shadow
-     lives on the covered page — except cover flights, which pin the
-     rest-matched cover shadow so the shadow rides the cover. */
-  .livreor-sheet.is-flying,
-  .livreor-card.is-flying {
-    box-shadow: 0 0 22px 8px color-mix(in srgb, var(--color-ink) 35%, transparent);
-  }
-
   .livreor-sheets {
     position: relative;
     aspect-ratio: 3 / 2;
@@ -197,12 +200,6 @@
     transform: rotateY(180deg);
     border-right: 0;
     box-shadow: inset -7px 0 30px -7px color-mix(in srgb, var(--color-ink) 40%, transparent);
-  }
-
-  /* The flying sheet carries only progress-driven shading (see .livreor-shade):
-     its static spine shading steps aside for the flight. */
-  .livreor-sheet.is-flying .livreor-face {
-    box-shadow: none;
   }
 
   .livreor-shade {
@@ -316,34 +313,41 @@
   }
 
   html.js .livreor-page {
+    position: relative;
     height: 100%;
   }
 
   /* Closed book: the shadow lives on the cover itself, never on the block
      frame — nothing rims the void half (landscape) or floats detached
      (portrait). Resting covers carry their own outer shadow; flying sheets
-     and cards are excluded so turns keep progress-only shading. The
-     :not(.is-airborne) guard keeps these resting rules off mid-flight, so a
-     turned-away cover can't paint a second outer shadow under the flyer. */
+     and cards are excluded so turns keep progress-only shading. The cover
+     rules key off is-shut-front/is-shut-back (never bare is-closed), so a
+     turned-away cover can't paint a second outer shadow under the flyer —
+     some engines rasterize backface-culled faces' shadows. */
   .livreor-book.is-closed {
     box-shadow: none;
   }
   @media (min-width: 48rem) {
-    .livreor-book.is-closed:not(.is-airborne)
+    .livreor-book.is-shut-front:not(.is-airborne)
       .livreor-sheet:first-child:not(.is-flying)
       > .livreor-front {
+      /* No hairline on the outer edge: it would read as a second line
+         between the shadow band and the cover. */
+      border-right: 0;
       box-shadow:
         inset 7px 0 30px -7px color-mix(in srgb, var(--color-ink) 40%, transparent),
         18px 0 26px 0 color-mix(in srgb, var(--color-ink) 60%, transparent);
     }
 
-    .livreor-book.is-closed:not(.is-airborne)
+    .livreor-book.is-shut-back:not(.is-airborne)
       .livreor-sheet:last-child:not(.is-flying)
       > .livreor-back {
-      /* No outer shadow on the back cover's left edge — the spine inset
-         alone carries it, mirroring nothing; the front cover keeps its
-         outer-side shadow. */
-      box-shadow: inset -7px 0 30px -7px color-mix(in srgb, var(--color-ink) 40%, transparent);
+      /* Outer shadow lives on the outer (left) edge, flush — no spread
+         contraction and no hairline, so edge, band and cover read as one. */
+      border-left: 0;
+      box-shadow:
+        inset -7px 0 30px -7px color-mix(in srgb, var(--color-ink) 40%, transparent),
+        -18px 0 26px 0 color-mix(in srgb, var(--color-ink) 60%, transparent);
     }
   }
 
@@ -355,25 +359,114 @@
   }
 
   /* Cover flights (spread open/close, portrait first/last card): the block
-     frame stays fully out and the rest-matched shadow sits steady on the
-     turning cover — never faded, never rims the empty half. While airborne
-     the resting cover rules above stay off too, so a turned-away cover
-     can't paint a second outer shadow under the flyer. All other flights
-     keep the frame, dipped progressively back to full at landing. */
+     frame stays fully out and the cover's own shadow interpolates between
+     its resting values across the flight — nothing rims the empty half and
+     nothing swaps suddenly at landing. While airborne the resting cover
+     rules above stay off too, so a turned-away cover can't paint a second
+     outer shadow under the flyer. All other flights keep the frame, dipped
+     progressively back to full at landing. */
   .livreor-book.is-airborne {
     box-shadow: none;
+  }
+
+  /* Folio: one number per testimonial (photo + text), set at build time
+     on the right page (quote) only — bottom right corner, site font
+     (never the handwriting voice), above resting pages, below the
+     turning sheet, never intercepting drags or hover peels. It travels
+     with its page and vanishes with it: faces are opaque. Covers and
+     photo pages carry no folio. */
+  .livreor-folio {
+    position: absolute;
+    right: 1rem;
+    bottom: 0.625rem;
+    z-index: 10;
+    pointer-events: none;
+    font-family: var(--font-sans);
   }
 
   .livreor-quote {
     display: flex;
     flex-direction: column;
     justify-content: center;
-    padding: 1.5rem;
+    padding: 2rem;
+    text-align: center;
+    font-size: 1.125rem;
+  }
+
+  /* Length-adaptive size, set at build time from the character count
+     (see lenClass in LivreOr): short quotes breathe large, long ones
+     shrink to fit without overflowing the fixed-aspect page. */
+  .livreor-quote.livreor-len-m {
+    font-size: 1rem;
+  }
+
+  .livreor-quote.livreor-len-l {
+    font-size: 0.875rem;
   }
 
   @media (min-width: 48rem) {
     .livreor-quote {
-      padding: 2rem;
+      padding: 2.75rem;
+      font-size: 1.5rem;
+    }
+
+    .livreor-quote.livreor-len-m {
+      font-size: 1.25rem;
+    }
+
+    .livreor-quote.livreor-len-l {
+      font-size: 1.0625rem;
+    }
+  }
+
+  /* Testimonial handwriting voices, assigned per author at build time. */
+  .font-hand-1 {
+    font-family: var(--font-hand-1);
+  }
+
+  .font-hand-2 {
+    font-family: var(--font-hand-2);
+  }
+
+  .font-hand-3 {
+    font-family: var(--font-hand-3);
+  }
+
+  /* Write-on animation: words fade in staggered once the page is revealed
+     (see is-written in LivreOr). Word spans — never chars — so lines wrap
+     naturally and assistive tech still hears whole words. Without JS the
+     text stays plain and visible; reduced motion skips the act entirely. */
+  html.js .livreor-quote .livreor-w {
+    opacity: 0;
+  }
+
+  html.js .livreor-quote span.livreor-w {
+    display: inline-block;
+  }
+
+  html.js .livreor-quote.is-written .livreor-w {
+    animation: livreor-write 0.5s cubic-bezier(0.25, 0.7, 0.3, 1) forwards;
+    animation-delay: var(--d, 0s);
+  }
+
+  @keyframes livreor-write {
+    from {
+      opacity: 0;
+      transform: translateY(0.3em) rotate(1.5deg);
+    }
+
+    to {
+      opacity: 1;
+      transform: translateY(0) rotate(0deg);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html.js .livreor-quote .livreor-w,
+    html.js .livreor-quote.is-written .livreor-w {
+      opacity: 1;
+      animation: none;
+      transform: none;
     }
   }
 

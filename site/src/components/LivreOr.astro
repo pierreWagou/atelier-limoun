@@ -349,30 +349,58 @@ const lenClass = (quote: string | undefined) => {
     let j = 0;
     let flying: { kind: 'sheet' | 'card'; index: number; dir: 1 | -1 } | null = null;
     // Self-play: the closed book opens itself and ambles back and forth
-    // through the pages until the visitor takes over. Any direct
-    // manipulation (nav buttons, drag start, arrow keys) stops it for
-    // good; hover peeks and hidden tabs only pause it. Never runs under
-    // reduced motion. Scheduling happens in finalize, so the next turn
-    // always waits for the current one to land.
+    // through the pages. Any direct manipulation (nav buttons, drag
+    // start, arrow keys) pauses it; leave the book alone for
+    // AUTO_IDLE_RESUME and it resumes where it rests. Hover peeks and
+    // hidden tabs only pause it without handing it back early. Never
+    // runs under reduced motion. Scheduling happens in finalize, so the
+    // next turn always waits for the current one to land.
     let auto = !reduceMotion();
+    let held = false;
     let autoDir: 1 | -1 = 1;
     let autoTimer: number | null = null;
+    let idleTimer: number | null = null;
     const AUTO_FIRST_DELAY = 1400;
     const AUTO_PAUSE = 2800;
+    // No touch for this long hands the book back to self-play.
+    const AUTO_IDLE_RESUME = 20000;
     const clearAutoTimer = () => {
       if (autoTimer !== null) {
         window.clearTimeout(autoTimer);
         autoTimer = null;
       }
     };
+    const clearIdleTimer = () => {
+      if (idleTimer !== null) {
+        window.clearTimeout(idleTimer);
+        idleTimer = null;
+      }
+    };
     // Called by every direct-manipulation entry point before it acts.
-    const stopAuto = () => {
+    const suspendAuto = () => {
       clearAutoTimer();
-      auto = false;
+      clearIdleTimer();
+      if (!auto) return;
+      if (reduceMotion()) {
+        auto = false;
+        return;
+      }
+      held = true;
+      idleTimer = window.setTimeout(resumeAuto, AUTO_IDLE_RESUME);
+    };
+    const resumeAuto = () => {
+      idleTimer = null;
+      if (!auto || document.hidden) return;
+      if (reduceMotion()) {
+        auto = false;
+        return;
+      }
+      held = false;
+      if (!flying) scheduleAuto(AUTO_PAUSE);
     };
     const scheduleAuto = (ms: number) => {
       clearAutoTimer();
-      if (!auto) return;
+      if (!auto || held) return;
       if (reduceMotion()) {
         auto = false;
         return;
@@ -381,7 +409,7 @@ const lenClass = (quote: string | undefined) => {
     };
     const autoStep = () => {
       autoTimer = null;
-      if (!auto || flying) return;
+      if (!auto || held || flying) return;
       if (reduceMotion()) {
         auto = false;
         return;
@@ -800,7 +828,7 @@ const lenClass = (quote: string | undefined) => {
       bookEl.classList.remove('is-grabbing');
     };
     bookEl.addEventListener('pointerdown', (event) => {
-      stopAuto();
+      suspendAuto();
       if (activePointer !== null || !event.isPrimary) return;
       if (event.pointerType === 'mouse' && event.button !== 0) return;
       if (flying) finalize(true);
@@ -941,20 +969,27 @@ const lenClass = (quote: string | undefined) => {
 
     for (const btn of root.querySelectorAll('[data-book-nav]')) {
       btn.addEventListener('click', () => {
-        stopAuto();
+        suspendAuto();
         turn((btn as HTMLElement).dataset.bookNav === 'prev' ? -1 : 1);
       });
     }
     root.addEventListener('keydown', (event) => {
       if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-      stopAuto();
+      suspendAuto();
       turn(event.key === 'ArrowLeft' ? -1 : 1);
     });
     document.addEventListener('visibilitychange', () => {
-      // Hidden tabs only pause the loop: the flag survives, the timer does
-      // not, so reopening the tab resumes the amble instead of jumping.
-      if (document.hidden) clearAutoTimer();
-      else if (auto && autoTimer === null && !flying) scheduleAuto(AUTO_PAUSE);
+      // Hidden tabs only pause the loop and freeze the idle countdown:
+      // the flags survive, the timers do not. Returning to the tab counts
+      // as activity — a held book restarts its countdown, a free one
+      // resumes the amble instead of jumping.
+      if (document.hidden) {
+        clearAutoTimer();
+        clearIdleTimer();
+      } else if (held) {
+        clearIdleTimer();
+        idleTimer = window.setTimeout(resumeAuto, AUTO_IDLE_RESUME);
+      } else if (auto && autoTimer === null && !flying) scheduleAuto(AUTO_PAUSE);
     });
 
     mq.addEventListener('change', () => {

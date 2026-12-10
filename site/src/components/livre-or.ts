@@ -1,56 +1,32 @@
 import { animate, motionValue } from 'motion';
 
-export type DeckMode = 'spread' | 'card';
 export type TurnDir = 1 | -1;
 
-/**
- * Position mapping between the two decks (see LivreOr.astro): spread k
- * (turned sheets) shows cards 2k-1/2k, so crossing decks is arithmetic.
- */
-export function toCardIndex(k: number, total: number, lastCard: number): number {
-  if (k === 0) return 0;
-  if (k === total) return lastCard;
-  return 2 * k;
-}
-
-export function toSpreadIndex(j: number, total: number, lastCard: number): number {
-  if (j === 0) return 0;
-  if (j === lastCard) return total;
-  return Math.ceil(j / 2);
-}
-
-export function canTurn(
-  mode: DeckMode,
-  k: number,
-  j: number,
-  total: number,
-  lastCard: number,
-  dir: TurnDir,
-): boolean {
-  return mode === 'spread' ? (dir === 1 ? k < total : k > 0) : dir === 1 ? j < lastCard : j > 0;
+/** Spread bounds: k = turned sheets, total = sheets (closed back). */
+export function canTurn(k: number, total: number, dir: TurnDir): boolean {
+  return dir === 1 ? k < total : k > 0;
 }
 
 /**
- * Wires one `[data-livreor]` book: rigid-flip spreads on landscape, a card
- * deck on portrait. Rotation + shading derive from a single fold-progress
- * motion value, so drags scrub the identical animation buttons play.
+ * Wires one `[data-livreor]` book: double-sided sheets around a center
+ * spine on every viewport. Rotation + shading derive from a single
+ * fold-progress motion value, so drags scrub the identical animation
+ * buttons play.
  */
 export function initLivreOr(root: HTMLElement): void {
   const bookEl = root.querySelector('[data-book]');
   const sheets = [...root.querySelectorAll('[data-sheet]')];
-  const cards = [...root.querySelectorAll('[data-card]')];
+  const glowEl = root.querySelector('.livreor-glow');
+  const flightEl = root.querySelector('.livreor-flight') as HTMLElement | null;
   const count = root.querySelector('[data-book-count]');
   if (!(bookEl instanceof HTMLElement) || sheets.length === 0) return;
 
   const total = sheets.length; // max sheets turned (closed back)
-  const lastCard = cards.length - 1;
-  const mq = window.matchMedia('(max-width: 47.9375rem)');
   const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // k = turned sheets (spread mode), j = top card (card mode).
+  // k = turned sheets.
   let k = 0;
-  let j = 0;
-  let flying: { kind: 'sheet' | 'card'; index: number; dir: TurnDir } | null = null;
+  let flying: { index: number; dir: TurnDir } | null = null;
   // Self-play: the closed book opens itself and ambles back and forth
   // through the pages. Any direct manipulation (nav buttons, drag
   // start, arrow keys) pauses it; leave the book alone for
@@ -64,7 +40,8 @@ export function initLivreOr(root: HTMLElement): void {
   let autoTimer: number | null = null;
   let idleTimer: number | null = null;
   const AUTO_FIRST_DELAY = 1400;
-  const AUTO_PAUSE = 2800;
+  // Smaller type reads slower: give phone readers a longer pause.
+  const AUTO_PAUSE = window.matchMedia('(max-width: 47.9375rem)').matches ? 3500 : 2800;
   // No touch for this long hands the book back to self-play.
   const AUTO_IDLE_RESUME = 20000;
   const clearAutoTimer = () => {
@@ -121,11 +98,12 @@ export function initLivreOr(root: HTMLElement): void {
     if (!canTurnHere(autoDir)) return;
     turn(autoDir);
   };
-  // Forward turns reveal a resting page underneath (next sheet/card):
-  // it gets a progress-driven cast shade so depth grows gradually
-  // instead of popping in at landing. Backward middle turns shade the
-  // covered page instead; backward cover flights shade nothing (the
-  // flyer itself is the revealed page).
+  // Forward turns reveal a resting page underneath (next sheet):
+  // it keeps its exact rest look until the flyer passes edge-on, and
+  // only then shades progressively toward the landing state — never a
+  // swap, never a swell. Backward middle turns shade the covered page
+  // instead; backward cover flights shade nothing (the flyer itself is
+  // the revealed page).
   let receiving: HTMLElement | null = null;
   // True when the receiver is the page being covered (destination stack)
   // rather than the page being revealed. Covered shade ramps
@@ -136,21 +114,20 @@ export function initLivreOr(root: HTMLElement): void {
   // lifts: it gets a progressive inner-shade hump (0 at both ends, so
   // clearing it at landing is invisible) instead of popping to rest.
   let revealed: HTMLElement | null = null;
-  // True for flights touching a closed cover (spread open/close, portrait
-  // first/last card). The cover's outer shadow interpolates between its
-  // resting values at both ends (see coverStartA/coverEndA) while the
-  // frame stays fully out, so nothing rims the void half.
+  // True for flights touching a closed cover (open/close). The resting
+  // shadow holds through the first half, then hands over to the flight
+  // strip, while the frame stays fully out, so nothing rims the void half.
   let coverFlight = false;
-  // True when a cover flight lands closed. Landing open hands the shadow
-  // over during the turn; landing closed already matches rest.
+  // True when a cover flight lands closed. Opening dissolves the shut
+  // glow to open air; closing dissolves the open frame as the cover's
+  // shadow grows to the resting glow.
   let coverClosing = false;
-  // Rest outer alpha of the flying cover at flight start/end (spread).
-  // Both covers rest with an outer shadow; open air has none. The flight
-  // linearly interpolates between the two rest values, so the shadow
-  // grows or yields progressively and both ends meet rest exactly.
-  let coverStartA = 0;
-  let coverEndA = 0;
-  let peek: { kind: 'sheet' | 'card'; index: number; dir: TurnDir } | null = null;
+  // Which glow half carries the resting closed-cover shadow during a
+  // cover flight's frozen first half (is-r front, is-l back, null when
+  // the flight starts open). renderFlight re-asserts it while p < 0.5
+  // and yields to the flight strip after mid-turn.
+  let coverGlowSide: 'is-r' | 'is-l' | null = null;
+  let peek: { index: number; dir: TurnDir } | null = null;
   let controls: { stop: () => void } | null = null;
   // Fold progress in px, driven by motion (drag gesture or turn animation).
   // Rotation + shading derive from it every frame, so shading can never
@@ -158,11 +135,9 @@ export function initLivreOr(root: HTMLElement): void {
   const mv = motionValue(0);
   let span = 1;
 
-  const mode = (): DeckMode => (mq.matches ? 'card' : 'spread');
-  const canTurnHere = (dir: TurnDir): boolean => canTurn(mode(), k, j, total, lastCard, dir);
+  const canTurnHere = (dir: TurnDir): boolean => canTurn(k, total, dir);
   const measure = () => {
-    span =
-      mode() === 'spread' ? Math.max(1, bookEl.clientWidth / 2) : Math.max(1, bookEl.clientWidth);
+    span = Math.max(1, bookEl.clientWidth / 2);
   };
 
   // Screen-reader announcer mirrors the visible folio: one number per
@@ -170,40 +145,46 @@ export function initLivreOr(root: HTMLElement): void {
   const renderCount = () => {
     if (!count) return;
     const nT = sheets.length - 1;
-    if (mode() === 'spread') {
-      if (k === 0 || k === total) count.textContent = 'Couverture';
-      else count.textContent = `Page ${k} / ${nT}`;
-    } else {
-      if (j === 0 || j === lastCard) count.textContent = 'Couverture';
-      else count.textContent = `Page ${Math.ceil(j / 2)} / ${nT}`;
-    }
+    if (k === 0 || k === total) count.textContent = 'Couverture';
+    else count.textContent = `Page ${k} / ${nT}`;
   };
 
   // Marks the currently visible quote page as written so its words
   // animate in (see .livreor-w). Called after every rest state: initial
-  // paint, turn end, deck switch, reduced-motion jump. Adding twice is a
+  // paint, turn end, reduced-motion jump. Adding twice is a
   // no-op, so animations never replay — hidden pages simply wait until
   // a turn reveals them.
   const writeVisible = () => {
     let page: Element | null = null;
-    if (mode() === 'spread') {
-      if (k < sheets.length) page = sheets[k];
-    } else if (j <= lastCard) {
-      page = cards[j];
-    }
+    if (k < sheets.length) page = sheets[k];
     page?.querySelector('.livreor-quote')?.classList.add('is-written');
   };
 
   const layout = () => {
-    const closed = mode() === 'spread' ? k === 0 || k === total : j === 0 || j === lastCard;
+    const closed = k === 0 || k === total;
     bookEl.classList.toggle('is-closed', closed);
-    // Which cover is shut (spread only). The resting cover shadows key
+    // Which cover is shut. The resting cover shadows key
     // off these — never off is-closed alone — so a turned-away cover
     // can't paint its shadow under the flyer: some engines rasterize
     // backface-culled faces' shadows, doubling the edge in Firefox
     // while Chromium stays clean.
-    bookEl.classList.toggle('is-shut-front', mode() === 'spread' && k === 0);
-    bookEl.classList.toggle('is-shut-back', mode() === 'spread' && k === total);
+    bookEl.classList.toggle('is-shut-front', k === 0);
+    bookEl.classList.toggle('is-shut-back', k === total);
+    // Resting closed-cover glow (see .livreor-glow): only the shut
+    // cover shows it, on its half. Hidden during flights — the flyer
+    // paints its own — and everywhere open.
+    if (glowEl) {
+      glowEl.classList.toggle('is-r', k === 0);
+      glowEl.classList.toggle('is-l', k === total);
+    }
+    // The flight strip never shows at rest (renderFlight owns it); clear
+    // any stale inline paint so the rest rules stand alone.
+    if (flightEl) {
+      flightEl.classList.remove('is-on');
+      flightEl.style.boxShadow = '';
+      flightEl.style.left = '';
+      flightEl.style.width = '';
+    }
     // is-closed only hooks the cover-only resting shadows. The block
     // frame drops out only for opening/closing spread turns (see
     // is-airborne) where a void half would otherwise be rimmed. All
@@ -232,17 +213,6 @@ export function initLivreOr(root: HTMLElement): void {
         (f as HTMLElement).style.display = i === k ? '' : 'none';
       });
     }
-    for (let i = 0; i < cards.length; i++) {
-      const el = cards[i] as HTMLElement;
-      el.style.transform = 'rotateY(0deg)';
-      el.style.display = i < j ? 'none' : 'block';
-      el.style.zIndex = String(cards.length - i);
-      el.classList.remove('is-flying');
-      el.style.boxShadow = '';
-      el.querySelectorAll('[data-shade]').forEach((s) => {
-        (s as HTMLElement).style.opacity = '0';
-      });
-    }
   };
 
   // Sets shade overlays, skipping empty photo slots: an ownerless photo
@@ -250,11 +220,7 @@ export function initLivreOr(root: HTMLElement): void {
   const setShade = (root: Element, v: string, skipEmpty: boolean) => {
     root.querySelectorAll('[data-shade]').forEach((s) => {
       const se = s as HTMLElement;
-      if (
-        skipEmpty &&
-        se.closest('.livreor-face, .livreor-card')?.querySelector('.livreor-photo-empty')
-      )
-        return;
+      if (skipEmpty && se.closest('.livreor-face')?.querySelector('.livreor-photo-empty')) return;
       se.style.opacity = v;
     });
   };
@@ -280,41 +246,28 @@ export function initLivreOr(root: HTMLElement): void {
     }
   };
 
-  // Paint the flying sheet/card from fold progress p in [0, 1]. Called on
+  // Paint the flying sheet from fold progress p in [0, 1]. Called on
   // every motion value change (turn animation, release settle) and on
   // every pointer move during a drag — one render path for both, so the
   // drag scrubs the identical animation the buttons play.
   // Middle flights carry no outer shadow on the flyer itself; instead the
   // block frame dips progressively, the covered page ramps monotonically,
   // and the revealed right page humps — every curve meets rest at the
-  // ends, so nothing pops. Cover flights interpolate the cover's own
-  // outer shadow between its resting values at both ends (see
-  // coverStartA/coverEndA). Sheet flyers animate their own spine insets
+  // ends, so nothing pops. Cover flights freeze the resting shadow (glow
+  // when shut, frame when open) through the first half, then hand over
+  // to the flight strip past mid-turn. The flyer animates its own spine insets
   // face by face (see paintSpreadFlyer) instead of an overlay — the
-  // revealed face grows into its resting inset as it lands. Card flyers
-  // have no inset, so they keep the overlay hump when they are the
-  // revealed page.
+  // revealed face grows into its resting inset as it lands.
   // Cover shadow breathing: the offset/blur tighten as the cover goes
   // edge-on (a thin edge casts a thin shadow) and relax back toward the
-  // ends. The offset is always local +x (fore-edge): the sheet itself is
-  // rotated 180° when landed left, so local +x lands on the world-left
-  // outer edge — the resting face-level -18px mirrored to sheet level.
-  // Flights landing open hand the shadow over *during* the turn:
-  // the cover yields linearly across the whole flight while the frame
+  // ends. The offset spills past the strip's outer edge — right side +x,
+  // left side -x — mirroring the resting is-r/is-l shadows. Flights
+  // landing open hand the shadow over *during* the turn: the cover
+  // yields linearly across the whole flight while the frame
   // returns only once the landing half is covered (p > 0.7), so nothing
   // rims the void early. Flights landing closed ramp the cover's shadow
   // up from zero to the resting value for the same reason in reverse.
   const coverEdge = (p: number) => Math.abs(Math.cos(Math.PI * p));
-  const coverSheetShadow = (p: number, alpha: number) => {
-    const e = coverEdge(p);
-    const off = Math.round(18 * e);
-    const blur = Math.round(14 + 12 * e);
-    return `${off}px 0 ${blur}px 0 rgb(36 32 29 / ${String(alpha)})`;
-  };
-  const coverCardShadow = (p: number, alpha: number) => {
-    const blur = Math.round(12 + 8 * coverEdge(p));
-    return `0 0 ${blur}px 0 rgb(36 32 29 / ${String(alpha)})`;
-  };
   // Frame comeback for flights landing open: 0 until the landing half
   // is covered, then linear to the resting frame at p = 1.
   const frameReturn = (p: number) => (p < 0.7 ? 0 : 0.5 * ((p - 0.7) / 0.3));
@@ -322,53 +275,121 @@ export function initLivreOr(root: HTMLElement): void {
   const renderFlight = (p01: number) => {
     if (!flying) return;
     const p = Math.min(1, Math.max(0, p01));
-    const s = Math.sin(Math.PI * p);
-    const els = flying.kind === 'sheet' ? sheets : cards;
-    const el = els[flying.index] as HTMLElement;
+    const el = sheets[flying.index] as HTMLElement;
     el.style.transform = `rotateY(${flying.dir === 1 ? -180 * p : -180 * (1 - p)}deg)`;
-    if (flying.kind === 'sheet') {
-      paintSpreadFlyer(el, p, flying.dir);
-      // The folio rides its front face: visible while the face points at
-      // the viewer (first half forward, second half backward), cut
-      // exactly at edge-on. Compositor backface culling can't be trusted
-      // for the layered folio — without this it mirrors through the
-      // whole second half in some engines. Drag scrubs re-drive this
-      // every frame, so scrubbing back and forth stays correct.
-      const faceToward = flying.dir === 1 ? p < 0.5 : p > 0.5;
-      el.querySelectorAll('.livreor-folio').forEach((f) => {
-        (f as HTMLElement).style.display = faceToward ? '' : 'none';
-      });
-      if (coverFlight) {
-        // Endpoint-driven alpha: linear handoff between the two resting
-        // values, so the shadow grows or yields progressively and both
-        // ends meet rest exactly — never a swap, never a swell.
-        const a = coverStartA + (coverEndA - coverStartA) * p;
-        el.style.boxShadow = coverSheetShadow(p, a);
+    paintSpreadFlyer(el, p, flying.dir);
+    // The folio rides its front face: visible while the face points at
+    // the viewer (first half forward, second half backward), cut
+    // exactly at edge-on. Compositor backface culling can't be trusted
+    // for the layered folio — without this it mirrors through the
+    // whole second half in some engines. Drag scrubs re-drive this
+    // every frame, so scrubbing back and forth stays correct.
+    const faceToward = flying.dir === 1 ? p < 0.5 : p > 0.5;
+    el.querySelectorAll('.livreor-folio').forEach((f) => {
+      (f as HTMLElement).style.display = faceToward ? '' : 'none';
+    });
+    if (coverFlight) {
+      // Cover handoff on half-size carriers only — the whole-book frame
+      // stays out for the entire flight, so it can never rim the void
+      // half. The resting shadow holds its exact rest look through the
+      // first half, then hands over past mid-turn: the shut glow
+      // dissolves to open air when opening; when closing, the parked
+      // half-strip morphs onto the flyer and grows into the shut glow.
+      // One half-size carrier at a time, so no engine ever doubles up.
+      const q = Math.max(0, 2 * p - 1);
+      const half = span;
+      const edgeX = half + half * Math.cos(Math.PI * (flying.dir === 1 ? p : 1 - p));
+      const spanW = Math.abs(edgeX - half);
+      const w = Math.max(14, spanW);
+      // Offset spills past the strip's OUTER edge — right side +x, left
+      // side -x — mirroring the resting is-r/is-l shadows exactly at
+      // both ends. (The rotated sheet this replaces flips its local +x
+      // when landed left; the unrotated strip must pick its sign from
+      // where it sits, flipping invisibly at mid-turn where alpha is 0.)
+      const side = edgeX >= half ? 1 : -1;
+      const edge = coverEdge(p);
+      // Resting half when closing from open: the side that stays full
+      // while the cover lifts (right when closing front backward, left
+      // when closing back forward).
+      const parkedLeft = flying.dir === 1 ? 0 : half;
+      const flyerLeft = Math.min(edgeX, half) - (w - spanW) / 2;
+      // Frame never rims the void: out for the whole cover flight.
+      bookEl.style.boxShadow = 'none';
+      if (p < 0.5) {
+        // Frozen half: resting carrier only, strip parked or glow.
+        if (glowEl && coverGlowSide) {
+          glowEl.classList.remove('is-r', 'is-l');
+          glowEl.classList.add(coverGlowSide);
+        }
         if (!coverClosing) {
-          bookEl.style.boxShadow = `0 0 20px 0 rgb(36 32 29 / ${String(frameReturn(p))})`;
+          if (flightEl) flightEl.classList.remove('is-on');
+        } else {
+          if (glowEl) glowEl.classList.remove('is-r', 'is-l');
+          if (flightEl) {
+            flightEl.style.left = `${Math.round(parkedLeft)}px`;
+            flightEl.style.width = `${Math.round(half)}px`;
+            flightEl.style.boxShadow = '0 0 20px 0 rgb(36 32 29 / 0.5)';
+            flightEl.classList.add('is-on');
+          }
+        }
+      } else if (coverClosing) {
+        // Closing (landing shut): the parked strip morphs onto the
+        // flyer's footprint while its shadow breathes from the open
+        // half-frame into the shut cover glow — position, shape and
+        // alpha all meet rest exactly at both ends.
+        if (glowEl) glowEl.classList.remove('is-r', 'is-l');
+        const a = 0.5 * (1 - q) + 0.6 * q;
+        const off = Math.round(18 * side * q * edge);
+        const blur = Math.round(20 + 6 * q * edge);
+        if (flightEl) {
+          flightEl.style.left = `${Math.round(parkedLeft * (1 - q) + flyerLeft * q)}px`;
+          flightEl.style.width = `${Math.round(half * (1 - q) + w * q)}px`;
+          flightEl.style.boxShadow = `${off}px 0 ${blur}px 0 rgb(36 32 29 / ${String(a)})`;
+          flightEl.classList.add('is-on');
         }
       } else {
-        el.style.boxShadow = '0 0 22px 8px rgb(36 32 29 / 0)';
+        // Opening (landing open): the shut glow dissolves to open air;
+        // the strip stays off (nothing to hand over to). The frame
+        // returns only once the landing half is covered (see
+        // frameReturn), so nothing rims the void early.
+        if (glowEl) glowEl.classList.remove('is-r', 'is-l');
+        if (flightEl) flightEl.classList.remove('is-on');
+        if (p > 0.7) {
+          bookEl.style.boxShadow = `0 0 20px 0 rgb(36 32 29 / ${String(frameReturn(p))})`;
+        }
       }
-    } else if (coverFlight && !coverClosing) {
-      el.style.boxShadow = coverCardShadow(p, 0.5 * (1 - p));
-      bookEl.style.boxShadow = `0 0 20px 0 rgb(36 32 29 / ${String(frameReturn(p))})`;
-      setShade(el, flying.dir === -1 ? String(s * 0.65) : '0', true);
-    } else if (coverFlight) {
-      el.style.boxShadow = coverCardShadow(p, 0.5);
-      setShade(el, flying.dir === -1 ? String(s * 0.65) : '0', true);
     } else {
       el.style.boxShadow = '0 0 22px 8px rgb(36 32 29 / 0)';
-      setShade(el, flying.dir === -1 ? String(s * 0.65) : '0', true);
+      // Middle flights carry no outer shadow: keep the strip off.
+      if (flightEl) flightEl.classList.remove('is-on');
     }
     if (receiving) {
-      setShade(receiving, receivingCovered ? String(p * 0.5) : String(s * 0.45), true);
+      // Covered page (about to disappear under the turning sheet):
+      // holds its exact rest look through the first half, then its own
+      // spine inset dissolves as the flyer settles onto it — invisible
+      // under the landed sheet, and layout() restores rest at finalize
+      // before it can ever be seen again.
+      const q = Math.max(0, 2 * p - 1);
+      setShade(receiving, '0', true);
+      if (receivingCovered) {
+        const coveredFace = receiving.querySelector(
+          flying.dir === 1 ? '.livreor-back' : '.livreor-front',
+        ) as HTMLElement | null;
+        if (coveredFace) {
+          const side = flying.dir === 1 ? '-7px' : '7px';
+          coveredFace.style.boxShadow = `inset ${side} 0 30px -7px rgb(36 32 29 / ${String(0.4 * (1 - q))})`;
+        }
+      }
     }
     if (revealed) {
-      setShade(revealed, String(s * 0.45), true);
+      setShade(revealed, String(Math.sin(Math.PI * Math.max(0, 2 * p - 1)) * 0.45), true);
     }
     if (!coverFlight) {
-      bookEl.style.boxShadow = `0 0 20px 0 rgb(36 32 29 / ${String(0.5 * (1 - 0.7 * s))})`;
+      // The block frame holds its exact rest glow through the first
+      // half, then dips and returns within the second half — nothing
+      // moves on resting pages until the flyer passes edge-on.
+      const dip = p < 0.5 ? 0 : Math.sin(Math.PI * (2 * p - 1));
+      bookEl.style.boxShadow = `0 0 20px 0 rgb(36 32 29 / ${String(0.5 * (1 - 0.7 * dip))})`;
     }
   };
   const paint = () => {
@@ -383,84 +404,61 @@ export function initLivreOr(root: HTMLElement): void {
     peek = null;
     scrubbing = false;
     layout();
-    // Cover flights touch a closed cover (spread open/close, portrait
-    // first/last card): the cover's outer shadow interpolates between
-    // its resting values (see coverStartA/coverEndA) while the frame
-    // stays fully out so no shadow rims the empty half. All other
-    // flights dip the frame progressively instead.
-    const spread = mode() === 'spread';
-    const destClosed = spread && ((dir === 1 && k === total - 1) || (dir === -1 && k === 1));
-    const fromClosed = spread && bookEl.classList.contains('is-closed');
+    // Cover flights touch a closed cover (open/close): the resting
+    // shadow (glow when shut, frame when open) holds through the first
+    // half and only then hands over to the flight strip (see
+    // renderFlight) — killing it here would drop the resting look the
+    // same frame the turn starts. All other flights keep the glow
+    // cleared (it is never armed away from closed) and dip the frame
+    // progressively instead.
+    const destClosed = (dir === 1 && k === total - 1) || (dir === -1 && k === 1);
+    const fromClosed = bookEl.classList.contains('is-closed');
     coverFlight = false;
     coverClosing = false;
-    coverStartA = 0;
-    coverEndA = 0;
-    if (spread) {
-      coverFlight = fromClosed || destClosed;
-      coverClosing = destClosed;
-    } else {
-      const leaving = j === 0 || j === lastCard;
-      const landing = j + dir === 0 || j + dir === lastCard;
-      coverFlight = leaving || landing;
-      coverClosing = landing;
+    coverGlowSide = null;
+    coverFlight = fromClosed || destClosed;
+    coverClosing = destClosed;
+    if (!coverFlight && glowEl) glowEl.classList.remove('is-r', 'is-l');
+    if (coverFlight && fromClosed) {
+      coverGlowSide = k === 0 ? 'is-r' : 'is-l';
+      // layout() just re-armed it for the current k; keep it — the
+      // frozen first half re-asserts it every frame, and renderFlight
+      // yields it only past mid-turn. All synchronous, no paint between.
+    } else if (glowEl) {
+      glowEl.classList.remove('is-r', 'is-l');
     }
     if (coverFlight) bookEl.classList.add('is-airborne');
     measure();
     mv.set(0);
     // The animated shadow lives on the covered page (destination stack):
-    // spread forward lands on the left top, spread backward re-covers
-    // the right top, card backward re-covers the current top. Spread
-    // opening (k = 0 forward) covers nothing, and portrait cover flights
-    // carry the shadow on the card itself — no receiver either way.
+    // forward lands on the left top, backward re-covers the right top.
+    // Opening (k = 0 forward) covers nothing.
     receiving = null;
     receivingCovered = false;
     revealed = null;
-    if (mode() === 'spread') {
-      flying = { kind: 'sheet', index: dir === 1 ? k : k - 1, dir };
-      // Cover flights land on the cover itself: no covered-page overlay,
-      // or its shaded sliver stays visible past the landing fore-edge
-      // while the cover is still foreshortened and reads as a second
-      // shadow. The revealed page keeps its progressive hump.
-      // Endpoint alphas follow the resting covers (both rest with an outer
-      // shadow now): the flight linearly interpolates between them.
-      if (coverFlight) {
-        coverStartA = fromClosed ? 0.6 : 0;
-        coverEndA = coverClosing ? 0.6 : 0;
-      } else {
-        const covered = dir === 1 ? k - 1 : k;
-        if (covered >= 0 && covered < sheets.length) {
-          receiving = sheets[covered] as HTMLElement;
-          receivingCovered = true;
-        }
-      }
-      if (dir === 1 && k + 1 < sheets.length) {
-        revealed = sheets[k + 1] as HTMLElement;
-        // The landing right page uncovers progressively as the flyer
-        // lifts — its text is there from the first frame, so its folio
-        // must be too. layout() hid it at rest; switch it back on for
-        // the flight (finalize re-hides whatever shouldn't show).
-        revealed.querySelectorAll('.livreor-folio').forEach((f) => {
-          (f as HTMLElement).style.display = '';
-        });
-      }
-    } else {
-      flying = { kind: 'card', index: dir === 1 ? j : j - 1, dir };
-      if (!coverFlight) {
-        if (dir === -1) {
-          receiving = cards[j] as HTMLElement;
-          receivingCovered = true;
-        } else if (j + 1 < cards.length) {
-          receiving = cards[j + 1] as HTMLElement;
-        }
-      }
-      if (dir === -1) {
-        // The returning card rests hidden; stage it at full fold first.
-        const el = cards[flying.index] as HTMLElement;
-        el.style.display = 'block';
-        el.style.transform = 'rotateY(-180deg)';
+    flying = { index: dir === 1 ? k : k - 1, dir };
+    // Cover flights land on the cover itself: no covered-page overlay,
+    // or its shaded sliver stays visible past the landing fore-edge
+    // while the cover is still foreshortened and reads as a second
+    // shadow. The revealed page keeps its progressive hump.
+    if (!coverFlight) {
+      const covered = dir === 1 ? k - 1 : k;
+      if (covered >= 0 && covered < sheets.length) {
+        receiving = sheets[covered] as HTMLElement;
+        receivingCovered = true;
       }
     }
-    const el = (flying.kind === 'sheet' ? sheets : cards)[flying.index] as HTMLElement;
+    if (dir === 1 && k + 1 < sheets.length) {
+      revealed = sheets[k + 1] as HTMLElement;
+      // The landing right page uncovers progressively as the flyer
+      // lifts — its text is there from the first frame, so its folio
+      // must be too. layout() hid it at rest; switch it back on for
+      // the flight (finalize re-hides whatever shouldn't show).
+      revealed.querySelectorAll('.livreor-folio').forEach((f) => {
+        (f as HTMLElement).style.display = '';
+      });
+    }
+    const el = sheets[flying.index] as HTMLElement;
     el.style.zIndex = '1000';
     el.classList.add('is-flying');
     // Paint the resting state into every inline style from p = 0, so no
@@ -477,10 +475,10 @@ export function initLivreOr(root: HTMLElement): void {
     revealed = null;
     coverFlight = false;
     coverClosing = false;
+    coverGlowSide = null;
     controls = null;
     if (commit) {
-      if (f.kind === 'sheet') k += f.dir;
-      else j += f.dir;
+      k += f.dir;
     }
     mv.set(0);
     layout();
@@ -495,8 +493,7 @@ export function initLivreOr(root: HTMLElement): void {
     if (flying) finalize(true);
     if (!canTurnHere(dir)) return;
     if (reduceMotion()) {
-      if (mode() === 'spread') k += dir;
-      else j += dir;
+      k += dir;
       layout();
       renderCount();
       writeVisible();
@@ -597,7 +594,7 @@ export function initLivreOr(root: HTMLElement): void {
   const applyPeek = (v: number) => {
     peekV = v;
     if (!peek) return;
-    const el = (peek.kind === 'sheet' ? sheets : cards)[peek.index] as HTMLElement;
+    const el = sheets[peek.index] as HTMLElement;
     el.style.transform = `rotateY(${peek.dir === 1 ? -28 * v : -180 + 28 * v}deg)`;
     setShade(el, String(v * 0.35), true);
   };
@@ -650,15 +647,13 @@ export function initLivreOr(root: HTMLElement): void {
       clearPeek(false);
       return;
     }
-    const kind = (mode() === 'spread' ? 'sheet' : 'card') as 'sheet' | 'card';
-    if (!peek || peek.dir !== want || peek.kind !== kind) {
+    if (!peek || peek.dir !== want) {
       clearPeek(true);
       peek = {
-        kind,
-        index: want === 1 ? (kind === 'sheet' ? k : j) : kind === 'sheet' ? k - 1 : j - 1,
+        index: want === 1 ? k : k - 1,
         dir: want,
       };
-      const el = (kind === 'sheet' ? sheets : cards)[peek.index] as HTMLElement;
+      const el = sheets[peek.index] as HTMLElement;
       el.style.zIndex = '1000';
     }
     scrubTo(want === 1 ? (x - 0.75) / 0.25 : (0.25 - x) / 0.25);
@@ -690,21 +685,11 @@ export function initLivreOr(root: HTMLElement): void {
     } else if (auto && autoTimer === null && !flying) scheduleAuto(AUTO_PAUSE);
   });
 
-  mq.addEventListener('change', () => {
-    if (flying) finalize(false);
-    // Carry position across decks: spread k shows cards 2k-1/2k.
-    if (mode() === 'card') j = toCardIndex(k, total, lastCard);
-    else k = toSpreadIndex(j, total, lastCard);
-    layout();
-    renderCount();
-    writeVisible();
-  });
-
   layout();
   renderCount();
   writeVisible();
   // The book opens itself shortly after load; every later turn chains
-  // off landings via finalize. Direct manipulation stops it for good.
+  // off landings via finalize.
   scheduleAuto(AUTO_FIRST_DELAY);
 }
 

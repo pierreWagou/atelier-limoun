@@ -209,8 +209,7 @@
     opacity: 0;
   }
 
-  .livreor-front .livreor-shade,
-  .livreor-card .livreor-shade {
+  .livreor-front .livreor-shade {
     background:
       linear-gradient(
         to right,
@@ -238,33 +237,6 @@
       );
   }
 
-  .livreor-cards {
-    display: none;
-  }
-
-  @media (max-width: 47.9375rem) {
-    .livreor-sheets {
-      display: none;
-    }
-
-    .livreor-cards {
-      display: block;
-      position: relative;
-      aspect-ratio: 3 / 4;
-      max-width: 26rem;
-      margin-inline: auto;
-    }
-  }
-
-  .livreor-card {
-    position: absolute;
-    inset: 0;
-    overflow: hidden;
-    background: var(--color-cream);
-    border: 1px solid var(--color-hairline);
-    backface-visibility: hidden;
-  }
-
   /* Empty photo slot (owner hasn't added testimonial photos yet): cream
      page with a hairline frame instead of a flat grey slab, so the half
      reads as designed whitespace rather than a shadow. */
@@ -285,13 +257,9 @@
     background: color-mix(in srgb, var(--color-ink) 5%, transparent);
   }
 
-  /* Without JS both decks stack as a readable list (cards hidden to avoid
-     duplicating content). Higher specificity keeps these above the
-     geometry rules without relying on source order. */
-  html:not(.js) .livreor-book .livreor-cards {
-    display: none;
-  }
-
+  /* Without JS the sheets stack as a readable list. Higher specificity
+     keeps these above the geometry rules without relying on source
+     order. */
   html:not(.js) .livreor-book .livreor-sheets {
     aspect-ratio: auto;
   }
@@ -317,45 +285,81 @@
     height: 100%;
   }
 
-  /* Closed book: the shadow lives on the cover itself, never on the block
-     frame — nothing rims the void half (landscape) or floats detached
-     (portrait). Resting covers carry their own outer shadow; flying sheets
-     and cards are excluded so turns keep progress-only shading. The cover
-     rules key off is-shut-front/is-shut-back (never bare is-closed), so a
-     turned-away cover can't paint a second outer shadow under the flyer —
-     some engines rasterize backface-culled faces' shadows. */
+  /* Closed book: the shadow lives on the cover itself, never on the
+     block frame — nothing rims the void half. The resting OUTER glow
+     is painted by .livreor-glow below (a transparent overlay the exact
+     size of the cover half, outside the clipped book), so it survives
+     engines without overflow-clip-margin support; the faces here keep
+     only their inset spine shading and never double up. Flying sheets
+     are excluded so turns keep progress-only shading. The cover rules
+     key off is-shut-front/is-shut-back (never bare is-closed), so a
+     turned-away cover can't paint a second outer shadow under the
+     flyer — some engines rasterize backface-culled faces' shadows. */
   .livreor-book.is-closed {
     box-shadow: none;
   }
-  @media (min-width: 48rem) {
-    .livreor-book.is-shut-front:not(.is-airborne)
-      .livreor-sheet:first-child:not(.is-flying)
-      > .livreor-front {
-      /* No hairline on the outer edge: it would read as a second line
-         between the shadow band and the cover. */
-      border-right: 0;
-      box-shadow:
-        inset 7px 0 30px -7px color-mix(in srgb, var(--color-ink) 40%, transparent),
-        18px 0 26px 0 color-mix(in srgb, var(--color-ink) 60%, transparent);
-    }
-
-    .livreor-book.is-shut-back:not(.is-airborne)
-      .livreor-sheet:last-child:not(.is-flying)
-      > .livreor-back {
-      /* Outer shadow lives on the outer (left) edge, flush — no spread
-         contraction and no hairline, so edge, band and cover read as one. */
-      border-left: 0;
-      box-shadow:
-        inset -7px 0 30px -7px color-mix(in srgb, var(--color-ink) 40%, transparent),
-        -18px 0 26px 0 color-mix(in srgb, var(--color-ink) 60%, transparent);
-    }
+  .livreor-book.is-shut-front:not(.is-airborne)
+    .livreor-sheet:first-child:not(.is-flying)
+    > .livreor-front {
+    /* No hairline on the outer edge: it would read as a second line
+       between the shadow band and the cover. */
+    border-right: 0;
+    box-shadow: inset 7px 0 30px -7px color-mix(in srgb, var(--color-ink) 40%, transparent);
   }
 
-  @media (max-width: 47.9375rem) {
-    .livreor-book.is-closed:not(.is-airborne) .livreor-card:first-child:not(.is-flying),
-    .livreor-book.is-closed:not(.is-airborne) .livreor-card:last-child:not(.is-flying) {
-      box-shadow: 0 0 20px 0 color-mix(in srgb, var(--color-ink) 50%, transparent);
-    }
+  .livreor-book.is-shut-back:not(.is-airborne)
+    .livreor-sheet:last-child:not(.is-flying)
+    > .livreor-back {
+    /* No hairline on the outer edge: it would read as a second line
+       between the shadow band and the cover. */
+    border-left: 0;
+    box-shadow: inset -7px 0 30px -7px color-mix(in srgb, var(--color-ink) 40%, transparent);
+  }
+
+  /* Resting closed-cover glow, painted OUTSIDE the clipped book: this
+     strip overlays the cover half exactly (transparent, clicks pass
+     through) so only its outer spill shows — past the book edge, where
+     no ancestor clips. Driven from layout()/startFlight(); hidden
+     during flights (the flyer paints its own) and everywhere open. */
+  .livreor-glow {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 50%;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .livreor-glow.is-r {
+    right: 0;
+    opacity: 1;
+    box-shadow: 18px 0 26px 0 color-mix(in srgb, var(--color-ink) 60%, transparent);
+  }
+
+  .livreor-glow.is-l {
+    left: 0;
+    opacity: 1;
+    box-shadow: -18px 0 26px 0 color-mix(in srgb, var(--color-ink) 60%, transparent);
+  }
+
+  /* Flight shadow carrier: a plain box morphing to the turning page's
+     projected footprint (full half flat, sliver edge-on), positioned
+     every frame from renderFlight, outside the clipped,
+     3D-transformed book — the flyer's own outer shadow is cut or
+     dropped there on some engines, and zero-area boxes rasterize to
+     nothing everywhere, so the strip always carries real dimensions.
+     One carrier only (the sheet paints no outer shadow mid-flight), so
+     engines never double up. */
+  .livreor-flight {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .livreor-flight.is-on {
+    opacity: 1;
   }
 
   /* Cover flights (spread open/close, portrait first/last card): the block
@@ -367,6 +371,23 @@
      progressively back to full at landing. */
   .livreor-book.is-airborne {
     box-shadow: none;
+  }
+
+  /* Small book: the arrows leave the visual flow so the spread takes the
+     full row — drag and autoplay turn pages. The buttons stay in the
+     accessibility tree for assistive tech and keyboard users. */
+  @media (max-width: 47.9375rem) {
+    [data-book-nav] {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border-width: 0;
+    }
   }
 
   /* Folio: one number per testimonial (photo + text), set at build time
@@ -392,20 +413,21 @@
     display: flex;
     flex-direction: column;
     justify-content: center;
-    padding: 2rem;
+    padding: 1rem;
     text-align: center;
-    font-size: 1.125rem;
+    font-size: 0.875rem;
   }
 
   /* Length-adaptive size, set at build time from the character count
      (see lenClass in LivreOr): short quotes breathe large, long ones
-     shrink to fit without overflowing the fixed-aspect page. */
+     shrink to fit without overflowing the fixed-aspect page. Base is
+     the small-book ramp; the desktop bump lives below. */
   .livreor-quote.livreor-len-m {
-    font-size: 1rem;
+    font-size: 0.8125rem;
   }
 
   .livreor-quote.livreor-len-l {
-    font-size: 0.875rem;
+    font-size: 0.75rem;
   }
 
   @media (min-width: 48rem) {
@@ -475,24 +497,25 @@
   }
 
   /* Hardcovers: solid sage boards with cream type. The inset vignette is
-     constant paint; mid-turn shading rides the progress-driven overlay. */
+     constant paint; mid-turn shading rides the progress-driven overlay.
+     Base is the small-book ramp (no min-height: the aspect box governs);
+     desktop restores roomier paint. */
   .livreor-cover {
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 1rem;
-    min-height: 22rem;
+    gap: 0.75rem;
     background: var(--color-sage);
     color: var(--color-cream);
     text-align: center;
-    padding: 2rem;
+    padding: 1rem;
     box-shadow: inset 0 0 30px 0 color-mix(in srgb, var(--color-ink) 25%, transparent);
   }
 
   .livreor-cover-title {
     font-family: var(--font-display);
-    font-size: 1.75rem;
+    font-size: 1.125rem;
     line-height: 1.1;
     margin: 0;
   }
@@ -501,7 +524,13 @@
      type must sit no closer to the edge than the testimonials. */
   @media (min-width: 48rem) {
     .livreor-cover {
+      min-height: 22rem;
       padding: 2.75rem;
+      gap: 1rem;
+    }
+
+    .livreor-cover-title {
+      font-size: 1.75rem;
     }
   }
 
@@ -510,6 +539,19 @@
     font-size: 0.8125rem;
     letter-spacing: 0.12em;
     text-transform: uppercase;
+  }
+
+  /* Small book: tighten the folio into its corner and shrink the back
+     cover imprint so neither crowds a 150px page. */
+  @media (max-width: 47.9375rem) {
+    .livreor-folio {
+      right: 0.625rem;
+      bottom: 0.375rem;
+    }
+
+    .livreor-cover-name {
+      font-size: 0.6875rem;
+    }
   }
 
   .gallery-marquee.marquee-paused {

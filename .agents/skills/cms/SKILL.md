@@ -13,7 +13,7 @@ The CMS owns **content**, `site/` owns **design**. Editorial copy, images, price
 |---|---|---|
 | **Global settings** (singleton) | site name, tagline, contact, `logo` (single media), `socialLinks`, footer text, `galleryTitle`, CTA (`ctaTitle`, `ctaButtonLabel`), labels (`moreLabel`, `stepsTitle`, `formulesTitle`, `detailsTitle`, `testimonialsTitle`, `pricePrefix`, `includesLabel`) | header, nav, footer, CTA band, section titles on every route |
 | **Home** (singleton) | title, subtitle, `heroImage`, intro, `heroBaseline`, `prestationsTitle`, `storiesTitle`, `storiesLinkLabel` | `/` hero, prestations band, gallery carousel |
-| **Prestation** (collection) | title, slug, `intro`, `heroImage`, `excerpt` (card text), `kicker` (brown card kicker), `steps`, `formules` (name/description/price), `testimonials`, `practicalDetails` | `/toiles`, `/papeterie` detail template; cards on `/` |
+| **Prestation** (collection) | title, slug, `intro`, `heroImage`, `excerpt` (card text), `kicker` (brown card kicker), `steps`, `formules` (name/description/price), `testimonials`, `details` (title/text/image) | `/toiles`, `/papeterie` detail template; cards on `/` |
 | **Galerie** (collection) | title, slug, description, cover + gallery, `order` | `/galerie` mosaic, detail pages, home carousel |
 | **Page** (draft & publish) | title, slug, richtext `content`, `heroImage` | generic `/[slug]` routes (`a-propos`, `mentions-legales`, …) — never `contact` (contact single type owns `/contact`) or `accueil` (hero is 100% Home singleton; `Accueil` nav label is hardcoded) |
 | **Contact form** (singleton) + **Message de contact** (collection, admin-only) | form def as before; messages hold one entry per submission (columns + `extra` JSON) | `/contact` form posts to `POST /api/contact/submit` (custom public route: validates, honeypots, throttles, saves, emails owner). Public role holds only that route; CRUD stays admin-only |
@@ -27,7 +27,7 @@ Conventions: `~~double-tilde~~` segments in richtext are author notes — stripp
 
 ## Working with content (via `strapi-local`, `strapi-staging`, `strapi-prod`)
 
-The repo `opencode.json` defines one MCP server per CMS tier (`oauth: false`, `Authorization: Bearer {file:./.secrets/strapi-<tier>-token}`). Writes are allowed on local only — staging and prod write tools are denied in `opencode.json` permissions, so those tiers are read-only for agents. Check `opencode mcp list`.
+The repo `.opencode/opencode.json` defines one MCP server per CMS tier (`oauth: false`, `Authorization: Bearer {file:./.secrets/strapi-<tier>-token}`). Writes are allowed on local only — staging and prod write tools are denied in `opencode.json` permissions, so those tiers are read-only for agents. Check `opencode mcp list`.
 
 - **local** (`http://localhost:1337/mcp`): dev token seeded by bootstrap (`local-mcp`, full admin permissions), stored in gitignored `.secrets/strapi-local-token`. Full read/write.
 - **staging** (`https://staging-cms.atelierlimoun.fr/mcp`): token created manually in the staging admin (Settings → API Tokens), pasted into `.secrets/strapi-staging-token`. Reads only.

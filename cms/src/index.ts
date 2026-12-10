@@ -176,6 +176,7 @@ async function seedDemoContent({ strapi }: { strapi: Core.Strapi }) {
     if (await seedDemoPages({ strapi })) seeded = true;
     if (await seedContactForm({ strapi })) seeded = true;
     await backfillPrestationKickers({ strapi });
+    await backfillPrestationDetails({ strapi });
     await seedPrestations({ strapi });
 
     if (seeded) strapi.log.info('Demo content seeded');
@@ -325,6 +326,56 @@ async function backfillPrestationKickers({ strapi }: { strapi: Core.Strapi }) {
     }
   }
 }
+// One-time migration for the practicalDetails → details split: the old
+// richtext blob is dropped with the schema change, so restore its paragraphs
+// as structured items (owner copy kept verbatim). Only fills entries whose
+// details are still empty — never touches owner-edited items.
+async function backfillPrestationDetails({ strapi }: { strapi: Core.Strapi }) {
+  const defaults: Record<string, { title: string; text: string }[]> = {
+    toiles: [
+      {
+        title: 'Réservation',
+        text: 'Les réservations sont confirmées une fois le devis signé et après versement d’un acompte.',
+      },
+      {
+        title: 'Délais et livraison',
+        text: 'Après le mariage, je travaille votre toile en atelier, précise les détails et assure la cohérence de votre œuvre. J’applique un vernis et vous expédie la toile dans un délai de 6 à 8 semaines après la prestation.',
+      },
+      {
+        title: 'Déplacement et hébergement',
+        text: 'Les frais de déplacements sont à la charge du client.\n\nAu-delà de 50km autour de l’atelier (Vaucluse), un hébergement est à prévoir et sera ajouté aux frais de déplacements.',
+      },
+    ],
+    papeterie: [
+      {
+        title: 'Impression',
+        text: 'Les aquarelles sont imprimées chez un imprimeur provençal sur du papier de haute qualité.',
+      },
+      {
+        title: 'Tarifs',
+        text: 'Les tarifs varient en fonction du nombre d’illustrations, d’éléments de papeterie différents et de la quantité d’éléments à imprimer.\n\nTarifs exprimés en euros nets. TVA non applicable, article 293 B du CGI.',
+      },
+    ],
+  };
+  for (const [slug, details] of Object.entries(defaults)) {
+    const entries = await strapi.documents('api::prestation.prestation').findMany({
+      filters: { slug },
+      populate: ['details'],
+    });
+    const entry = entries[0] as unknown as Record<string, unknown> | undefined;
+    if (!entry) continue;
+    const current = entry.details as unknown[] | undefined;
+    if (current && current.length > 0) continue;
+    await strapi.documents('api::prestation.prestation').update({
+      documentId: entry.documentId as string,
+      data: { details },
+    });
+    // Entries are published: push the backfill to the published version too.
+    await strapi.documents('api::prestation.prestation').publish({
+      documentId: entry.documentId as string,
+    });
+  }
+}
 async function seedPrestations({ strapi }: { strapi: Core.Strapi }) {
   // Per-slug guards keep existing editorial content untouched while still
   // backfilling demo prestations missing from the database.
@@ -357,6 +408,13 @@ async function seedPrestations({ strapi }: { strapi: Core.Strapi }) {
         { quote: 'Une toile magnifique, merci !', author: 'Marie' },
         { quote: 'Un moment inoubliable pendant notre mariage.', author: 'Sophie' },
         { quote: 'Nous la regardons chaque jour avec bonheur.', author: 'Camille' },
+      ],
+      details: [
+        { title: 'Délais', text: 'Comptez quelques semaines entre la commande et la livraison.' },
+        {
+          title: 'Livraison',
+          text: 'Remise en main propre en Provence ou envoi soigné partout ailleurs.',
+        },
       ],
     },
     {
@@ -392,6 +450,13 @@ async function seedPrestations({ strapi }: { strapi: Core.Strapi }) {
         { quote: 'Une papeterie à notre image, merci !', author: 'Léa' },
         { quote: 'Des détails que nos invités ont adorés.', author: 'Emma' },
         { quote: 'Tout était parfait, du début à la fin.', author: 'Chloé' },
+      ],
+      details: [
+        {
+          title: 'Délais',
+          text: 'Prévoyez deux mois avant le jour J pour la création et l’impression.',
+        },
+        { title: 'Tarifs', text: 'Chaque projet est sur mesure : demandez un devis détaillé.' },
       ],
     },
   ];

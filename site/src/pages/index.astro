@@ -1,14 +1,13 @@
 ---
 import CtaContact from '../components/CtaContact.astro';
-import GalerieCarousel from '../components/GalerieCarousel.astro';
+import LivreOr from '../components/LivreOr.astro';
 import PrestationCard from '../components/PrestationCard.astro';
 import Base from '../layouts/Base.astro';
 import { renderCmsContent } from '../lib/markdown';
 import { excerptOf } from '../lib/seo';
-import { getGaleries, getGlobal, getHome, getPrestations, mediaUrl } from '../lib/strapi';
+import { getGlobal, getHome, getPrestations, mediaUrl } from '../lib/strapi';
 
 const home = await getHome();
-const galeries = await getGaleries();
 const prestations = await getPrestations().catch(() => []);
 const global = await getGlobal().catch(() => null);
 const hero = mediaUrl(home.heroImage);
@@ -18,8 +17,8 @@ const baseline = home.heroBaseline;
 const subtitle = home.subtitle ?? undefined;
 const intro = home.intro;
 const prestationsTitle = home.prestationsTitle ?? 'Prestations';
-const storiesTitle = home.storiesTitle ?? 'Galerie';
-const storiesLinkLabel = home.storiesLinkLabel ?? 'Découvrir la galerie';
+const testimonialsTitle = global?.testimonialsTitle ?? "Les mots d'amour de nos mariés";
+const testimonials = prestations.flatMap((prestation) => prestation.testimonials ?? []);
 const ctaTitle = global?.ctaTitle ?? 'Une question ?';
 const ctaSubtitle = global?.ctaSubtitle;
 const ctaButtonLabel = global?.ctaButtonLabel ?? 'Parlons de votre projet';
@@ -41,7 +40,7 @@ const moreLabel = global?.moreLabel ?? 'En savoir +';
       <h1 class="mt-0 text-[2.5rem] leading-[1.05]">{heroTitle}</h1>
       {home.subtitle && <p class="text-[1rem] leading-[1.4]">{home.subtitle}</p>}
       {intro && <div class="content text-[1rem] leading-[1.4]" set:html={renderCmsContent(intro)} />}
-      {baseline && <p class="text-taupe text-[0.875rem] leading-[1.2] uppercase">{baseline}</p>}
+      {baseline && <p class="text-taupe text-[1rem] leading-[1.2] uppercase">{baseline}</p>}
     </div>
   </section>
 
@@ -53,15 +52,7 @@ const moreLabel = global?.moreLabel ?? 'En savoir +';
           <ul class="grid justify-center gap-6 p-0 m-0 list-none grid-cols-[repeat(auto-fit,minmax(min(16rem,100%),20rem))]">
             {prestations.map((prestation) => (
               <li>
-                <PrestationCard prestation={prestation} />
-                <p class="mt-4 mb-0 text-center">
-                  <a
-                    class="inline-flex min-w-[10.1875rem] min-h-[1.8125rem] items-center justify-center px-4 border border-cream rounded-full no-underline text-cream text-[1rem] uppercase"
-                    href={`/${prestation.slug}`}
-                  >
-                    {moreLabel}
-                  </a>
-                </p>
+                <PrestationCard prestation={prestation} moreLabel={moreLabel} />
               </li>
             ))}
           </ul>
@@ -70,12 +61,7 @@ const moreLabel = global?.moreLabel ?? 'En savoir +';
     )
   }
 
-  <GalerieCarousel
-    galeries={galeries}
-    title={storiesTitle}
-    linkLabel={storiesLinkLabel}
-    linkHref="/galerie"
-  />
+  <LivreOr testimonials={testimonials} title={testimonialsTitle} />
 
   <CtaContact title={ctaTitle} subtitle={ctaSubtitle} buttonLabel={ctaButtonLabel} buttonHref="/contact" />
 </Base>

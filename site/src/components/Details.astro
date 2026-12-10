@@ -1,0 +1,51 @@
+---
+import { renderCmsContent } from '../lib/markdown';
+import { mediaUrl, type StrapiDetail } from '../lib/strapi';
+
+interface Props {
+  details: StrapiDetail[];
+  title: string;
+}
+
+const { details, title } = Astro.props;
+---
+
+{
+  details.length > 0 && (
+    <section aria-label={title}>
+      <h2 class="section-title mb-10 text-[2.25rem] md:text-[3rem] leading-[1.05]">{title}</h2>
+      <ul
+        class:list={[
+          'grid gap-6 p-0 m-0 list-none mx-auto',
+          details.length <= 2
+            ? 'max-w-[51rem] grid-cols-1 sm:grid-cols-2'
+            : 'max-w-[77rem] grid-cols-1 md:grid-cols-3',
+        ]}
+      >
+        {details.map((detail) => {
+          const cover = mediaUrl(detail.image);
+          return (
+            <li class="rounded border border-hairline p-5">
+              {cover && (
+                <img
+                  src={cover}
+                  alt={detail.title ?? ''}
+                  loading="lazy"
+                  class="block w-full aspect-[4/3] object-cover rounded mb-4"
+                />
+              )}
+              {detail.title && (
+                <h3 class="mt-0 mb-4 text-center text-[1.1875rem] md:text-[1.5rem] leading-[1.05]">
+                  {detail.title}
+                </h3>
+              )}
+              {detail.text && (
+                <div class="content" set:html={renderCmsContent(detail.text)} />
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  )
+}

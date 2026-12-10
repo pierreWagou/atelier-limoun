@@ -1,0 +1,245 @@
+---
+import { mediaUrl, type StrapiTestimonial } from '../lib/strapi';
+
+interface Props {
+  testimonials: StrapiTestimonial[];
+  title: string;
+}
+
+const { testimonials, title } = Astro.props;
+
+// The design sets the title as "Les mots d'❤︎ de nos mariés" — the heart
+// stands in for the word "amour". The CMS keeps the plain word; the
+// substitution happens here so owner copy stays verbatim (and audible).
+const titleParts = title.split(/(amour)/i);
+
+const n = testimonials.length;
+// Landscape sheets (double-sided, rigid flip around the spine):
+// sheet 0 = cover / photo0, sheet i = quote(i-1) / photo(i),
+// sheet n = quote(n-1) / back cover. Turning sheet k shows spread k.
+
+// Handwriting voice per testimonial: a stable rotation through the curated
+// set, so adjacent pages always differ yet each author keeps their voice
+// across loads, decks, and CMS re-seeds (same position = same voice).
+const HAND_FONTS = ['font-hand-1', 'font-hand-2', 'font-hand-3'];
+const handClass = (i: number) => HAND_FONTS[i % HAND_FONTS.length];
+// Word lists for the write-on animation (see .livreor-w): words, not chars,
+// so lines still wrap naturally and assistive tech hears whole words. The
+// spans themselves are built inline in markup below — frontmatter is plain
+// TS and can't contain JSX.
+const STEP = 0.07;
+const AUTHOR_PAUSE = 0.2;
+const splitWords = (quote: string | undefined) => (quote ?? '').split(' ').filter((w) => w.length > 0);
+const authorDelay = (quote: string | undefined) =>
+  `${(splitWords(quote).length * STEP + AUTHOR_PAUSE).toFixed(2)}s`;
+// Length tier for adaptive type size (see .livreor-len-*): short quotes
+// breathe large, long ones shrink to fit the fixed-aspect page.
+const lenClass = (quote: string | undefined) => {
+  const n = (quote ?? '').length;
+  return n > 140 ? 'livreor-len-l' : n > 70 ? 'livreor-len-m' : 'livreor-len-s';
+};
+---
+
+{
+  testimonials.length > 0 && (
+    <section aria-label={title}>
+      <h2
+        class="section-title mb-10 text-[2.25rem] md:text-[3rem] leading-[1.05]"
+        aria-label={title}
+      >
+        {titleParts.map((part) =>
+          part.toLowerCase() === 'amour' ? (
+            <>
+              <svg
+                class="text-taupe align-baseline mx-[0.1em]"
+                viewBox="0 0 24 24"
+                width="0.9em"
+                height="0.9em"
+                fill="currentColor"
+                aria-hidden="true"
+              >
+                <path d="M12 21s-7.5-4.9-10-9.5C.5 8 2.5 4.5 6 4.5c2 0 3.5 1.1 4.5 2.7C11.5 5.6 13 4.5 15 4.5c3.5 0 5.5 3.5 4 7-2.5 4.6-7 8.5-7 8.5z" />
+              </svg>
+              <span class="sr-only">amour</span>
+            </>
+          ) : (
+            part
+          ),
+        )}
+      </h2>
+      <div data-livreor>
+        <div class="flex items-center gap-2">
+          <button
+            class="flex-none bg-transparent border-0 text-ink text-[1.5rem] leading-none cursor-pointer px-1 min-w-[2.75rem] min-h-[2.75rem]"
+            type="button"
+            data-book-nav="prev"
+            aria-label="Témoignage précédent"
+          >
+            ‹
+          </button>
+          <div class="relative flex-1 min-w-0 mx-auto w-full max-w-[52rem]">
+            <div class="livreor-glow" aria-hidden="true" />
+            <div class="livreor-book" data-book>
+              <div class="livreor-sheets" data-sheets>
+                <div class="livreor-sheet" data-sheet="0">
+                  <div class="livreor-face livreor-front">
+                    <div class="livreor-page livreor-cover">
+                      <span class="livreor-cover-title">
+                        {titleParts.map((part) =>
+                          part.toLowerCase() === 'amour' ? (
+                            <>
+                              <svg
+                                class="text-cream align-baseline mx-[0.1em]"
+                                viewBox="0 0 24 24"
+                                width="0.9em"
+                                height="0.9em"
+                                fill="currentColor"
+                                aria-hidden="true"
+                              >
+                                <path d="M12 21s-7.5-4.9-10-9.5C.5 8 2.5 4.5 6 4.5c2 0 3.5 1.1 4.5 2.7C11.5 5.6 13 4.5 15 4.5c3.5 0 5.5 3.5 4 7-2.5 4.6-7 8.5-7 8.5z" />
+                              </svg>
+                              <span class="sr-only">amour</span>
+                            </>
+                          ) : (
+                            part
+                          ),
+                        )}
+                      </span>
+                    </div>
+                    <div class="livreor-shade" data-shade aria-hidden="true" />
+                  </div>
+                  <div class="livreor-face livreor-back">
+                    <div class="livreor-page livreor-photo">
+                      {(() => {
+                        const cover = mediaUrl(testimonials[0].image);
+                        return cover ? (
+                          <img
+                            src={cover}
+                            alt={testimonials[0].image?.alternativeText ?? ''}
+                            class="block w-full h-full aspect-[4/3] object-cover rounded-none"
+                            loading="lazy"
+                            draggable="false"
+                          />
+                        ) : (
+                          <span class="livreor-photo-empty" aria-hidden="true"><span class="livreor-photo-frame" /></span>
+                        );
+                      })()}
+                      
+                    </div>
+                    <div class="livreor-shade" data-shade aria-hidden="true" />
+                  </div>
+                </div>
+                {testimonials.map((t, i) =>
+                  i < n - 1 ? (
+                    <div class="livreor-sheet" data-sheet={i + 1}>
+                      <div class="livreor-face livreor-front">
+                        <div class={`livreor-page livreor-quote ${handClass(i)} ${lenClass(t.quote)}`}>
+                          <blockquote class="m-0 mb-2 leading-[1.6]">
+                            {splitWords(t.quote).map((w, wi, arr) => (
+                              <>
+                                <span class="livreor-w" style={`--d:${(wi * STEP).toFixed(2)}s`}>{w}</span>
+                                {wi < arr.length - 1 ? ' ' : ''}
+                              </>
+                            ))}
+                          </blockquote>
+                          {t.author && (
+                            <p
+                              class="m-0 text-taupe text-[0.75rem] md:text-[0.9375rem] livreor-w"
+                              style={`--d:${authorDelay(t.quote)}`}
+                            >
+                              — {t.author}
+                            </p>
+                          )}
+                          <span class="livreor-folio text-taupe text-[0.8125rem] tabular-nums">{i + 1} / {n}</span>
+                        </div>
+                        <div class="livreor-shade" data-shade aria-hidden="true" />
+                      </div>
+                      <div class="livreor-face livreor-back">
+                        <div class="livreor-page livreor-photo">
+                          {(() => {
+                            const cover = mediaUrl(testimonials[i + 1].image);
+                            return cover ? (
+                              <img
+                                src={cover}
+                                alt={testimonials[i + 1].image?.alternativeText ?? ''}
+                                class="block w-full h-full aspect-[4/3] object-cover rounded-none"
+                                loading="lazy"
+                                draggable="false"
+                              />
+                            ) : (
+                              <span class="livreor-photo-empty" aria-hidden="true"><span class="livreor-photo-frame" /></span>
+                            );
+                          })()}
+                          
+                        </div>
+                        <div class="livreor-shade" data-shade aria-hidden="true" />
+                      </div>
+                    </div>
+                  ) : null,
+                )}
+                <div class="livreor-sheet" data-sheet={n}>
+                  <div class="livreor-face livreor-front">
+                    <div class={`livreor-page livreor-quote ${handClass(n - 1)} ${lenClass(testimonials[n - 1].quote)}`}>
+                      <blockquote class="m-0 mb-2 leading-[1.6]">
+                        {splitWords(testimonials[n - 1].quote).map((w, wi, arr) => (
+                          <>
+                            <span class="livreor-w" style={`--d:${(wi * STEP).toFixed(2)}s`}>{w}</span>
+                            {wi < arr.length - 1 ? ' ' : ''}
+                          </>
+                        ))}
+                      </blockquote>
+                      {testimonials[n - 1].author && (
+                        <p
+                          class="m-0 text-taupe text-[0.75rem] md:text-[0.9375rem] livreor-w"
+                          style={`--d:${authorDelay(testimonials[n - 1].quote)}`}
+                        >
+                          — {testimonials[n - 1].author}
+                        </p>
+                      )}
+                      <span class="livreor-folio text-taupe text-[0.8125rem] tabular-nums">{n} / {n}</span>
+                    </div>
+                    <div class="livreor-shade" data-shade aria-hidden="true" />
+                  </div>
+                  <div class="livreor-face livreor-back">
+                    <div class="livreor-page livreor-cover">
+                      <svg
+                        class="text-cream"
+                        viewBox="0 0 24 24"
+                        width="2rem"
+                        height="2rem"
+                        fill="currentColor"
+                        aria-hidden="true"
+                      >
+                        <path d="M12 21s-7.5-4.9-10-9.5C.5 8 2.5 4.5 6 4.5c2 0 3.5 1.1 4.5 2.7C11.5 5.6 13 4.5 15 4.5c3.5 0 5.5 3.5 4 7-2.5 4.6-7 8.5-7 8.5z" />
+                      </svg>
+                      <span class="livreor-cover-name">Atelier Limoun</span>
+                    </div>
+                    <div class="livreor-shade" data-shade aria-hidden="true" />
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="livreor-flight" aria-hidden="true" />
+          </div>
+          <button
+            class="flex-none bg-transparent border-0 text-ink text-[1.5rem] leading-none cursor-pointer px-1 min-w-[2.75rem] min-h-[2.75rem]"
+            type="button"
+            data-book-nav="next"
+            aria-label="Témoignage suivant"
+          >
+            ›
+          </button>
+        </div>
+        <p class="sr-only" data-book-count aria-live="polite">
+          Couverture
+        </p>
+      </div>
+    </section>
+  )
+}
+
+<script>
+  import { initAllLivreOr } from './livre-or';
+
+  initAllLivreOr();
+</script>

@@ -60,9 +60,11 @@
       "component": "prestation.testimonial",
       "description": "Témoignages affichés en bas de la page."
     },
-    "practicalDetails": {
-      "type": "richtext",
-      "description": "Détails pratiques en bas de page, ex : précision sur les tarifs."
+    "details": {
+      "type": "component",
+      "repeatable": true,
+      "component": "prestation.detail",
+      "description": "Points pratiques affichés sous les formules, dans l'ordre (glisser pour réordonner)."
     }
   }
 }

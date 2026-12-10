@@ -59,7 +59,7 @@ The local CMS boots with demo seed data — enough for schema work, tests, and C
 
 ### MCP access (opencode)
 
-The repo `opencode.json` connects to the local CMS for content work — see the `cms` skill for the dev token and usage. The token value is public by design (dev-only, non-production DBs).
+The repo `.opencode/opencode.json` connects to the local CMS for content work — see the `cms` skill for the dev token and usage. The token value is public by design (dev-only, non-production DBs).
 
 ## Working agreements
 

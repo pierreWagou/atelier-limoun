@@ -19,6 +19,19 @@ export interface ContactField extends Struct.ComponentSchema {
   };
 }
 
+export interface PrestationDetail extends Struct.ComponentSchema {
+  collectionName: 'components_prestation_details';
+  info: {
+    displayName: 'Detail';
+    icon: 'information';
+  };
+  attributes: {
+    image: Schema.Attribute.Media<'images'>;
+    text: Schema.Attribute.RichText;
+    title: Schema.Attribute.String & Schema.Attribute.Required;
+  };
+}
+
 export interface PrestationFormule extends Struct.ComponentSchema {
   collectionName: 'components_prestation_formules';
   info: {
@@ -54,6 +67,7 @@ export interface PrestationTestimonial extends Struct.ComponentSchema {
   };
   attributes: {
     author: Schema.Attribute.String;
+    image: Schema.Attribute.Media<'images'>;
     quote: Schema.Attribute.Text & Schema.Attribute.Required;
   };
 }
@@ -77,6 +91,7 @@ declare module '@strapi/strapi' {
   export namespace Public {
     export interface ComponentSchemas {
       'contact.field': ContactField;
+      'prestation.detail': PrestationDetail;
       'prestation.formule': PrestationFormule;
       'prestation.step': PrestationStep;
       'prestation.testimonial': PrestationTestimonial;

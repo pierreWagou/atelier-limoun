@@ -20,8 +20,10 @@ test('home shows prestation cards and contact CTA', async ({ page }) => {
 
   const prestations = page.getByRole('region', { name: 'Prestations' });
   await expect(page.getByRole('heading', { name: 'Prestations' })).toBeVisible();
-  await expect(prestations.getByRole('link', { name: /Toiles/ })).toBeVisible();
-  await expect(prestations.getByRole('link', { name: /Papeterie/ })).toBeVisible();
+  // Slugs are structural (routes); titles are owner-edited weekly and must
+  // never gate the test.
+  await expect(prestations.locator('a[href="/toiles"]').first()).toBeVisible();
+  await expect(prestations.locator('a[href="/papeterie"]').first()).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Une question ?' })).toBeVisible();
   await expect(
     page
@@ -103,6 +105,32 @@ test('refresh always lands back on the wall', async ({ page }) => {
   await expect(page.locator('[data-artwall]')).toBeVisible();
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
   await expect(page.locator('html')).toHaveClass(/artwall-locked/);
+});
+
+test('logo and Accueil skip the landing straight to content', async ({ page }) => {
+  await page.goto('/');
+  const banner = page.getByRole('banner');
+  const logo = banner.getByRole('link', { name: 'Atelier Limoun' }).first();
+  const accueil = page.getByRole('navigation').getByRole('link', { name: 'Accueil' });
+  await expect(logo).toHaveAttribute('href', '/#contenu');
+  await expect(accueil).toHaveAttribute('href', '/#contenu');
+
+  // Deep link: loads already unlocked, positioned at the content.
+  await page.goto('/#contenu');
+  await expect(page.locator('html')).not.toHaveClass(/artwall-locked/);
+  await expect(page.locator('#contenu')).toBeInViewport();
+
+  // Same-document hash jump while home — exactly what a logo/Accueil
+  // click does (Playwright can't pre-click-scroll a locked page, so the
+  // hash is set the same way the browser would): delegates to the flight.
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveClass(/artwall-locked/);
+  await page.evaluate(() => {
+    window.location.hash = 'contenu';
+  });
+  await expect(page.locator('[data-artwall]')).not.toHaveClass(/is-flying/, { timeout: 8000 });
+  await expect(page.locator('html')).not.toHaveClass(/artwall-locked/);
+  await expect(page.locator('#contenu')).toBeInViewport();
 });
 
 test('wall drifts diagonally when left idle', async ({ page }) => {

@@ -18,6 +18,10 @@ const PUBLIC_READ_ACTIONS = [
   'api::galerie.galerie.findOne',
   'api::contact.contact.find',
   'api::contact.contact.findOne',
+  // Media metadata (name/url/dims only): the site resolves wallpaper and
+  // artwork motifs by file name at build time. Uploads stay admin-only.
+  'plugin::upload.content-api.find',
+  'plugin::upload.content-api.findOne',
 ];
 
 // The submit route is the only public write on the whole API. The

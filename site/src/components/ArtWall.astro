@@ -350,6 +350,13 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
             stage.classList.add('is-open');
             const startOy = oy;
             const tiles = unitH * 2;
+            // The landing chrome exits with the rush — a full viewport up
+            // over the first 40% — so it is gone before the page starts
+            // gliding and never travels with the viewer.
+            const chrome = [stage.querySelector('.artwall-copy'), stage.querySelector('.artwall-scrim'), arrow].filter(
+              (el): el is HTMLElement => el instanceof HTMLElement,
+            );
+            const lift = (x: number) => -stage.clientHeight * x;
             // Sine on both motions: each ramps from rest and decelerates to
             // zero, so their speeds never stack at the glide handover — a
             // combined spike there outruns compositor raster (blank flashes).
@@ -359,6 +366,8 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
               const p = Math.min(1, (now - t0) / 1000);
               oy = startOy - tiles * easeSine(p);
               render();
+              const gone = easeSine(Math.min(1, p / 0.4));
+              for (const el of chrome) el.style.transform = `translate3d(0, ${lift(gone)}px, 0)`;
               window.scrollTo(0, endY * easeSine(Math.max(0, (p - 0.6) / 0.4)));
               if (p < 1) {
                 raf = requestAnimationFrame(step);
@@ -367,6 +376,7 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
               flying = false;
               unlocked = true;
               stage.classList.remove('is-flying');
+              for (const el of chrome) el.style.transform = '';
               window.scrollTo(0, endY);
               scheduleDrift();
             };

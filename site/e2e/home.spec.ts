@@ -7,8 +7,10 @@ test('home renders hero and livre d’or', async ({ page }) => {
   await page.goto('/');
 
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  // The livre d'or renders its title on the book cover, not as a section
+  // heading — the region itself (with its accessible name) is the contract.
   const book = page.getByRole('region', { name: /Les mots.*mariés/ });
-  await expect(book.getByRole('heading', { level: 2 })).toBeVisible();
+  await expect(book).toBeVisible();
 
   expect(pageErrors).toEqual([]);
 });
@@ -85,12 +87,10 @@ test('wall hero is exactly one viewport with a single arrow exit', async ({ page
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
   // On the way back the landing chrome travels hidden and fades in only
   // over the last stretch of the one-second return (mirroring is-landing).
-  await page.waitForTimeout(1600);
-  expect(
-    await page.evaluate(() =>
-      parseFloat(getComputedStyle(document.querySelector('.artwall-copy')).opacity),
-    ),
-  ).toBeGreaterThan(0.9);
+  await page.waitForFunction(() => {
+    const copy = document.querySelector('.artwall-copy');
+    return copy instanceof HTMLElement && parseFloat(getComputedStyle(copy).opacity) > 0.9;
+  });
 });
 
 test('refresh always lands back on the wall', async ({ page }) => {

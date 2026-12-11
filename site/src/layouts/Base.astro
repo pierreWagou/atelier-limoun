@@ -31,6 +31,12 @@ const metaDescription = description ?? global?.tagline ?? undefined;
 const canonical = new URL(Astro.url.pathname, Astro.site ?? 'https://atelierlimoun.fr').href;
 const socialImage = image ?? (logo?.startsWith('http') ? logo : undefined);
 const socialUrls = global?.socialLinks?.map((link) => link.url) ?? [];
+const websiteJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  name: siteName,
+  url: Astro.site ?? 'https://atelierlimoun.fr',
+};
 const jsonLd = {
   '@context': 'https://schema.org',
   '@type': 'LocalBusiness',
@@ -70,8 +76,8 @@ const isHome = currentPath === '/';
 // Tab = nav label (`Atelier Limoun • Contact`); home keeps a Google-optimized title.
 const fullTitle = isHome
   ? metaDescription
-    ? `${siteName} — ${metaDescription}`
-    : `${title} — ${siteName}`
+    ? `${siteName} • ${metaDescription}`
+    : `${title} • ${siteName}`
   : `${siteName} • ${title}`;
 ---
 
@@ -95,6 +101,7 @@ const fullTitle = isHome
     {metaDescription && <meta name="twitter:description" content={metaDescription} />}
     {socialImage && <meta name="twitter:image" content={socialImage} />}
     <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+    <script type="application/ld+json" set:html={JSON.stringify(websiteJsonLd)} />
     <link rel="icon" id="theme-icon" type="image/png" href="/favicon-light.png" />
     <script>
       const icon = document.getElementById('theme-icon');

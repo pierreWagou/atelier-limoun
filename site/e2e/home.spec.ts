@@ -73,6 +73,8 @@ test('wall hero is exactly one viewport with a single arrow exit', async ({ page
   for (let i = 0; i < 4; i++) await page.mouse.wheel(0, -350);
   await expect(page.locator('html')).toHaveClass(/artwall-locked/);
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  // The landing comes back alive: drift resumes straight away on re-arm.
+  await expect(page.locator('[data-artwall]')).toHaveClass(/is-drifting/, { timeout: 8000 });
   // On the way back the landing chrome travels hidden and fades in only
   // over the last stretch of the one-second return (mirroring is-landing).
   await page.waitForFunction(() => {

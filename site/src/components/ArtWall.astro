@@ -327,10 +327,9 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
             // The landing comes back alive: drift resumes straight away.
             scheduleDrift(true);
           };
-          // One-second flight out: the title/logo stay pinned (CSS
-          // is-flying) while the tiles rush by, then the copy fades
-          // (is-landing) as the viewport glides onto the content below.
-          // Sine easing, whole-second travel: the previous ease-in peaked
+          // One-second flight out: tiles rush by, then the viewport glides
+          // onto the content below while the copy scrolls away with the
+          // wall. Sine easing, whole-second travel: the previous ease-in peaked
           // ~10k px/s right at the end — faster than the compositor can
           // raster incoming tiles, which flashed blank patches. Reduced-motion
           // skips straight to the landing position.
@@ -361,16 +360,13 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
               oy = startOy - tiles * easeSine(p);
               render();
               window.scrollTo(0, endY * easeSine(Math.max(0, (p - 0.6) / 0.4)));
-              // The copy fades immediately instead of riding down with the
-              // viewport: the flight is paintings only from here on.
-              stage.classList.toggle('is-landing', p >= 0.15);
               if (p < 1) {
                 raf = requestAnimationFrame(step);
                 return;
               }
               flying = false;
               unlocked = true;
-              stage.classList.remove('is-flying', 'is-landing');
+              stage.classList.remove('is-flying');
               window.scrollTo(0, endY);
               scheduleDrift();
             };
@@ -415,10 +411,8 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
               // True mirror of the flight out: same one-second sine on both
               // layers, but time-reversed — the viewport glides home in the
               // first 40% while the tiles settle over the whole second, so
-              // their speed peaks never stack. The landing chrome stays
-              // hidden for the travel (is-returning) and fades back in over
-              // the last stretch, mirroring is-landing.
-              stage.classList.add('is-returning');
+              // their speed peaks never stack. The copy simply rides the
+              // wall both ways.
               const startY = window.scrollY;
               const startOy = oy;
               const tiles = unitH * 2;
@@ -429,7 +423,6 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
                 window.scrollTo(0, startY * (1 - easeSine(Math.min(1, p / 0.4))));
                 oy = startOy + tiles * easeSine(p);
                 render();
-                if (p >= 0.65) stage.classList.remove('is-returning');
                 if (p < 1) {
                   raf = requestAnimationFrame(step);
                   return;
@@ -437,7 +430,6 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
                 flying = false;
                 window.scrollTo(0, 0);
                 lock();
-                stage.classList.remove('is-returning');
               };
               raf = requestAnimationFrame(step);
             }

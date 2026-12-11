@@ -75,8 +75,8 @@ test('wall hero is exactly one viewport with a single arrow exit', async ({ page
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
   // The landing comes back alive: drift resumes straight away on re-arm.
   await expect(page.locator('[data-artwall]')).toHaveClass(/is-drifting/, { timeout: 8000 });
-  // On the way back the landing chrome travels hidden and fades in only
-  // over the last stretch of the one-second return (mirroring is-landing).
+  // The landing chrome simply rides the wall both ways — visible again
+  // once the return flight has re-armed the landing.
   await page.waitForFunction(() => {
     const copy = document.querySelector('.artwall-copy');
     return copy instanceof HTMLElement && parseFloat(getComputedStyle(copy).opacity) > 0.9;

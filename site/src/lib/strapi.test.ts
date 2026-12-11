@@ -57,7 +57,7 @@ describe('strapiFetch', () => {
     const { getGaleries } = await loadClient();
     await getGaleries();
     expect(fetch).toHaveBeenCalledWith(
-      `${STRAPI}/api/galeries?sort=order:asc&populate=coverImage`,
+      `${STRAPI}/api/galeries?sort=order:asc&populate=coverImage&populate=gallery`,
       { headers: {} },
     );
   });
@@ -87,10 +87,10 @@ describe('strapiFetch', () => {
 });
 
 describe('slug queries', () => {
-  it('URL-encodes the slug in galerie lookups', async () => {
+  it('URL-encodes the slug in prestation lookups', async () => {
     mockFetchOnce({ data: [] });
-    const { getGalerie } = await loadClient();
-    await getGalerie('café & thé');
+    const { getPrestation } = await loadClient();
+    await getPrestation('café & thé');
     expect(fetch).toHaveBeenCalledWith(
       expect.stringContaining('filters[slug][$eq]=caf%C3%A9%20%26%20th%C3%A9'),
       expect.anything(),
@@ -102,7 +102,7 @@ describe('slug queries', () => {
     const { getPrestations } = await loadClient();
     await getPrestations();
     expect(fetch).toHaveBeenCalledWith(
-      `${STRAPI}/api/prestations?fields=title,slug,navLabel,intro,excerpt,kicker&populate=heroImage&populate=testimonials`,
+      `${STRAPI}/api/prestations?fields=title,slug,navLabel,intro,excerpt,kicker&populate=heroImage`,
       { headers: {} },
     );
   });
@@ -111,5 +111,14 @@ describe('slug queries', () => {
     mockFetchOnce({ data: [] });
     const { getPrestation } = await loadClient();
     await expect(getPrestation('inconnu')).resolves.toBeNull();
+  });
+
+  it('appends the status param when requested', async () => {
+    mockFetchOnce({ data: { title: 'Brouillon' } });
+    const { getHome } = await loadClient();
+    await getHome({ status: 'draft', token: 'preview-token' });
+    expect(fetch).toHaveBeenCalledWith(`${STRAPI}/api/home?populate=heroImage&status=draft`, {
+      headers: { Authorization: 'Bearer preview-token' },
+    });
   });
 });

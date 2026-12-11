@@ -1,6 +1,13 @@
 export const STRAPI_URL = import.meta.env.STRAPI_URL ?? 'http://localhost:1337';
 const STRAPI_TOKEN = import.meta.env.STRAPI_TOKEN;
 
+export type StrapiStatus = 'draft' | 'published';
+
+export interface StrapiFetchOpts {
+  status?: StrapiStatus;
+  token?: string;
+}
+
 export interface StrapiImage {
   url: string;
   alternativeText?: string;
@@ -49,9 +56,12 @@ export interface StrapiEntity {
   kicker?: string;
 }
 
-async function strapiFetch<T>(path: string): Promise<T> {
-  const res = await fetch(`${STRAPI_URL}/api${path}`, {
-    headers: STRAPI_TOKEN ? { Authorization: `Bearer ${STRAPI_TOKEN}` } : {},
+async function strapiFetch<T>(path: string, opts?: StrapiFetchOpts): Promise<T> {
+  const withStatus =
+    opts?.status != null ? `${path}${path.includes('?') ? '&' : '?'}status=${opts.status}` : path;
+  const token = opts?.token ?? STRAPI_TOKEN;
+  const res = await fetch(`${STRAPI_URL}/api${withStatus}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
   });
   if (!res.ok) {
     const body = await res.text().catch(() => '');
@@ -67,30 +77,28 @@ export function mediaUrl(image?: StrapiImage | null): string | undefined {
   return image.url.startsWith('http') ? image.url : `${STRAPI_URL}${image.url}`;
 }
 
-export async function getGlobal() {
+export async function getGlobal(opts?: StrapiFetchOpts) {
   const { data } = await strapiFetch<StrapiResponse<StrapiEntity>>(
     '/global?populate=socialLinks&populate=logo',
+    opts,
   );
   return data;
 }
 
-export async function getHome() {
-  const { data } = await strapiFetch<StrapiResponse<StrapiEntity>>('/home?populate=heroImage');
+export async function getHome(opts?: StrapiFetchOpts) {
+  const { data } = await strapiFetch<StrapiResponse<StrapiEntity>>(
+    '/home?populate=heroImage',
+    opts,
+  );
   return data;
 }
 
-export async function getGaleries() {
+export async function getGaleries(opts?: StrapiFetchOpts) {
   const { data } = await strapiFetch<StrapiResponse<StrapiEntity[]>>(
-    '/galeries?sort=order:asc&populate=coverImage',
+    '/galeries?sort=order:asc&populate=coverImage&populate=gallery',
+    opts,
   );
   return data;
-}
-
-export async function getGalerie(slug: string) {
-  const { data } = await strapiFetch<StrapiResponse<StrapiEntity[]>>(
-    `/galeries?filters[slug][$eq]=${encodeURIComponent(slug)}&populate=coverImage&populate=gallery`,
-  );
-  return data[0];
 }
 
 export interface StrapiStep {
@@ -129,8 +137,15 @@ export interface StrapiPrestation {
   heroImage?: StrapiImage | null;
   steps?: StrapiStep[];
   formules?: StrapiFormule[];
-  testimonials?: StrapiTestimonial[];
   details?: StrapiDetail[];
+}
+
+export async function getTestimonials(opts?: StrapiFetchOpts) {
+  const { data } = await strapiFetch<StrapiResponse<StrapiTestimonial[]>>(
+    '/testimonials?sort=order:asc&populate=image',
+    opts,
+  );
+  return data;
 }
 
 export interface StrapiContactField {
@@ -150,33 +165,42 @@ export interface StrapiContact {
   successMessage?: string;
 }
 
-export async function getPrestations() {
+export async function getPrestations(opts?: StrapiFetchOpts) {
   const { data } = await strapiFetch<StrapiResponse<StrapiPrestation[]>>(
-    '/prestations?fields=title,slug,navLabel,intro,excerpt,kicker&populate=heroImage&populate=testimonials',
+    '/prestations?fields=title,slug,navLabel,intro,excerpt,kicker&populate=heroImage',
+    opts,
   );
   return data;
 }
 
-export async function getPrestation(slug: string) {
+export async function getPrestation(slug: string, opts?: StrapiFetchOpts) {
   const { data } = await strapiFetch<StrapiResponse<StrapiPrestation[]>>(
-    `/prestations?filters[slug][$eq]=${encodeURIComponent(slug)}&populate[heroImage]=true&populate[steps]=*&populate[formules][populate]=*&populate[testimonials][populate]=*&populate[details][populate]=*`,
+    `/prestations?filters[slug][$eq]=${encodeURIComponent(slug)}&populate[heroImage]=true&populate[steps]=*&populate[formules][populate]=*&populate[details][populate]=*`,
+    opts,
   );
   return data[0] ?? null;
 }
 
-export async function getPages() {
-  const { data } = await strapiFetch<StrapiResponse<StrapiEntity[]>>('/pages?fields=title,slug');
+export async function getPages(opts?: StrapiFetchOpts) {
+  const { data } = await strapiFetch<StrapiResponse<StrapiEntity[]>>(
+    '/pages?fields=title,slug',
+    opts,
+  );
   return data;
 }
 
-export async function getContact() {
-  const { data } = await strapiFetch<StrapiResponse<StrapiContact>>('/contact?populate=fields');
+export async function getContact(opts?: StrapiFetchOpts) {
+  const { data } = await strapiFetch<StrapiResponse<StrapiContact>>(
+    '/contact?populate=fields',
+    opts,
+  );
   return data;
 }
 
-export async function getPage(slug: string) {
+export async function getPage(slug: string, opts?: StrapiFetchOpts) {
   const { data } = await strapiFetch<StrapiResponse<StrapiEntity[]>>(
     `/pages?filters[slug][$eq]=${encodeURIComponent(slug)}&populate=heroImage`,
+    opts,
   );
   return data[0];
 }

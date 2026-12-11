@@ -623,4 +623,271 @@
     color: var(--color-taupe);
     font-size: 0.9rem;
   }
+
+  /* Fullscreen draggable art wall (home hero only): exactly one viewport,
+     edge to edge, pannable in both axes. Tiles are fixed-size so one unit
+     always overscans the viewport and the 3x3 tiling wraps seamlessly. */
+  html.artwall-locked,
+  html.artwall-locked body {
+    overflow: hidden;
+    height: 100%;
+    overscroll-behavior: none;
+  }
+
+  .artwall-stage {
+    --artwall-tile: 300px;
+    --artwall-tile-h: 380px;
+    position: relative;
+    height: 100vh;
+    overflow: hidden;
+    background: var(--color-cream);
+    touch-action: none;
+    cursor: grab;
+  }
+
+  @supports (height: 100svh) {
+    .artwall-stage {
+      height: 100svh;
+    }
+  }
+
+  .artwall-stage.is-open {
+    touch-action: pan-y;
+  }
+
+  .artwall-stage.is-dragging {
+    cursor: grabbing;
+  }
+
+  .artwall-stage img {
+    user-select: none;
+    -webkit-user-drag: none;
+  }
+
+  .artwall-viewport {
+    position: absolute;
+    inset: 0;
+  }
+
+  .artwall-track {
+    display: grid;
+    grid-template-columns: repeat(3, max-content);
+    will-change: transform;
+  }
+
+  .artwall-unit {
+    display: grid;
+    grid-template-columns: repeat(8, var(--artwall-tile));
+    grid-auto-rows: var(--artwall-tile-h);
+    gap: 1rem;
+    padding: 0.5rem;
+  }
+
+  /* Salon-wall mosaic: explicit grid-area placement per tile class —
+     8 columns × 5 rows covered exactly once, no holes, no overlap. */
+  .artwall-tile-a {
+    grid-area: 1 / 1 / 4 / 4;
+  }
+  .artwall-tile-b {
+    grid-area: 1 / 4 / 2 / 6;
+  }
+  .artwall-tile-c {
+    grid-area: 1 / 6 / 3 / 7;
+  }
+  .artwall-tile-d {
+    grid-area: 1 / 7 / 3 / 9;
+  }
+  .artwall-tile-e {
+    grid-area: 2 / 4 / 3 / 5;
+  }
+  .artwall-tile-f {
+    grid-area: 2 / 5 / 3 / 6;
+  }
+  .artwall-tile-g {
+    grid-area: 3 / 4 / 4 / 7;
+  }
+  .artwall-tile-h {
+    grid-area: 3 / 7 / 4 / 9;
+  }
+  .artwall-tile-i {
+    grid-area: 4 / 1 / 5 / 2;
+  }
+  .artwall-tile-j {
+    grid-area: 4 / 2 / 5 / 3;
+  }
+  .artwall-tile-k {
+    grid-area: 4 / 3 / 5 / 4;
+  }
+  .artwall-tile-l {
+    grid-area: 4 / 4 / 6 / 6;
+  }
+  .artwall-tile-m {
+    grid-area: 4 / 6 / 5 / 7;
+  }
+  .artwall-tile-n {
+    grid-area: 4 / 7 / 5 / 9;
+  }
+  .artwall-tile-o {
+    grid-area: 5 / 1 / 6 / 4;
+  }
+  .artwall-tile-p {
+    grid-area: 5 / 6 / 6 / 7;
+  }
+  .artwall-tile-q {
+    grid-area: 5 / 7 / 6 / 9;
+  }
+
+  .artwall-tile {
+    display: block;
+    min-width: 0;
+  }
+
+  .artwall-img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  /* Floating brand + title over the wall: the scrim keeps ink text
+     readable over any photo, widening with the copy block. */
+  .artwall-scrim {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(
+      ellipse 72% 58% at 50% 46%,
+      color-mix(in srgb, var(--color-cream) 88%, transparent),
+      transparent 72%
+    );
+  }
+
+  .artwall-copy {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    padding-inline: 1rem;
+    text-align: center;
+    pointer-events: none;
+  }
+
+  .artwall-logo {
+    display: block;
+    max-height: clamp(4.5rem, 11vw, 8rem);
+    width: auto;
+  }
+
+  .artwall-title {
+    margin: 0;
+    text-wrap: balance;
+    font-size: clamp(2.75rem, 9vw, 7rem);
+    line-height: 1;
+  }
+
+  .artwall-baseline {
+    display: inline-block;
+    margin: 0;
+    padding: 0.45rem 1.1rem;
+    border: 1px solid var(--color-hairline);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--color-cream) 55%, transparent);
+    -webkit-backdrop-filter: blur(12px) saturate(1.4);
+    backdrop-filter: blur(12px) saturate(1.4);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-size: 0.875rem;
+    font-weight: 700;
+    color: var(--color-taupe);
+  }
+
+  .artwall-arrow {
+    position: absolute;
+    left: 50%;
+    bottom: 1.5rem;
+    transform: translateX(-50%);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 3rem;
+    height: 3rem;
+    border-radius: 50%;
+    background: var(--color-cream);
+    color: var(--color-ink);
+    border: 1px solid var(--color-hairline);
+    box-shadow: 0 2px 12px color-mix(in srgb, var(--color-ink) 20%, transparent);
+    animation: artwall-nudge 2.4s ease-in-out infinite;
+  }
+
+  @keyframes artwall-nudge {
+    0%,
+    100% {
+      translate: 0 0;
+    }
+
+    50% {
+      translate: 0 6px;
+    }
+  }
+
+  /* Landing chrome fades as a group; flights hurry the fade slightly. */
+  .artwall-copy,
+  .artwall-scrim,
+  .artwall-arrow {
+    transition: opacity 0.35s ease;
+  }
+
+  /* Flight: the title/logo/scrim stay pinned to the viewport while the
+     tiles rush beneath, then fade out as the content glides in. */
+  .artwall-stage.is-flying .artwall-copy,
+  .artwall-stage.is-flying .artwall-scrim {
+    position: fixed;
+    inset: 0;
+  }
+
+  .artwall-stage.is-flying .artwall-arrow {
+    position: fixed;
+    left: 50%;
+    bottom: 1.5rem;
+  }
+
+  /* Return flight: the landing chrome hides for the whole travel and
+     fades back in only once the landing has re-armed. */
+  .artwall-stage.is-returning .artwall-copy,
+  .artwall-stage.is-returning .artwall-scrim,
+  .artwall-stage.is-returning .artwall-arrow {
+    opacity: 0;
+  }
+
+  .artwall-stage.is-flying .artwall-copy,
+  .artwall-stage.is-flying .artwall-scrim,
+  .artwall-stage.is-flying .artwall-arrow {
+    transition: opacity 0.25s ease;
+  }
+
+  .artwall-stage.is-flying.is-landing .artwall-copy,
+  .artwall-stage.is-flying.is-landing .artwall-scrim,
+  .artwall-stage.is-flying.is-landing .artwall-arrow {
+    opacity: 0;
+  }
+
+  @media (max-width: 47.9375rem) {
+    .artwall-stage {
+      --artwall-tile: 180px;
+      --artwall-tile-h: 230px;
+    }
+
+    .artwall-logo {
+      max-height: 4.5rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .artwall-arrow {
+      animation: none;
+    }
+  }
 }

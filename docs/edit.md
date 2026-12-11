@@ -106,9 +106,9 @@ Chaque envoi du formulaire de contact arrive dans votre boîte email **et** dans
 
 ## Prévisualiser une page
 
-Sur un contenu **publié**, le bouton **Preview** (en haut de la page d'édition) ouvre la page telle qu'elle est en ligne — pratique pour vérifier le résultat.
+Le bouton **Preview** (en haut de la page d'édition) ouvre la page telle qu'elle est en ligne — pratique pour vérifier le résultat. Il fonctionne sur les brouillons comme sur les contenus publiés.
 
-Le bouton n'apparaît que sur les contenus publiés : un brouillon n'a pas encore de page publique. Publiez d'abord (la page se crée en quelques minutes), puis prévisualisez.
+Astuce : modifiez, cliquez **Save** (reste un brouillon, le site ne bouge pas), vérifiez avec **Preview**, puis **Publish** quand c'est prêt. Seul **Publish** met le site à jour.
 
 ## Le site se met à jour tout seul
 
@@ -120,9 +120,9 @@ Si après 5 minutes rien n'a changé, contactez Pierre.
 
 | Je veux… | Je vais dans… | Je clique sur… |
 | --- | --- | --- |
-| Modifier l'accueil | **Home** | Save puis Publish |
+| Modifier l'accueil | **Home** | Save (brouillon) puis Publish |
 | Ajouter une entrée galerie | **Content** → **Galeries** → Create new entry | Publish |
 | Cacher une entrée galerie | **Content** → **Galeries** → l'entrée | Unpublish |
-| Modifier une page | **Content** → **Pages** → la page | Save puis Publish |
-| Voir une page telle qu'elle est en ligne | le contenu **publié** → bouton **Preview** | (lecture seule, rien à publier) |
+| Modifier une page | **Content** → **Pages** → la page | Save (brouillon) puis Publish |
+| Voir une page telle qu'elle est en ligne | le contenu (brouillon ou publié) → bouton **Preview** | (lecture seule, rien n'est publié) |
 | Lire un message du formulaire | **Content Manager** → **Message de contact** → l'entrée | (lecture seule, rien à publier) |

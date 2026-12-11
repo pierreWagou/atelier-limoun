@@ -32,8 +32,8 @@ export async function getStaticPaths() {
 
 const { slug } = Astro.params;
 // Prestation wins on slug collision: nav and cards link `/{slug}` to the prestation.
-const prestation = await getPrestation(slug!).catch(() => null);
-const page = prestation ? null : await getPage(slug!).catch(() => null);
+const prestation = slug ? await getPrestation(slug).catch(() => null) : null;
+const page = prestation || !slug ? null : await getPage(slug).catch(() => null);
 if (!prestation && !page) Astro.response.status = 404;
 const global = prestation ? await getGlobal().catch(() => null) : null;
 const galeries = prestation ? await getGaleries().catch(() => []) : [];
@@ -59,15 +59,26 @@ const hero = page ? (mediaUrl(page.heroImage) ?? undefined) : undefined;
     />
   ) : page ? (
     <Base title={page?.title ?? 'Page'} description={excerptOf(page?.content)} image={hero}>
-      <section class="band bg-gold px-[calc(50vw_-_50%)] py-10" aria-label={page?.title ?? 'Page'}>
-        {hero && (
+      <h1 class="section-title relative z-[1] -mb-[1.4rem] text-[2.5rem] md:text-[3.5rem] leading-[1.05]">{page?.title}</h1>
+      {/* Penpot puts the photo on cream above the band on mobile, floated inside it on desktop. */}
+      {hero && (
+        <figure class="m-0 mb-6 max-md:mt-10 md:hidden">
           <img
             src={hero}
             alt={page?.title ?? ''}
-            class="block w-full md:w-[45%] md:float-left md:mr-8 md:mb-4 mb-6 aspect-[4/3] object-cover rounded"
+            class="block w-full aspect-[4/3] object-cover rounded"
+          />
+        </figure>
+      )}
+      <section class="band bg-gold px-[calc(50vw_-_50%)] pt-12 pb-14" aria-label={page?.title ?? 'Page'}>
+        {hero && (
+          <img
+            src={hero}
+            alt=""
+            aria-hidden="true"
+            class="hidden md:block md:float-left md:w-[42%] md:mr-8 md:mb-4 aspect-[4/3] object-cover rounded"
           />
         )}
-        <h1 class="mt-0 text-[1.5rem] md:text-[2.5rem] leading-[1.05]">{page?.title}</h1>
         {page?.content && (
           <div class="content text-[0.6875rem] md:text-base leading-[1.4]" set:html={renderCmsContent(page.content)} />
         )}

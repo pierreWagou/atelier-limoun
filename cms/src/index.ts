@@ -10,6 +10,8 @@ const PUBLIC_READ_ACTIONS = [
   'api::page.page.findOne',
   'api::prestation.prestation.find',
   'api::prestation.prestation.findOne',
+  'api::testimonial.testimonial.find',
+  'api::testimonial.testimonial.findOne',
   'api::galerie.galerie.find',
   'api::galerie.galerie.findOne',
   'api::contact.contact.find',
@@ -48,14 +50,15 @@ function isUniqueViolation(err: unknown): boolean {
 }
 
 // Fill fields that did not exist at first boot; never overwrite owner copy.
+// Returns true when it patched the draft, so callers can publish the change.
 async function backfillEmpty(
   strapi: Core.Strapi,
   uid: Parameters<Core.Strapi['documents']>[0],
   defaults: Record<string, string | null>,
-) {
+): Promise<boolean> {
   const entries = await strapi.documents(uid).findMany({ limit: 1 });
   const entry = entries[0] as unknown as Record<string, unknown> | undefined;
-  if (!entry) return;
+  if (!entry) return false;
   const patch: Record<string, string> = {};
   for (const [key, value] of Object.entries(defaults)) {
     if ((entry[key] === null || entry[key] === undefined || entry[key] === '') && value !== null) {
@@ -64,7 +67,9 @@ async function backfillEmpty(
   }
   if (Object.keys(patch).length > 0) {
     await strapi.documents(uid).update({ documentId: entry.documentId as string, data: patch });
+    return true;
   }
+  return false;
 }
 
 async function seedDemoContent({ strapi }: { strapi: Core.Strapi }) {
@@ -75,7 +80,7 @@ async function seedDemoContent({ strapi }: { strapi: Core.Strapi }) {
 
     const hasGlobal = await strapi.documents('api::global.global').findMany({ limit: 1 });
     if (hasGlobal.length === 0) {
-      await strapi.documents('api::global.global').create({
+      const global = await strapi.documents('api::global.global').create({
         data: {
           siteName: 'Atelier Limoun',
           tagline: 'Créations artisanales',
@@ -96,10 +101,11 @@ async function seedDemoContent({ strapi }: { strapi: Core.Strapi }) {
           includesLabel: 'Comprend :',
         },
       });
+      await strapi.documents('api::global.global').publish({ documentId: global.documentId });
       seeded = true;
     } else {
       // Backfill label fields added after first boot; never touch owner copy.
-      await backfillEmpty(strapi, 'api::global.global', {
+      const patched = await backfillEmpty(strapi, 'api::global.global', {
         galleryTitle: 'Galerie',
         ctaTitle: 'Une question ?',
         ctaSubtitle:
@@ -113,11 +119,17 @@ async function seedDemoContent({ strapi }: { strapi: Core.Strapi }) {
         pricePrefix: 'À partir de',
         includesLabel: 'Comprend :',
       });
+      if (patched) {
+        const current = await strapi.documents('api::global.global').findMany({ limit: 1 });
+        const documentId = (current[0] as unknown as Record<string, unknown> | undefined)
+          ?.documentId as string | undefined;
+        if (documentId) await strapi.documents('api::global.global').publish({ documentId });
+      }
     }
 
     const hasHome = await strapi.documents('api::home.home').findMany({ limit: 1 });
     if (hasHome.length === 0) {
-      await strapi.documents('api::home.home').create({
+      const home = await strapi.documents('api::home.home').create({
         data: {
           title: 'Atelier Limoun',
           subtitle: 'Créations artisanales sur mesure',
@@ -129,15 +141,22 @@ async function seedDemoContent({ strapi }: { strapi: Core.Strapi }) {
           storiesLinkLabel: 'Découvrir la galerie',
         },
       });
+      await strapi.documents('api::home.home').publish({ documentId: home.documentId });
       seeded = true;
     } else {
-      await backfillEmpty(strapi, 'api::home.home', {
+      const patched = await backfillEmpty(strapi, 'api::home.home', {
         heroTitle: 'Donner vie à votre plus belle histoire',
         heroBaseline: 'Basée en Provence — disponible partout',
         prestationsTitle: 'Prestations',
         storiesTitle: 'Découvrez leurs histoires',
         storiesLinkLabel: 'Découvrir la galerie',
       });
+      if (patched) {
+        const current = await strapi.documents('api::home.home').findMany({ limit: 1 });
+        const documentId = (current[0] as unknown as Record<string, unknown> | undefined)
+          ?.documentId as string | undefined;
+        if (documentId) await strapi.documents('api::home.home').publish({ documentId });
+      }
     }
 
     const demoGalerie = await strapi.documents('api::galerie.galerie').findMany({
@@ -178,6 +197,7 @@ async function seedDemoContent({ strapi }: { strapi: Core.Strapi }) {
     await backfillPrestationKickers({ strapi });
     await backfillPrestationDetails({ strapi });
     await seedPrestations({ strapi });
+    if (await seedTestimonials({ strapi })) seeded = true;
 
     if (seeded) strapi.log.info('Demo content seeded');
   } catch (err) {
@@ -264,7 +284,7 @@ async function seedDemoPages({ strapi }: { strapi: Core.Strapi }) {
 async function seedContactForm({ strapi }: { strapi: Core.Strapi }) {
   const existing = await strapi.documents('api::contact.contact').findMany({ limit: 1 });
   if (existing.length > 0) return false;
-  await strapi.documents('api::contact.contact').create({
+  const contact = await strapi.documents('api::contact.contact').create({
     data: {
       title: 'Parlez-moi de votre projet',
       fields: [
@@ -293,6 +313,7 @@ async function seedContactForm({ strapi }: { strapi: Core.Strapi }) {
       successMessage: 'Merci ! Votre message a bien été envoyé — je reviens vers vous très vite.',
     },
   });
+  await strapi.documents('api::contact.contact').publish({ documentId: contact.documentId });
   return true;
 }
 
@@ -404,11 +425,6 @@ async function seedPrestations({ strapi }: { strapi: Core.Strapi }) {
           price: 'Sur devis',
         },
       ],
-      testimonials: [
-        { quote: 'Une toile magnifique, merci !', author: 'Marie' },
-        { quote: 'Un moment inoubliable pendant notre mariage.', author: 'Sophie' },
-        { quote: 'Nous la regardons chaque jour avec bonheur.', author: 'Camille' },
-      ],
       details: [
         { title: 'Délais', text: 'Comptez quelques semaines entre la commande et la livraison.' },
         {
@@ -446,11 +462,6 @@ async function seedPrestations({ strapi }: { strapi: Core.Strapi }) {
           price: 'Sur devis',
         },
       ],
-      testimonials: [
-        { quote: 'Une papeterie à notre image, merci !', author: 'Léa' },
-        { quote: 'Des détails que nos invités ont adorés.', author: 'Emma' },
-        { quote: 'Tout était parfait, du début à la fin.', author: 'Chloé' },
-      ],
       details: [
         {
           title: 'Délais',
@@ -471,6 +482,62 @@ async function seedPrestations({ strapi }: { strapi: Core.Strapi }) {
       documentId: entry.documentId,
     });
   }
+}
+
+// Single source of truth for the livre d'or: one `testimonial` collection
+// read everywhere. One-time migration: copy embedded prestation
+// testimonials (owner copy kept verbatim) when the collection is empty,
+// then seed demo entries on a fresh database.
+async function seedTestimonials({ strapi }: { strapi: Core.Strapi }) {
+  // Guard: a missing content-type (mid-restructure) must never kill the boot.
+  if (!strapi.contentTypes['api::testimonial.testimonial']) {
+    strapi.log.warn('Skipping testimonial seed: api::testimonial.testimonial is not registered');
+    return false;
+  }
+  const existing = await strapi.documents('api::testimonial.testimonial').findMany({ limit: 1 });
+  if (existing.length > 0) return false;
+
+  const moved: { quote: string; author?: string; image?: number }[] = [];
+  const prestations = (await strapi.documents('api::prestation.prestation').findMany({
+    populate: { testimonials: { populate: { image: true } } },
+  })) as unknown as {
+    documentId: string;
+    testimonials?: { quote?: string; author?: string; image?: { id?: number } | null }[];
+  }[];
+  for (const prestation of prestations) {
+    for (const t of prestation.testimonials ?? []) {
+      if (!t.quote) continue;
+      moved.push({
+        quote: t.quote,
+        author: t.author,
+        image: t.image?.id,
+      });
+    }
+  }
+
+  const demo =
+    moved.length > 0
+      ? moved
+      : [
+          { quote: 'Une toile magnifique, merci !', author: 'Marie' },
+          { quote: 'Un moment inoubliable pendant notre mariage.', author: 'Sophie' },
+          { quote: 'Nous la regardons chaque jour avec bonheur.', author: 'Camille' },
+          { quote: 'Une papeterie à notre image, merci !', author: 'Léa' },
+          { quote: 'Des détails que nos invités ont adorés.', author: 'Emma' },
+          { quote: 'Tout était parfait, du début à la fin.', author: 'Chloé' },
+        ];
+
+  let order = 0;
+  for (const data of demo) {
+    const { image, ...rest } = data;
+    const entry = await strapi.documents('api::testimonial.testimonial').create({
+      data: { ...rest, order: order++, ...(image ? { image } : {}) },
+    });
+    await strapi.documents('api::testimonial.testimonial').publish({
+      documentId: entry.documentId,
+    });
+  }
+  return true;
 }
 
 const DEV_MCP_TOKEN_NAME = 'local-mcp';
@@ -547,10 +614,10 @@ const NO_REBUILD_UIDS = new Set(['api::contact-message.contact-message']);
 
 // One subscriber for every content type, present and future. Replaces the old
 // per-type lifecycles.ts files (which silently missed new types).
-// - entry.publish fires for draft-and-publish types (Page, Galerie, Prestation).
-// - entry.create/entry.update fire for types without drafts (Global, Home,
-//   Contact single types save straight to published). Draft saves carry no
-//   publishedAt, so the guard skips them.
+// - entry.publish fires for draft-and-publish types (Page, Galerie,
+//   Prestation, and the Home, Global, Contact singletons). Draft saves carry
+//   no publishedAt, so the create/update guard below skips them: saving a
+//   draft never rebuilds, only Publish does.
 async function subscribePublishRebuild({ strapi }: { strapi: Core.Strapi }) {
   strapi.eventHub.on(
     'entry.publish',

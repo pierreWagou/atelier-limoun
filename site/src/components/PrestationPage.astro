@@ -4,9 +4,8 @@ import { renderCmsContent } from '../lib/markdown';
 import { excerptOf } from '../lib/seo';
 import { mediaUrl, type StrapiEntity, type StrapiPrestation } from '../lib/strapi';
 import CtaContact from './CtaContact.astro';
-import Details from './Details.astro';
-import Formules from './Formules.astro';
 import GalerieCarousel from './GalerieCarousel.astro';
+import Offres from './Offres.astro';
 import Steps from './Steps.astro';
 
 interface Props {
@@ -42,11 +41,15 @@ const hero = mediaUrl(prestation.heroImage);
 const seoDescription = prestation.excerpt ?? excerptOf(prestation.intro);
 ---
 
-<Base title={prestation.title ?? 'Prestation'} description={seoDescription} image={hero}>
+<Base
+  title={(prestation.navLabel || prestation.title) ?? 'Prestation'}
+  description={seoDescription}
+  image={hero}
+>
   <section class="band bg-gold text-ink px-[calc(50vw_-_50%)] py-10">
     <div
       class:list={[
-        'max-w-shell mx-auto grid items-center gap-8',
+        'max-w-shell mx-auto grid items-start gap-8',
         hero ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1',
       ]}
     >
@@ -65,13 +68,14 @@ const seoDescription = prestation.excerpt ?? excerptOf(prestation.intro);
   </section>
 
   <Steps steps={prestation.steps ?? []} title={stepsTitle} />
-  <Formules
+  <Offres
     formules={prestation.formules ?? []}
-    title={formulesTitle}
+    formulesTitle={formulesTitle}
     pricePrefix={pricePrefix}
     includesLabel={includesLabel}
+    details={prestation.details ?? []}
+    detailsTitle={detailsTitle}
   />
-  <Details details={prestation.details ?? []} title={detailsTitle} />
   <GalerieCarousel
     galeries={galeries}
     title={storiesTitle}

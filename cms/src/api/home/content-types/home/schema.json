@@ -6,6 +6,9 @@
     "singularName": "home",
     "pluralName": "homes"
   },
+  "options": {
+    "draftAndPublish": true
+  },
   "attributes": {
     "title": {
       "type": "string",

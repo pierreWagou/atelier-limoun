@@ -35,12 +35,13 @@ Warm artisanal minimal. Every visual change must converge toward this, not gener
 
 Keep one mapping, reuse instead of reinventing. New component only when nothing below fits.
 
-- Header / nav / footer -> `src/layouts/Base.astro` (+ `SocialLinks.astro`)
+- Header / nav / footer -> `src/layouts/Base.astro` (+ `SocialLinks.astro`); on home the header renders below the wall as the first content block
+- Fullscreen draggable art wall (home hero, logo + title over photos by explicit request) -> `src/components/ArtWall.astro` (+ `.artwall-*` in `global.css`)
 - Hero split (image + text) -> `.hero-split` in `Base.astro` pages
 - Hero band (mustard) -> `.hero-band` / `.hero-band-inner`
 - Full-bleed band -> `.band` + `.band-sage` / `.band-gold` / `.band-taupe` (only full-bleed pattern)
 - Prestation card -> `src/components/PrestationCard.astro` (+ `.prestation-grid`)
-- Prestation page (steps + formules + testimonials + CTA) -> `src/components/PrestationPage.astro` with `Steps.astro`, `Formules.astro`, `LivreOr.astro`, `CtaContact.astro`
+- Prestation page (steps + offers + testimonials + CTA) -> `src/components/PrestationPage.astro` with `Steps.astro`, `Offres.astro` (formules + détails pratiques in one band), `LivreOr.astro`, `CtaContact.astro`
 - Gallery carousel -> `src/components/GalerieCarousel.astro`
 - Contact form + date picker -> `src/components/DatePicker.astro` inside the contact page
 - Gallery mosaic -> `.gallery-masonry` list

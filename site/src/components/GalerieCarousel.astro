@@ -9,7 +9,18 @@ interface Props {
 }
 
 const { galeries, title, linkLabel, linkHref } = Astro.props;
-const cards = galeries.slice(0, 6);
+// Card visual: cover first, else the entry's first gallery photo;
+// entries without any photo are skipped (no placeholder tiles).
+const cards = galeries
+  .map((galerie) => ({
+    galerie,
+    cover: mediaUrl(galerie.coverImage) ?? mediaUrl(galerie.gallery?.[0]),
+  }))
+  .filter(
+    (card): card is { galerie: StrapiEntity; cover: string } =>
+      typeof card.cover === 'string',
+  )
+  .slice(0, 6);
 ---
 
 {
@@ -22,21 +33,12 @@ const cards = galeries.slice(0, 6);
         </button>
         <div class="overflow-x-auto flex-1 min-w-0" data-carousel-viewport>
           <ul class="flex overflow-x-auto snap-x list-none m-0 p-0 pb-4" data-carousel-list>
-            {cards.map((galerie) => {
-              const cover = mediaUrl(galerie.coverImage);
+            {cards.map(({ galerie, cover }) => {
               return (
                 <li class="flex-[0_0_min(70%,18rem)] snap-center pr-5">
-                  <a class="no-underline text-inherit" href={`/galerie/${galerie.slug}`}>
-                    {
-                      cover ? (
-                        <img src={cover} alt={galerie.title ?? ''} loading="lazy" class="block w-full aspect-[4/3] object-cover rounded" />
-                      ) : (
-                        <span class="block w-full aspect-[4/3] rounded bg-hairline" aria-hidden="true" />
-                      )
-                    }
-                    <h3 class="text-[1.1875rem] leading-[1.05]">{galerie.title}</h3>
-                    {galerie.description && <p class="text-[0.9375rem] leading-[1.6]">{galerie.description}</p>}
-                  </a>
+                  <img src={cover} alt={galerie.title ?? ''} loading="lazy" class="block w-full aspect-[4/3] object-cover rounded" />
+                  <h3 class="text-[1.1875rem] leading-[1.05]">{galerie.title}</h3>
+                  {galerie.description && <p class="text-[0.9375rem] leading-[1.6]">{galerie.description}</p>}
                 </li>
               );
             })}

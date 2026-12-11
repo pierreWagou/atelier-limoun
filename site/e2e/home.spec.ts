@@ -42,6 +42,82 @@ test('header shows the site brand (logo image or name)', async ({ page }) => {
   ).toBeVisible();
 });
 
+test('wall hero is exactly one viewport with a single arrow exit', async ({ page }) => {
+  await page.goto('/');
+  const stage = page.locator('[data-artwall]');
+  await expect(stage).toBeVisible();
+  const box = await stage.boundingBox();
+  expect(box, 'wall has a bounding box').not.toBeNull();
+  if (!box) throw new Error('wall has no bounding box');
+  const viewport = page.viewportSize() ?? { width: 1440, height: 900 };
+  expect(box.height).toBeGreaterThan(viewport.height - 2);
+  expect(box.height).toBeLessThan(viewport.height + 2);
+  const arrow = stage.locator('[data-artwall-arrow]');
+  await expect(arrow).toBeVisible();
+  await expect(arrow).toHaveAttribute('href', '#contenu');
+  // Synthetic click: the arrow's idle nudge animation never settles, so a
+  // real Playwright click would wait for stability forever. The one-second
+  // flight then lands the content header at the top of the viewport.
+  const endY = await page.evaluate(() => document.querySelector('header')?.offsetTop ?? 0);
+  await arrow.dispatchEvent('click');
+  await expect(page.locator('#contenu')).toBeInViewport();
+  // The flight runs a full second; wait for its end state marker before
+  // asserting the exact landing position.
+  await expect(page.locator('[data-artwall]')).not.toHaveClass(/is-flying/);
+  expect(Math.abs((await page.evaluate(() => window.scrollY)) - endY)).toBeLessThanOrEqual(2);
+  expect(
+    await page.evaluate(() => document.documentElement.classList.contains('artwall-locked')),
+  ).toBe(false);
+
+  // Coming back above the navigation takes force: a casual upward flick is
+  // resisted and never re-arms the landing.
+  await page.mouse.move(400, 300);
+  await page.mouse.wheel(0, -250);
+  await page.waitForTimeout(300);
+  expect(
+    await page.evaluate(() => document.documentElement.classList.contains('artwall-locked')),
+  ).toBe(false);
+
+  // A sustained forced push breaks through the barrier and re-enters the
+  // landing, gliding back to the locked wall.
+  for (let i = 0; i < 4; i++) await page.mouse.wheel(0, -350);
+  await expect(page.locator('html')).toHaveClass(/artwall-locked/);
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  // On the way back the landing chrome travels hidden and fades in only
+  // over the last stretch of the one-second return (mirroring is-landing).
+  await page.waitForTimeout(1600);
+  expect(
+    await page.evaluate(() =>
+      parseFloat(getComputedStyle(document.querySelector('.artwall-copy')).opacity),
+    ),
+  ).toBeGreaterThan(0.9);
+});
+
+test('refresh always lands back on the wall', async ({ page }) => {
+  await page.goto('/');
+  const arrow = page.locator('[data-artwall-arrow]');
+  await arrow.dispatchEvent('click');
+  await expect(page.locator('[data-artwall]')).not.toHaveClass(/is-flying/);
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  await page.reload({ waitUntil: 'networkidle' });
+  await expect(page.locator('[data-artwall]')).toBeVisible();
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  await expect(page.locator('html')).toHaveClass(/artwall-locked/);
+});
+
+test('wall drifts diagonally when left idle', async ({ page }) => {
+  test.setTimeout(60000);
+  await page.goto('/');
+  const stage = page.locator('[data-artwall]');
+  // Drift starts immediately on load; the class marks it for reduced flake.
+  await expect(stage).toHaveClass(/is-drifting/, { timeout: 8000 });
+  const track = stage.locator('[data-artwall-track]');
+  const t1 = await track.evaluate((el) => getComputedStyle(el).transform);
+  await page.waitForTimeout(600);
+  const t2 = await track.evaluate((el) => getComputedStyle(el).transform);
+  expect(t1).not.toBe(t2);
+});
+
 test('head declares favicon, touch icon and theme color', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('#theme-icon')).toHaveAttribute('href', '/favicon-light.png');

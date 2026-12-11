@@ -6,6 +6,9 @@
     "singularName": "global",
     "pluralName": "globals"
   },
+  "options": {
+    "draftAndPublish": true
+  },
   "attributes": {
     "siteName": {
       "type": "string",

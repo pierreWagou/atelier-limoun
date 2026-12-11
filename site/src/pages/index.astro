@@ -1,16 +1,19 @@
 ---
+import ArtWall from '../components/ArtWall.astro';
 import CtaContact from '../components/CtaContact.astro';
 import LivreOr from '../components/LivreOr.astro';
 import PrestationCard from '../components/PrestationCard.astro';
 import Base from '../layouts/Base.astro';
 import { renderCmsContent } from '../lib/markdown';
 import { excerptOf } from '../lib/seo';
-import { getGlobal, getHome, getPrestations, mediaUrl } from '../lib/strapi';
+import { getGaleries, getGlobal, getHome, getPrestations, getTestimonials, mediaUrl } from '../lib/strapi';
 
 const home = await getHome();
 const prestations = await getPrestations().catch(() => []);
 const global = await getGlobal().catch(() => null);
+const galeries = await getGaleries().catch(() => []);
 const hero = mediaUrl(home.heroImage);
+const logo = global?.logo ? mediaUrl(global.logo) : null;
 const title = home.title ?? 'Atelier Limoun';
 const heroTitle = home.heroTitle ?? home.title ?? 'Atelier Limoun';
 const baseline = home.heroBaseline;
@@ -18,40 +21,62 @@ const subtitle = home.subtitle ?? undefined;
 const intro = home.intro;
 const prestationsTitle = home.prestationsTitle ?? 'Prestations';
 const testimonialsTitle = global?.testimonialsTitle ?? "Les mots d'amour de nos mariés";
-const testimonials = prestations.flatMap((prestation) => prestation.testimonials ?? []);
+const testimonials = await getTestimonials().catch(() => []);
 const ctaTitle = global?.ctaTitle ?? 'Une question ?';
 const ctaSubtitle = global?.ctaSubtitle;
 const ctaButtonLabel = global?.ctaButtonLabel ?? 'Parlons de votre projet';
 const moreLabel = global?.moreLabel ?? 'En savoir +';
+const storiesTitle = home.storiesTitle ?? 'Galerie';
+// Art-wall hero (Ruth Griffioen inspiration): every galerie photo flattened
+// into one full-bleed masonry wall linking to /galerie. No text overlay.
+const wallPhotos = galeries
+  .flatMap((galerie) => [galerie.coverImage, ...(galerie.gallery ?? [])])
+  .filter((image) => mediaUrl(image));
+const wallCovers = wallPhotos
+  .map((image) => ({ image, src: mediaUrl(image) }))
+  .filter((card): card is { image: NonNullable<(typeof wallPhotos)[number]>; src: string } =>
+    typeof card.src === 'string',
+  );
+// Fullscreen wall reuses galerie photos; without them the hero image fills in.
+const stageImages =
+  wallCovers.length > 0
+    ? wallCovers.map(({ image, src }) => ({ src, alt: image?.alternativeText ?? '' }))
+    : hero
+      ? [{ src: hero, alt: home.heroImage?.alternativeText ?? title }]
+      : [];
 ---
 
 <Base title={title} description={subtitle ?? excerptOf(intro)} image={hero}>
-  <section class="mx-auto max-w-[60.75rem] mb-12 flex items-center gap-8 max-[32rem]:flex-col max-[32rem]:gap-4">
-    {
-      hero && (
-        <img
-          class="flex-none w-full md:basis-[49%] min-w-0 aspect-[4/3] object-cover"
-          src={hero}
-          alt={home.heroImage?.alternativeText ?? title}
-        />
-      )
-    }
-    <div class="flex-1 min-w-0 space-y-4">
-      <h1 class="mt-0 text-[2.5rem] leading-[1.05]">{heroTitle}</h1>
-      {home.subtitle && <p class="text-[1rem] leading-[1.4]">{home.subtitle}</p>}
-      {intro && <div class="content text-[1rem] leading-[1.4]" set:html={renderCmsContent(intro)} />}
-      {baseline && <p class="text-taupe text-[1rem] leading-[1.2] uppercase">{baseline}</p>}
-    </div>
-  </section>
+  {stageImages.length > 0 && (
+    <ArtWall
+      slot="wall"
+      images={stageImages}
+      title={heroTitle}
+      baseline={baseline}
+      logo={logo}
+      logoAlt={global?.siteName ?? 'Atelier Limoun'}
+    />
+  )}
+  {home.subtitle && (
+    <section aria-label={storiesTitle} class="mx-auto max-w-[60.75rem] text-center">
+      <p class="text-[1rem] leading-[1.4]">{home.subtitle}</p>
+    </section>
+  )}
 
   {
     prestations.length > 0 && (
       <section aria-label={prestationsTitle}>
         <h2 class="section-title relative z-[1] -mb-[1.4rem] text-[3.5rem] leading-[1.05]">{prestationsTitle}</h2>
         <div class="band bg-sage px-[calc(50vw_-_50%)] pt-12 pb-14">
-          <ul class="grid justify-center gap-6 p-0 m-0 list-none grid-cols-[repeat(auto-fit,minmax(min(16rem,100%),20rem))]">
+          {intro && (
+            <div
+              class="content mx-auto max-w-[60.75rem] mb-8 text-center text-cream text-[1rem] leading-[1.4]"
+              set:html={renderCmsContent(intro)}
+            />
+          )}
+          <ul class="grid justify-center items-stretch gap-6 p-0 m-0 list-none grid-cols-[repeat(auto-fit,minmax(min(16rem,100%),20rem))]">
             {prestations.map((prestation) => (
-              <li>
+              <li class="h-full">
                 <PrestationCard prestation={prestation} moreLabel={moreLabel} />
               </li>
             ))}

@@ -164,8 +164,11 @@ async function seedDemoContent({ strapi }: { strapi: Core.Strapi }) {
     // Demo fixture photos (brand icons reused as layout stand-ins): the
     // wall, the galerie mosaic and the prestation stories all need at
     // least one image to render, and E2E asserts against this seeded entry.
-    // Only the demo galerie (slug-gated) is ever touched — owner entries
-    // keep whatever the owner uploaded, including nothing.
+    // Uploads ONLY run with SEED_DEMO_MEDIA=1 (CI's throwaway DB) — never
+    // on dev, staging or prod, so the fixtures can never leak into (or
+    // resurrect inside) a real media library. Only the demo galerie
+    // (slug-gated) is ever touched — owner entries keep whatever the
+    // owner uploaded, including nothing.
     const DEMO_FIXTURES = ['demo-wall-1.png', 'demo-wall-2.png', 'demo-wall-3.png'];
     const demoGalerie = (await strapi.documents('api::galerie.galerie').findMany({
       filters: { slug: 'exemple-de-galerie' },
@@ -191,7 +194,12 @@ async function seedDemoContent({ strapi }: { strapi: Core.Strapi }) {
       })
     )[0] as unknown as Record<string, unknown> | undefined;
     const demoGallery = demoEntry?.gallery as unknown[] | undefined;
-    if (demoEntry && !demoEntry.coverImage && (!demoGallery || demoGallery.length === 0)) {
+    if (
+      process.env.SEED_DEMO_MEDIA === '1' &&
+      demoEntry &&
+      !demoEntry.coverImage &&
+      (!demoGallery || demoGallery.length === 0)
+    ) {
       const fixturePaths = DEMO_FIXTURES.map((name) =>
         path.join(process.cwd(), 'seed', name),
       ).filter((filePath) => {

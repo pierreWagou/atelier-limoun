@@ -353,7 +353,7 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
             // The landing chrome exits with the rush — a full viewport up
             // over the first 40% — so it is gone before the page starts
             // gliding and never travels with the viewer.
-            const chrome = [stage.querySelector('.artwall-copy'), stage.querySelector('.artwall-scrim'), arrow].filter(
+            const chrome = [stage.querySelector('.artwall-copy'), stage.querySelector('.artwall-scrim')].filter(
               (el): el is HTMLElement => el instanceof HTMLElement,
             );
             const lift = (x: number) => -stage.clientHeight * x;

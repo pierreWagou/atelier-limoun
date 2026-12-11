@@ -44,7 +44,7 @@ Keep one mapping, reuse instead of reinventing. New component only when nothing 
 - Prestation page (steps + offers + testimonials + CTA) -> `src/components/PrestationPage.astro` with `Steps.astro`, `Offres.astro` (formules + détails pratiques in one band), `LivreOr.astro`, `CtaContact.astro`
 - Gallery carousel -> `src/components/GalerieCarousel.astro`
 - Contact form + date picker -> `src/components/DatePicker.astro` inside the contact page
-- Gallery mosaic -> `.gallery-masonry` list
+- Gallery mosaic -> museum wall (`src/components/MuseumWall.astro` + `.museum-*` in `global.css`, rooms via `src/lib/galerie.ts`); fullscreen staggered citron tile across the page via `wallpaper` on `Base.astro` + `body[data-wallpaper]` (tile composed at build time in `src/lib/wallpaper.ts`)
 
 ## Reference
 

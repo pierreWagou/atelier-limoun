@@ -45,6 +45,13 @@
 }
 
 @layer base {
+  html {
+    /* Reserve the scrollbar gutter at all times: toggling the landing
+       lock on/off must never change the viewport width (centered content
+       would visibly jump sideways mid-flight). */
+    scrollbar-gutter: stable;
+  }
+
   body {
     background: var(--color-cream);
     color: var(--color-ink);
@@ -856,6 +863,340 @@
 
     .artwall-logo {
       max-height: 4.5rem;
+    }
+  }
+
+  /* Papier peint (galerie only): the staggered citron-noir tile covers
+     the whole page — behind the nav, the wall and the footer — under a
+     paper-grain wash. The pattern layers stay fixed while the track
+     glides above them. Without the asset the page stays plain cream. */
+  body[data-wallpaper]::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background-image: var(--wallpaper, none);
+    background-repeat: repeat;
+    opacity: 0.085;
+  }
+
+  body[data-wallpaper]::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.08'/%3E%3C/svg%3E");
+    background-size: 180px 180px;
+  }
+
+  /* Lift the page chrome above the fixed wallpaper layers. Chrome stays
+     transparent: the wallpaper shows through header and footer alike. */
+  body[data-wallpaper] > header,
+  body[data-wallpaper] > main,
+  body[data-wallpaper] > footer {
+    position: relative;
+    background: transparent;
+  }
+
+  /* Galerie chrome floats over the wall: header pinned top, footer
+     pinned bottom, both transparent — the hang slides beneath either bar
+     while neither ever moves. Links stay clickable; everywhere else the
+     drag strolls straight through. */
+  body[data-wallpaper] > header {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 30;
+    pointer-events: none;
+  }
+
+  body[data-wallpaper] > footer {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 30;
+    pointer-events: none;
+  }
+
+  body[data-wallpaper] > header a,
+  body[data-wallpaper] > footer a {
+    pointer-events: auto;
+  }
+
+  /* Museum wall (galerie page): one long salon hang. The viewport clips
+     (the page itself never scrolls sideways); the track pans and zooms
+     under pointer, wheel, pinch and keyboard. */
+  .museum {
+    position: relative;
+    background: transparent;
+    color: var(--color-ink);
+  }
+
+  /* Floating Recentrer pill pinned to the bottom of the wall. */
+  .museum-toolbar {
+    position: absolute;
+    left: 50%;
+    bottom: 0.5rem;
+    z-index: 2;
+    margin: 0;
+    transform: translateX(-50%);
+  }
+
+  .museum-toolbar button {
+    border: 1px solid var(--color-hairline);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--color-cream) 88%, transparent);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    box-shadow: 0 12px 30px -18px rgb(0 0 0 / 0.5);
+    color: var(--color-ink);
+    font: inherit;
+    font-size: 0.875rem;
+    line-height: 1;
+    padding: 0.55rem 1rem;
+    cursor: pointer;
+  }
+
+  .museum-toolbar button:hover {
+    border-color: var(--color-sage);
+  }
+
+  /* Without JS the track scrolls natively; live mode pans by transform. */
+  .museum-viewport {
+    position: relative;
+    overflow-x: auto;
+  }
+
+  .museum-viewport.is-live {
+    position: relative;
+    overflow: hidden;
+    height: calc(100svh - 12rem);
+    min-height: 20rem;
+    cursor: grab;
+    touch-action: none;
+  }
+
+  /* Single-screen galerie: nav, wall and footer share exactly one
+     viewport — no page scroll. The fixed header floats above; main and
+     footer stack in a body flex column, the wall flexing between them
+     while the wallpaper shows through both transparent bars. */
+  body[data-wallpaper] {
+    overflow: hidden;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  body[data-wallpaper] > main {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  body[data-wallpaper] .museum {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  body[data-wallpaper] .museum-viewport.is-live {
+    height: 100%;
+    min-height: 0;
+  }
+
+  @supports (height: 100svh) {
+    body[data-wallpaper] {
+      height: 100svh;
+    }
+  }
+
+  .museum-viewport.is-live:active {
+    cursor: grabbing;
+  }
+
+  .museum-viewport img {
+    user-select: none;
+    -webkit-user-drag: none;
+  }
+
+  .museum-track {
+    display: flex;
+    align-items: flex-start;
+    gap: clamp(3rem, 6vw, 6rem);
+    width: max-content;
+    margin: 0;
+    padding: 4rem clamp(2rem, 6vw, 6rem) 5rem;
+    list-style: none;
+    will-change: transform;
+    transform-origin: 0 0;
+  }
+
+  /* Room plaque: the galerie title hangs on the wall like a section sign. */
+  .museum-room {
+    align-self: center;
+    max-width: 18rem;
+    border-left: 2px solid var(--color-gold);
+    padding-left: 1.25rem;
+  }
+
+  .museum-room-title {
+    margin: 0 0 0.5rem;
+    color: var(--color-ink);
+    font-size: 2rem;
+    line-height: 1.1;
+  }
+
+  .museum-room-text {
+    margin: 0;
+    color: var(--color-taupe);
+    font-size: 0.9375rem;
+  }
+
+  .museum-piece {
+    display: flex;
+    flex: none;
+    flex-direction: row;
+    align-items: center;
+    gap: 0.5rem;
+    transition: opacity 0.4s ease;
+  }
+
+  /* Cartel height varies per work, like a hand-hung label. */
+  .museum-piece.is-top {
+    align-items: flex-start;
+  }
+
+  .museum-piece.is-bottom {
+    align-items: flex-end;
+  }
+
+  /* Dark wood frame + cream mount, lifted off the wall by a soft shadow. */
+  .museum-frame {
+    display: block;
+    border: 0;
+    border-radius: 4px;
+    background: var(--color-ink);
+    padding: 10px;
+    cursor: zoom-in;
+    /* Frames never outgrow small screens: the inline width rules on
+       desktop, this cap keeps them inside narrow viewports. Height
+       follows through the inline aspect ratio. */
+    max-width: 72vw;
+    box-shadow: 0 18px 40px -18px rgb(0 0 0 / 0.55);
+    transition: transform 0.25s ease;
+  }
+
+  .museum-frame:hover {
+    transform: translateY(-4px);
+  }
+
+  /* The approached work stays put: a hover lift under the resting cursor
+     would push it off-center by the lift times the zoom factor. */
+  .museum-track[data-focus] .museum-frame:hover {
+    transform: none;
+  }
+
+  .museum-img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border: 6px solid var(--color-cream);
+    border-radius: 2px;
+  }
+
+  /* Wall label: a real cartel is tiny and quiet — title over a couple of
+     meta lines, hung beside the work. Illegible from the middle of the
+     room by design; the flight toward the work brings it to reading
+     distance. */
+  .museum-cartel {
+    display: block;
+    flex: none;
+    width: auto;
+    max-width: 4.5rem;
+    border: 1px solid var(--color-hairline);
+    border-radius: 3px;
+    background: var(--color-cream);
+    color: var(--color-ink);
+    padding: 0.3rem 0.4rem 0.35rem;
+    text-align: left;
+    cursor: zoom-in;
+    box-shadow: 0 8px 20px -14px rgb(0 0 0 / 0.6);
+  }
+
+  .museum-cartel-title {
+    display: block;
+    font-family: var(--font-display);
+    font-size: 0.5625rem;
+    line-height: 1.25;
+  }
+
+  .museum-cartel-text {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    overflow: hidden;
+    margin-top: 0.1rem;
+    color: var(--color-taupe);
+    font-size: 0.4375rem;
+    line-height: 1.35;
+  }
+
+  /* Wide canvas: label on the rail below, hugging the left or right edge. */
+  .museum-piece.is-below {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.4rem;
+  }
+
+  .museum-piece.is-below .museum-cartel {
+    align-self: flex-start;
+  }
+
+  /* Spotlight: the approached work stays lit while the rest of the
+     hang dims. No popup — the camera itself does the focusing. */
+  .museum-track[data-focus] .museum-piece {
+    opacity: 0.3;
+  }
+
+  .museum-track[data-focus] .museum-piece.is-focus {
+    opacity: 1;
+  }
+
+  .museum-viewport.is-focused .museum-frame,
+  .museum-viewport.is-focused .museum-cartel {
+    cursor: zoom-out;
+  }
+
+  /* Cartel on the left for some works — never a uniform row. Side
+     cartels only; wide canvases carry theirs underneath instead. */
+  .museum-piece:not(.is-below).is-left .museum-cartel {
+    order: -1;
+  }
+
+  .museum-piece.is-below.is-right .museum-cartel {
+    align-self: flex-end;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .museum-piece {
+      transition: none;
+    }
+  }
+
+  @media (max-width: 47.9375rem) {
+    .museum-viewport.is-live {
+      min-height: 22rem;
+    }
+
+    .museum-room {
+      max-width: 13rem;
+    }
+
+    .museum-room-title {
+      font-size: 1.5rem;
     }
   }
 

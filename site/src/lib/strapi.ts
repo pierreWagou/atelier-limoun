@@ -11,6 +11,10 @@ export interface StrapiFetchOpts {
 export interface StrapiImage {
   url: string;
   alternativeText?: string;
+  caption?: string | null;
+  name?: string;
+  width?: number;
+  height?: number;
 }
 
 export interface StrapiResponse<T> {
@@ -76,6 +80,27 @@ async function strapiFetch<T>(path: string, opts?: StrapiFetchOpts): Promise<T> 
 export function mediaUrl(image?: StrapiImage | null): string | undefined {
   if (!image?.url) return undefined;
   return image.url.startsWith('http') ? image.url : `${STRAPI_URL}${image.url}`;
+}
+
+// Public media metadata (granted in CMS bootstrap): resolve a wallpaper or
+// motif by file name. Newest upload wins when several share the name.
+export interface StrapiUploadFile {
+  url: string;
+  name?: string;
+  width?: number;
+  height?: number;
+}
+
+export async function getUploadFile(name: string, opts?: StrapiFetchOpts) {
+  const files = await strapiFetch<StrapiUploadFile[]>(
+    `/upload/files?filters[name][$containsi]=${encodeURIComponent(name)}&fields=name,url,width,height&sort=createdAt:desc`,
+    opts,
+  );
+  return files[0];
+}
+
+export async function getUploadFileUrl(name: string, opts?: StrapiFetchOpts) {
+  return mediaUrl(await getUploadFile(name, opts));
 }
 
 export async function getGlobal(opts?: StrapiFetchOpts) {

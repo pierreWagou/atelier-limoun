@@ -1,25 +1,20 @@
 ---
+import MuseumWall from '../../components/MuseumWall.astro';
 import Base from '../../layouts/Base.astro';
-import { getGaleries, getGlobal, mediaUrl } from '../../lib/strapi';
+import { roomsFromGaleries } from '../../lib/galerie';
+import { getGaleries, getGlobal } from '../../lib/strapi';
+import { getCitronWallpaper } from '../../lib/wallpaper';
 
 const galeries = await getGaleries();
 const global = await getGlobal().catch(() => null);
 const title = global?.galleryTitle ?? 'Galerie';
-// Single mosaic: every photo flattened, entries without images skipped.
-const photos = galeries.flatMap((galerie) => [galerie.coverImage, ...(galerie.gallery ?? [])]).filter((image) => mediaUrl(image));
+const rooms = roomsFromGaleries(galeries);
+// Fullscreen wall: the heading stays for assistive tech, the staggered
+// citron tile wallpapers the whole page behind the hang.
+const wallpaper = await getCitronWallpaper();
 ---
 
-<Base title={title}>
-  <h1 class="section-title relative z-[1] -mb-[1.4rem] text-[2.5rem] md:text-[3.5rem] leading-[1.05]">{title}</h1>
-  <div class="band bg-taupe text-cream px-[calc(50vw_-_50%)] pt-12 pb-14">
-    <ul class="block columns-2 md:columns-3 gap-6 p-0 m-0 list-none">
-    {
-      photos.map((image) => (
-          <li class="break-inside-avoid mb-6">
-            <img src={mediaUrl(image)} alt={image?.alternativeText ?? ''} loading="lazy" class="block w-full aspect-auto object-cover rounded" />
-          </li>
-        ))
-    }
-    </ul>
-  </div>
+<Base title={title} wallpaper={wallpaper ?? null}>
+  <h1 class="sr-only">{title}</h1>
+  <MuseumWall rooms={rooms} />
 </Base>

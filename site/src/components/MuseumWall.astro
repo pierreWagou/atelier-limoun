@@ -1,0 +1,537 @@
+---
+import type { Painting, Room } from '../lib/galerie';
+
+interface Props {
+  rooms: Room[];
+}
+
+const { rooms } = Astro.props;
+
+// Salon hang: frame widths cycle so neighbors rarely match, drops hang
+// works high and low in two staggered bands, cartels alternate sides and
+// heights. Display height of very tall canvases is capped at build time
+// (dims are known) so nothing overflows.
+const WIDTHS = [300, 220, 360, 250, 320, 200, 280, 240];
+const DROPS = [0, 150, 50, 210, 90, 20, 180, 120];
+const MAX_H = 420;
+
+interface Hung extends Painting {
+  index: number;
+  dw: number;
+  drop: number;
+  /** Cartel side alternates along the wall; height varies for a hand-hung feel. */
+  side: 'left' | 'right';
+  align: 'start' | 'center' | 'end';
+  /** Wide canvases carry their label underneath, like a museum rail. */
+  below: boolean;
+}
+
+const SIDES: Array<'left' | 'right'> = ['right', 'left', 'left', 'right', 'left', 'right'];
+const ALIGNS: Array<'start' | 'center' | 'end'> = ['center', 'end', 'start', 'center', 'end'];
+
+let cursor = 0;
+const sections = rooms.map((room) => {
+  const paintings: Hung[] = room.paintings.map((painting) => {
+    const ratio =
+      painting.width && painting.height ? painting.height / painting.width : 3 / 4;
+    let dw = WIDTHS[cursor % WIDTHS.length] ?? 300;
+    if (dw * ratio > MAX_H) dw = Math.max(140, Math.round(MAX_H / ratio));
+    const below =
+      painting.width != null && painting.height != null && painting.width / painting.height > 1.15;
+    const hung: Hung = {
+      ...painting,
+      index: cursor,
+      dw,
+      drop: DROPS[cursor % DROPS.length] ?? 0,
+      side: SIDES[cursor % SIDES.length] ?? 'right',
+      align: ALIGNS[cursor % ALIGNS.length] ?? 'center',
+      below,
+    };
+    cursor += 1;
+    return hung;
+  });
+  return { room, paintings };
+});
+const hasPaintings = sections.some((section) => section.paintings.length > 0);
+// Room plaques only earn their wall space when several rooms hang side by
+// side — with a single room the plaque would just repeat the page itself.
+---
+
+{
+  hasPaintings ? (
+    <section class="museum band -mt-8" data-museum aria-label="Salle d'exposition">
+      <section
+        class="museum-viewport"
+        data-museum-viewport
+        tabindex="0"
+        aria-label="Mur de la galerie — flèches pour se déplacer, plus et moins pour zoomer"
+      >
+        <ul class="museum-track" data-museum-track>
+          {sections.map(({ room, paintings }) => (
+            <>
+              {sections.length > 1 && room.title && (
+                <li class="museum-room" aria-label={`Salle ${room.title}`}>
+                  <h2 class="museum-room-title">{room.title}</h2>
+                  {room.description && <p class="museum-room-text">{room.description}</p>}
+                </li>
+              )}
+              {paintings.map((painting) => (
+                <li
+                  class:list={[
+                    'museum-piece',
+                    painting.below && 'is-below',
+                    painting.side === 'left' && 'is-left',
+                    painting.side === 'right' && 'is-right',
+                    !painting.below && painting.align === 'start' && 'is-top',
+                    !painting.below && painting.align === 'end' && 'is-bottom',
+                  ]}
+                  style={`margin-top:${painting.drop}px`}
+                  data-museum-piece={painting.index}
+                >
+                  <button
+                    type="button"
+                    class="museum-frame"
+                    style={`width:${painting.dw}px;aspect-ratio:${painting.width ?? 4} / ${painting.height ?? 3}`}
+                    data-museum-open={painting.index}
+                    aria-pressed="false"
+                    aria-label={`Zoomer sur : ${painting.title}`}
+                  >
+                    <img
+                      src={painting.src}
+                      alt={painting.alt}
+                      loading="lazy"
+                      decoding="async"
+                      draggable="false"
+                      class="museum-img"
+                    />
+                  </button>
+                  <button
+                    type="button"
+                    class="museum-cartel"
+                    data-museum-open={painting.index}
+                    aria-pressed="false"
+                    aria-label={`Zoomer sur : ${painting.title}`}
+                  >
+                    <span class="museum-cartel-title">{painting.title}</span>
+                    {painting.description && (
+                      <span class="museum-cartel-text">{painting.description}</span>
+                    )}
+                  </button>
+                </li>
+              ))}
+            </>
+          ))}
+        </ul>
+        <div class="museum-toolbar">
+          <button type="button" data-museum-reset>Recentrer</button>
+        </div>
+      </section>
+    </section>
+  ) : (
+    <p>La galerie s'accroche — revenez bientôt.</p>
+  )
+}
+
+<script>
+  document.documentElement.classList.add('js');
+  for (const museum of document.querySelectorAll('[data-museum]')) {
+    if (!(museum instanceof HTMLElement)) continue;
+    const viewport = museum.querySelector('[data-museum-viewport]');
+    const track = museum.querySelector('[data-museum-track]');
+    const toolbar = museum.querySelector('.museum-toolbar');
+    if (!(viewport instanceof HTMLElement) || !(track instanceof HTMLElement)) {
+      continue;
+    }
+    const pieces = [...track.querySelectorAll('[data-museum-piece]')];
+    const count = pieces.length;
+    if (count === 0) continue;
+
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const MIN_ZOOM = 0.5;
+    const MAX_ZOOM = 3;
+    let scale = 1;
+    let tx = 0;
+    let ty = 0;
+    let focused: number | null = null;
+    let anim = 0;
+    // Until the visitor takes the camera (pan, zoom, focus), layout shifts
+    // (fonts, images) re-anchor the middle instead of drifting it.
+    let touched = false;
+
+    const clampZoom = (value: number) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, value));
+
+    // Height of the floating bars: the strips the wall rests clear of.
+    // Cached on refit (never per-frame) so flights stay jank-free.
+    let zoneTop = 0;
+    let zoneBottom = 0;
+    const measureChrome = () => {
+      zoneTop = document.querySelector('header')?.getBoundingClientRect().height ?? 0;
+      zoneBottom = document.querySelector('footer')?.getBoundingClientRect().height ?? 0;
+      if (toolbar instanceof HTMLElement) {
+        toolbar.style.bottom = `${Math.ceil(zoneBottom) + 12}px`;
+      }
+    };
+
+    // Content box measured from the children: track.scrollWidth is
+    // unreliable on a max-content flex row (it over-reports here by a full
+    // frame), which used to clamp focused flights off-center.
+    const contentSize = () => {
+      const style = getComputedStyle(track);
+      const padR = parseFloat(style.paddingRight) || 0;
+      const padB = parseFloat(style.paddingBottom) || 0;
+      let w = 0;
+      let h = 0;
+      for (const child of track.children) {
+        if (!(child instanceof HTMLElement)) continue;
+        w = Math.max(w, child.offsetLeft + child.offsetWidth);
+        h = Math.max(h, child.offsetTop + child.offsetHeight);
+      }
+      return { w: w + padR, h: h + padB };
+    };
+
+    // Keep the wall under the viewport with a half-screen leash: the hang
+    // floats on an infinite wallpaper, so ending a flight (or a stroll)
+    // past the last frame only reveals more lemons — never a void. Native
+    // scroll stays pinned at zero (a focus/tab scrollIntoView would
+    // otherwise shift the wall under the transform's feet); the camera
+    // owns positioning exclusively.
+    const apply = () => {
+      viewport.scrollLeft = 0;
+      viewport.scrollTop = 0;
+      const vw = viewport.clientWidth;
+      const vh = viewport.clientHeight;
+      const { w, h } = contentSize();
+      const sw = w * scale;
+      const sh = h * scale;
+      const lx = vw / 2;
+      const ly = vh / 2;
+      tx = sw <= vw ? (vw - sw) / 2 : Math.min(lx, Math.max(vw - sw - lx, tx));
+      // Small hangs rest between the floating bars, not the middle of the
+      // wall — the viewport's edges belong to the chrome.
+      const freeH = vh - zoneTop - zoneBottom;
+      ty = sh <= freeH ? zoneTop + (freeH - sh) / 2 : Math.min(ly, Math.max(vh - sh - ly, ty));
+      track.style.transform = `translate3d(${tx}px, ${ty}px, 0) scale(${scale})`;
+    };
+
+    const zoomAt = (cx: number, cy: number, next: number) => {
+      const clamped = clampZoom(next);
+      if (clamped === scale) return;
+      const factor = clamped / scale;
+      tx = cx - (cx - tx) * factor;
+      ty = cy - (cy - ty) * factor;
+      scale = clamped;
+      apply();
+    };
+
+    // Camera flight: ease the wall toward a target instead of jumping.
+    // Scale interpolates exponentially (constant dolly speed) while the
+    // pan eases — the combination reads as one smooth camera move.
+    // Any manual gesture cancels the flight and owns the camera again.
+    const cancelFlight = () => cancelAnimationFrame(anim);
+    const flyTo = (to: { scale: number; tx: number; ty: number }, dur = 750) => {
+      cancelFlight();
+      if (reduce || dur <= 0) {
+        scale = to.scale;
+        tx = to.tx;
+        ty = to.ty;
+        apply();
+        return;
+      }
+      const from = { scale, tx, ty };
+      const zoomRatio = to.scale / from.scale;
+      const t0 = performance.now();
+      const ease = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2);
+      const step = (now: number) => {
+        const p = Math.min(1, (now - t0) / dur);
+        const e = ease(p);
+        scale = from.scale * zoomRatio ** e;
+        tx = from.tx + (to.tx - from.tx) * e;
+        ty = from.ty + (to.ty - from.ty) * e;
+        apply();
+        if (p < 1) anim = requestAnimationFrame(step);
+        // Land exactly: a font, image or URL-bar shift mid-flight would
+        // otherwise leave the work a few pixels off its anchor.
+        else if (focused !== null) focusPainting(focused, 0);
+      };
+      anim = requestAnimationFrame(step);
+    };
+
+    const overview = () => {
+      const vw = viewport.clientWidth;
+      const vh = viewport.clientHeight;
+      const { w, h } = contentSize();
+      // Home lives between the floating bars — never behind them. Short
+      // hangs center in the free zone; taller ones pin their top under the
+      // nav (the rest is a pan away). Panning can still slide works beneath
+      // either transparent bar. The middle work anchors the horizontal middle.
+      const edge = zoneTop + 16;
+      const freeH = vh - zoneTop - zoneBottom;
+      let top = Infinity;
+      for (const piece of pieces) {
+        if (piece instanceof HTMLElement) top = Math.min(top, piece.offsetTop);
+      }
+      if (!Number.isFinite(top)) top = 0;
+      if (w <= vw && h <= freeH)
+        return { scale: 1, tx: (vw - w) / 2, ty: edge + (freeH - 16 - h) / 2 };
+      const mid = pieces[Math.floor(count / 2)];
+      if (mid instanceof HTMLElement) {
+        const cx = mid.offsetLeft + mid.offsetWidth / 2;
+        return { scale: 1, tx: vw / 2 - cx, ty: edge - top };
+      }
+      return { scale: 1, tx: (vw - w) / 2, ty: edge - top };
+    };
+
+    // Spotlight: dim the rest of the hang around the approached work.
+    const setFocus = (index: number | null) => {
+      focused = index;
+      if (index == null) {
+        delete track.dataset.focus;
+      } else {
+        track.dataset.focus = String(index);
+      }
+      viewport.classList.toggle('is-focused', index != null);
+      for (const piece of pieces) {
+        if (!(piece instanceof HTMLElement)) continue;
+        const on = index != null && piece.dataset.museumPiece === String(index);
+        piece.classList.toggle('is-focus', on);
+        for (const btn of piece.querySelectorAll('[data-museum-open]')) {
+          btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        }
+      }
+    };
+
+    // Fly the camera onto the work: frame and cartel land together inside
+    // the free zone between the floating bars — near-fullscreen, centered,
+    // never sliding under header or footer. Geometry is walked up the
+    // offset chain (never the transformed rect), so the target stays exact
+    // at any pan or zoom.
+    const FOCUS_FILL = 0.85;
+    const FOCUS_MAX = 4;
+    const focusPainting = (raw: number, dur = 800) => {
+      const index = ((raw % count) + count) % count;
+      const box = pieces[index];
+      if (!(box instanceof HTMLElement)) return;
+      const bw = box.offsetWidth;
+      const bh = box.offsetHeight;
+      if (bw === 0 || bh === 0) return;
+      const vw = viewport.clientWidth;
+      const vh = viewport.clientHeight;
+      const availH = vh - zoneTop - zoneBottom;
+      const s = Math.min(
+        clampZoom(Math.min((vw * FOCUS_FILL) / bw, (availH * FOCUS_FILL) / bh)),
+        FOCUS_MAX,
+      );
+      let cx = bw / 2;
+      let cy = bh / 2;
+      let el: HTMLElement | null = box;
+      while (el && el !== track) {
+        cx += el.offsetLeft;
+        cy += el.offsetTop;
+        el = el.offsetParent as HTMLElement | null;
+      }
+      setFocus(index);
+      flyTo({ scale: s, tx: vw / 2 - cx * s, ty: zoneTop + availH / 2 - cy * s }, dur);
+    };
+
+    const unfocus = (dur = 750) => {
+      setFocus(null);
+      flyTo(overview(), dur);
+    };
+
+    const zoomCenter = (next: number) => {
+      zoomAt(viewport.clientWidth / 2, viewport.clientHeight / 2, next);
+    };
+
+    const reset = () => {
+      unfocus();
+    };
+
+    // Drag to stroll, wheel to zoom, pinch to zoom on touch. A real click
+    // (no drag) still reaches the frame/cartel buttons via the guard below.
+    const pointers = new Map<number, { x: number; y: number }>();
+    let pinchDist = 0;
+    let moved = 0;
+    viewport.classList.add('is-live');
+    viewport.addEventListener('pointerdown', (e) => {
+      cancelFlight();
+      touched = true;
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pointers.size === 1) moved = 0;
+      if (pointers.size === 2) {
+        const [a, b] = [...pointers.values()];
+        if (a && b) pinchDist = Math.hypot(a.x - b.x, a.y - b.y);
+      }
+    });
+    viewport.addEventListener('pointermove', (e) => {
+      const current = pointers.get(e.pointerId);
+      if (!current) return;
+      const dx = e.clientX - current.x;
+      const dy = e.clientY - current.y;
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      moved += Math.abs(dx) + Math.abs(dy);
+      // Capture only once a real drag starts: capturing on pointerdown
+      // would retarget the click at the viewport and the frame/cartel
+      // buttons would never fire with a real mouse. The capture query
+      // itself can throw for pointers the browser no longer tracks, so it
+      // stays inside the same safety net — a throw must never eat the pan.
+      let captured = false;
+      try {
+        captured = viewport.hasPointerCapture(e.pointerId);
+      } catch {
+        captured = false;
+      }
+      if (moved > 8 && pointers.size === 1 && !captured) {
+        try {
+          viewport.setPointerCapture(e.pointerId);
+        } catch {
+          // Pointer already released; the drag still pans without capture.
+        }
+      }
+      // A real drag leaves the spotlight: the hand owns the camera again.
+      if (moved > 8 && focused !== null) setFocus(null);
+      if (pointers.size === 1) {
+        tx += dx;
+        ty += dy;
+        apply();
+      } else if (pointers.size === 2) {
+        const [a, b] = [...pointers.values()];
+        if (!a || !b) return;
+        const dist = Math.hypot(a.x - b.x, a.y - b.y);
+        const rect = viewport.getBoundingClientRect();
+        if (pinchDist > 0 && dist > 0) {
+          zoomAt((a.x + b.x) / 2 - rect.left, (a.y + b.y) / 2 - rect.top, scale * (dist / pinchDist));
+        }
+        pinchDist = dist;
+      }
+    });
+    const release = (e: PointerEvent) => {
+      pointers.delete(e.pointerId);
+      pinchDist = 0;
+    };
+    viewport.addEventListener('pointerup', release);
+    viewport.addEventListener('pointercancel', release);
+
+    viewport.addEventListener(
+      'wheel',
+      (e) => {
+        e.preventDefault();
+        cancelFlight();
+        touched = true;
+        if (focused !== null) setFocus(null);
+        const rect = viewport.getBoundingClientRect();
+        zoomAt(e.clientX - rect.left, e.clientY - rect.top, scale * Math.exp(-e.deltaY * 0.002));
+      },
+      { passive: false },
+    );
+
+    viewport.addEventListener('dblclick', (e) => {
+      if ((e.target as Element).closest?.('[data-museum-open]')) return;
+      cancelFlight();
+      if (focused !== null) setFocus(null);
+      const rect = viewport.getBoundingClientRect();
+      zoomAt(e.clientX - rect.left, e.clientY - rect.top, scale < 1.5 ? 2 : 1);
+    });
+
+    track.addEventListener(
+      'click',
+      (e) => {
+        if (moved > 8) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      },
+      true,
+    );
+
+    viewport.addEventListener('keydown', (e) => {
+      touched = true;
+      const step = 80;
+      if (e.key === 'ArrowLeft') {
+        if (focused !== null) focusPainting(focused - 1);
+        else {
+          tx += step;
+          apply();
+        }
+        e.preventDefault();
+      } else if (e.key === 'ArrowRight') {
+        if (focused !== null) focusPainting(focused + 1);
+        else {
+          tx -= step;
+          apply();
+        }
+        e.preventDefault();
+      } else if (e.key === 'ArrowUp') {
+        ty += step;
+        apply();
+        e.preventDefault();
+      } else if (e.key === 'ArrowDown') {
+        ty -= step;
+        apply();
+        e.preventDefault();
+      } else if (e.key === '+' || e.key === '=') {
+        if (focused !== null) setFocus(null);
+        zoomCenter(scale * 1.25);
+        e.preventDefault();
+      } else if (e.key === '-' || e.key === '_') {
+        if (focused !== null) setFocus(null);
+        zoomCenter(scale / 1.25);
+        e.preventDefault();
+      } else if (e.key === '0') {
+        reset();
+        e.preventDefault();
+      } else if (e.key === 'Escape') {
+        if (focused !== null) unfocus();
+      }
+    });
+
+    museum.querySelector('[data-museum-reset]')?.addEventListener('click', reset);
+
+    // The work itself is the focus control: fly toward it, click again
+    // (or Échap / Recentrer) to glide back to the whole wall.
+    for (const btn of museum.querySelectorAll('[data-museum-open]')) {
+      btn.addEventListener('click', () => {
+        if (!(btn instanceof HTMLElement)) return;
+        touched = true;
+        const index = Number(btn.dataset.museumOpen ?? 0);
+        if (focused === index) unfocus();
+        else focusPainting(index);
+      });
+    }
+
+    // Spawn in the middle of the hang and stay there through early layout
+    // shifts — until the first gesture owns the camera. Sizing is pure
+    // CSS (the wall flexes between the transparent bars): nothing to
+    // measure, just re-anchor.
+    const refit = () => {
+      measureChrome();
+      if (!touched && focused === null) {
+        const home = overview();
+        tx = home.tx;
+        ty = home.ty;
+      }
+      if (focused !== null) focusPainting(focused, 0);
+      else apply();
+    };
+    addEventListener('resize', refit);
+    if (document.fonts?.ready) {
+      document.fonts.ready.then(refit).catch(() => {});
+    }
+    if (typeof ResizeObserver === 'function') {
+      let refitQueueded = 0;
+      const queueRefit = () => {
+        cancelAnimationFrame(refitQueueded);
+        refitQueueded = requestAnimationFrame(refit);
+      };
+      const ro = new ResizeObserver(queueRefit);
+      ro.observe(document.body);
+      // The bars float above the page flow: their wraps never resize the
+      // body, so watch them directly to keep zones and pill docked.
+      const chrome = document.querySelector('header');
+      if (chrome instanceof HTMLElement) ro.observe(chrome);
+      const colophon = document.querySelector('footer');
+      if (colophon instanceof HTMLElement) ro.observe(colophon);
+    }
+    // Spawn in the middle of the hang: paintings spread left and right.
+    refit();
+  }
+</script>

@@ -4,9 +4,11 @@ export const prerender = false;
 import ContactForm from '../components/ContactForm.astro';
 import CtaContact from '../components/CtaContact.astro';
 import LivreOr from '../components/LivreOr.astro';
+import MuseumWall from '../components/MuseumWall.astro';
 import PrestationCard from '../components/PrestationCard.astro';
 import PrestationPage from '../components/PrestationPage.astro';
 import Base from '../layouts/Base.astro';
+import { roomsFromGaleries } from '../lib/galerie';
 import { renderCmsContent } from '../lib/markdown';
 import { excerptOf } from '../lib/seo';
 import {
@@ -22,6 +24,7 @@ import {
   mediaUrl,
   STRAPI_URL,
 } from '../lib/strapi';
+import { getCitronWallpaper } from '../lib/wallpaper';
 
 // Strapi built-in preview entry point: the CMS handler redirects here with
 // ?url=<pathname>&secret=<PREVIEW_SECRET>&status=<draft|published>.
@@ -100,7 +103,9 @@ const contact = opts && view.kind === 'contact' ? await getContact(opts).catch((
 const galeries = opts && view.kind === 'slug' ? await getGaleries(opts).catch(() => []) : [];
 const prestation = opts && view.kind === 'slug' ? await getPrestation(view.slug, opts).catch(() => null) : null;
 const page = opts && view.kind === 'slug' && !prestation ? await getPage(view.slug, opts).catch(() => null) : null;
-const mosaicGaleries = view.kind === 'galerie' ? homeGaleries : [];
+const mosaicRooms = view.kind === 'galerie' ? roomsFromGaleries(homeGaleries) : [];
+const mosaicWallpaper =
+  view.kind === 'galerie' ? await getCitronWallpaper(opts).catch(() => null) : null;
 
 // Home computed values (subset of src/pages/index.astro — no ArtWall:
 // the fullscreen landing needs scroll interaction, so the preview renders
@@ -108,9 +113,6 @@ const mosaicGaleries = view.kind === 'galerie' ? homeGaleries : [];
 const hero = home ? mediaUrl(home.heroImage) : undefined;
 const title = home?.title ?? 'Atelier Limoun';
 const heroTitle = home?.heroTitle ?? home?.title ?? 'Atelier Limoun';
-const mosaicPhotos = mosaicGaleries
-  .flatMap((galerie) => [galerie.coverImage, ...(galerie.gallery ?? [])])
-  .filter((image) => mediaUrl(image));
 const submitUrl = `${STRAPI_URL}/api/contact/submit`;
 const pageHero = page ? (mediaUrl(page.heroImage) ?? undefined) : undefined;
 ---
@@ -145,6 +147,7 @@ const pageHero = page ? (mediaUrl(page.heroImage) ?? undefined) : undefined;
   title={view.kind === 'slug' && page ? (page.title ?? 'Page') : view.kind === 'contact' ? 'Contact' : title}
   description={view.kind === 'slug' && page ? excerptOf(page.content) : undefined}
   image={view.kind === 'home' ? hero : pageHero}
+  wallpaper={mosaicWallpaper ?? null}
   previewGlobal={previewGlobal}
   previewPages={previewPages}
   previewPrestations={previewPrestations}
@@ -214,16 +217,8 @@ const pageHero = page ? (mediaUrl(page.heroImage) ?? undefined) : undefined;
   )}
   {view.kind === 'galerie' && (
     <>
-      <h1 class="section-title relative z-[1] -mb-[1.4rem] text-[2.5rem] md:text-[3.5rem] leading-[1.05]">{previewGlobal?.galleryTitle ?? 'Galerie'}</h1>
-      <div class="band bg-taupe text-cream px-[calc(50vw_-_50%)] pt-12 pb-14">
-        <ul class="block columns-2 md:columns-3 gap-6 p-0 m-0 list-none">
-          {mosaicPhotos.map((image) => (
-            <li class="break-inside-avoid mb-6">
-              <img src={mediaUrl(image)} alt={image?.alternativeText ?? ''} loading="lazy" class="block w-full aspect-auto object-cover rounded" />
-            </li>
-          ))}
-        </ul>
-      </div>
+      <h1 class="sr-only">{previewGlobal?.galleryTitle ?? 'Galerie'}</h1>
+      <MuseumWall rooms={mosaicRooms} />
     </>
   )}
   {view.kind === 'slug' && !prestation && page && (

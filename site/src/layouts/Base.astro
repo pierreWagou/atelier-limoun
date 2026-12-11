@@ -9,6 +9,9 @@ interface Props {
   description?: string;
   image?: string;
   type?: 'website' | 'article';
+  // Full-page citron wallpaper (galerie): body carries the motif so it
+  // shows behind the header, the wall and the footer alike.
+  wallpaper?: string | null;
   // Draft preview overrides: when the preview route renders, the shell
   // (nav labels, footer, socials) must reflect the draft too — otherwise
   // a global edit would never show in preview. Static pages omit these
@@ -23,7 +26,7 @@ interface NavItem {
   label: string;
 }
 
-const { title, description, image, type = 'website' } = Astro.props;
+const { title, description, image, type = 'website', wallpaper } = Astro.props;
 const global = Astro.props.previewGlobal !== undefined ? Astro.props.previewGlobal : await getGlobal().catch(() => null);
 const siteName = global?.siteName ?? 'Atelier Limoun';
 const logo = global?.logo ? mediaUrl(global.logo) : null;
@@ -117,7 +120,10 @@ const fullTitle = isHome
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="theme-color" content="#faf7f2" />
   </head>
-  <body>
+  <body
+    data-wallpaper={wallpaper ? '' : undefined}
+    style={wallpaper ? `--wallpaper: ${wallpaper}` : undefined}
+  >
     {hasWall && <slot name="wall" />}
     <header
       id={hasWall ? 'contenu' : undefined}
@@ -150,7 +156,18 @@ const fullTitle = isHome
         })}
       </nav>
     </header>
-    <main class="max-w-shell mx-auto px-5 pt-8 pb-16 [&_>section+section]:mt-16 md:[&_>section+section]:mt-20">
+    <main
+      class:list={[
+        'px-5 pt-8 [&_>section+section]:mt-16 md:[&_>section+section]:mt-20',
+        // Wallpaper pages (galerie) break out of the shell: the wall is
+        // full-bleed, so the shell width + auto margins must not apply —
+        // as a body flex item they would also size main to its content.
+        // The footer floats too, so main needs no bottom padding either.
+        wallpaper
+          ? ['mx-0', 'max-w-none', 'pb-0']
+          : ['max-w-shell', 'mx-auto', 'pb-16'],
+      ]}
+    >
       <slot />
     </main>
     <footer class="px-5 py-8 text-taupe text-[0.9rem]">

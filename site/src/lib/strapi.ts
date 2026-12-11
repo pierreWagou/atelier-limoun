@@ -54,6 +54,7 @@ export interface StrapiEntity {
   storiesTitle?: string;
   storiesLinkLabel?: string;
   kicker?: string;
+  navLabel?: string;
 }
 
 async function strapiFetch<T>(path: string, opts?: StrapiFetchOpts): Promise<T> {
@@ -183,7 +184,7 @@ export async function getPrestation(slug: string, opts?: StrapiFetchOpts) {
 
 export async function getPages(opts?: StrapiFetchOpts) {
   const { data } = await strapiFetch<StrapiResponse<StrapiEntity[]>>(
-    '/pages?fields=title,slug',
+    '/pages?fields=title,slug,navLabel',
     opts,
   );
   return data;

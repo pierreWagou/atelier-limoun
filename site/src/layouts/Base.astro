@@ -37,10 +37,10 @@ const pages = await getPages().catch(() => []);
 const prestations = await getPrestations().catch(() => []);
 const contactHref = '/contact';
 
-// Labels come from the CMS (page/prestation titles); order, casing and the
-// fixed `Accueil` entry are presentation.
-const pageTitle = (slug: string, fallback: string) =>
-  pages.find((page) => page.slug === slug)?.title ?? fallback;
+// Labels come from the CMS (page/prestation nav labels, with titles as
+// fallback); order, casing and the fixed `Accueil` entry are presentation.
+const navPage = (slug: string) => pages.find((page) => page.slug === slug);
+const aPropos = navPage('a-propos');
 const navItems: NavItem[] = [
   { href: '/', label: 'Accueil' },
   ...prestations
@@ -50,7 +50,10 @@ const navItems: NavItem[] = [
       label: prestation.navLabel || prestation.title || prestation.slug || '',
     })),
   { href: contactHref, label: 'Contact' },
-  { href: '/a-propos', label: pageTitle('a-propos', 'À propos') },
+  {
+    href: `/${aPropos?.slug ?? 'a-propos'}`,
+    label: aPropos?.navLabel || aPropos?.title || 'À propos',
+  },
   { href: '/galerie', label: global?.galleryTitle ?? 'Galerie' },
 ];
 const currentPath = Astro.url.pathname;

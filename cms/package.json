@@ -23,18 +23,18 @@
     "@strapi/plugin-users-permissions": "5.66.0",
     "@strapi/provider-email-nodemailer": "5.66.0",
     "@strapi/strapi": "5.66.0",
-    "better-sqlite3": "12.8.0",
+    "better-sqlite3": "13.2.0",
     "pg": "^8.23.1",
     "react": "^18.0.0",
     "react-dom": "^18.0.0",
     "react-router-dom": "^6.30.3",
-    "styled-components": "^6.0.0"
+    "styled-components": "^6.7.0"
   },
   "devDependencies": {
-    "@types/node": "^20",
+    "@types/node": "^26",
     "@types/react": "^18",
     "@types/react-dom": "^18",
-    "typescript": "^5"
+    "typescript": "^7"
   },
   "engines": {
     "node": "22.x",

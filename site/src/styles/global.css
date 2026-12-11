@@ -851,8 +851,9 @@
     transition: opacity 0.35s ease;
   }
 
-  /* Flight: the title/logo/scrim stay pinned to the viewport while the
-     tiles rush beneath, then fade out as the content glides in. */
+  /* Flight: the title/logo/scrim fade out right as the tiles start
+     rushing, so the flight is paintings only — nothing rides down with
+     the viewport. */
   .artwall-stage.is-flying .artwall-copy,
   .artwall-stage.is-flying .artwall-scrim {
     position: fixed;

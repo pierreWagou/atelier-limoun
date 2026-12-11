@@ -1,0 +1,253 @@
+---
+export const prerender = false;
+
+import ContactForm from '../components/ContactForm.astro';
+import CtaContact from '../components/CtaContact.astro';
+import LivreOr from '../components/LivreOr.astro';
+import PrestationCard from '../components/PrestationCard.astro';
+import PrestationPage from '../components/PrestationPage.astro';
+import Base from '../layouts/Base.astro';
+import { renderCmsContent } from '../lib/markdown';
+import { excerptOf } from '../lib/seo';
+import {
+  getContact,
+  getGaleries,
+  getGlobal,
+  getHome,
+  getPage,
+  getPages,
+  getPrestation,
+  getPrestations,
+  getTestimonials,
+  mediaUrl,
+  STRAPI_URL,
+} from '../lib/strapi';
+
+// Strapi built-in preview entry point: the CMS handler redirects here with
+// ?url=<pathname>&secret=<PREVIEW_SECRET>&status=<draft|published>.
+// This route is the only SSR page of the site (see astro.config.mjs) —
+// everything else stays static. Drafts are fetched server-side with the
+// preview token, so the token never reaches the browser.
+const secret = Astro.url.searchParams.get('secret');
+const target = Astro.url.searchParams.get('url') ?? '/';
+const statusParam = Astro.url.searchParams.get('status');
+const expected =
+  (typeof process !== 'undefined' && process.env.PREVIEW_SECRET) ||
+  import.meta.env.PREVIEW_SECRET;
+
+const targetOk =
+  target.startsWith('/') && !target.startsWith('//') && !target.includes('://');
+const authorized = Boolean(expected) && secret === expected && targetOk;
+const isDraft = statusParam !== 'published';
+const previewToken =
+  (typeof process !== 'undefined' && process.env.STRAPI_PREVIEW_TOKEN) ||
+  import.meta.env.STRAPI_PREVIEW_TOKEN;
+const misconfigured = authorized && isDraft && !previewToken;
+
+if (authorized) {
+  Astro.response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+}
+
+type View =
+  | { kind: 'home' }
+  | { kind: 'contact' }
+  | { kind: 'galerie' }
+  | { kind: 'slug'; slug: string }
+  | { kind: 'error'; status: number; title: string; message: string };
+
+function resolveView(): View {
+  if (!authorized) {
+    return { kind: 'error', status: 404, title: 'Page introuvable', message: "Cette page n'existe pas ou plus." };
+  }
+  if (misconfigured) {
+    return {
+      kind: 'error',
+      status: 500,
+      title: 'Aperçu indisponible',
+      message: 'Le jeton de prévisualisation est manquant côté site (STRAPI_PREVIEW_TOKEN).',
+    };
+  }
+  if (target === '/') return { kind: 'home' };
+  if (target === '/contact') return { kind: 'contact' };
+  if (target === '/galerie' || target.startsWith('/galerie/')) return { kind: 'galerie' };
+  const slug = target.slice(1);
+  if (!slug || slug.includes('/')) {
+    return { kind: 'error', status: 404, title: 'Page introuvable', message: "Cette page n'existe pas ou plus." };
+  }
+  return { kind: 'slug', slug };
+}
+
+const view = resolveView();
+if (view.kind === 'error') Astro.response.status = view.status;
+
+const opts =
+  authorized && !misconfigured
+    ? isDraft
+      ? { status: 'draft' as const, token: previewToken as string }
+      : { status: 'published' as const }
+    : undefined;
+
+const previewGlobal = opts ? await getGlobal(opts).catch(() => null) : null;
+const previewPages = opts ? await getPages(opts).catch(() => []) : [];
+const previewPrestations = opts ? await getPrestations(opts).catch(() => []) : [];
+
+const homeView = opts && (view.kind === 'home' || view.kind === 'slug') ? await getHome(opts).catch(() => null) : null;
+const home = homeView;
+const homePrestations = opts && view.kind === 'home' ? await getPrestations(opts).catch(() => []) : [];
+const homeGaleries = opts && (view.kind === 'home' || view.kind === 'galerie') ? await getGaleries(opts).catch(() => []) : [];
+const homeTestimonials = opts && view.kind === 'home' ? await getTestimonials(opts).catch(() => []) : [];
+const contact = opts && view.kind === 'contact' ? await getContact(opts).catch(() => null) : null;
+const galeries = opts && view.kind === 'slug' ? await getGaleries(opts).catch(() => []) : [];
+const prestation = opts && view.kind === 'slug' ? await getPrestation(view.slug, opts).catch(() => null) : null;
+const page = opts && view.kind === 'slug' && !prestation ? await getPage(view.slug, opts).catch(() => null) : null;
+const mosaicGaleries = view.kind === 'galerie' ? homeGaleries : [];
+
+// Home computed values (subset of src/pages/index.astro — no ArtWall:
+// the fullscreen landing needs scroll interaction, so the preview renders
+// a static hero block with the same content instead).
+const hero = home ? mediaUrl(home.heroImage) : undefined;
+const title = home?.title ?? 'Atelier Limoun';
+const heroTitle = home?.heroTitle ?? home?.title ?? 'Atelier Limoun';
+const mosaicPhotos = mosaicGaleries
+  .flatMap((galerie) => [galerie.coverImage, ...(galerie.gallery ?? [])])
+  .filter((image) => mediaUrl(image));
+const submitUrl = `${STRAPI_URL}/api/contact/submit`;
+const pageHero = page ? (mediaUrl(page.heroImage) ?? undefined) : undefined;
+---
+
+{view.kind === 'error' ? (
+  <Base title={view.title}>
+    <section>
+      <h1 class="mt-0 text-[2.5rem] leading-[1.05]">{view.title}</h1>
+      <p>{view.message}</p>
+    </section>
+  </Base>
+) : (
+<Base
+  title={view.kind === 'slug' && page ? (page.title ?? 'Page') : view.kind === 'contact' ? 'Contact' : title}
+  description={view.kind === 'slug' && page ? excerptOf(page.content) : undefined}
+  image={view.kind === 'home' ? hero : pageHero}
+  previewGlobal={previewGlobal}
+  previewPages={previewPages}
+  previewPrestations={previewPrestations}
+>
+  {view.kind === 'home' && home && (
+    <>
+      <section class="text-center">
+        <h1 class="mt-0 text-[2.5rem] md:text-[3.5rem] leading-[1.05]">{heroTitle}</h1>
+        {home.heroBaseline && <p class="text-[1rem] leading-[1.4]">{home.heroBaseline}</p>}
+        {hero && (
+          <img
+            src={hero}
+            alt={home.heroImage?.alternativeText ?? title}
+            class="block w-full aspect-[16/9] object-cover rounded"
+          />
+        )}
+      </section>
+      {home.subtitle && (
+        <section aria-label={home.storiesTitle ?? 'Galerie'} class="mx-auto max-w-[60.75rem] text-center">
+          <p class="text-[1rem] leading-[1.4]">{home.subtitle}</p>
+        </section>
+      )}
+      {homePrestations.length > 0 && (
+        <section aria-label={home.prestationsTitle ?? 'Prestations'}>
+          <h2 class="section-title relative z-[1] -mb-[1.4rem] text-[3.5rem] leading-[1.05]">{home.prestationsTitle ?? 'Prestations'}</h2>
+          <div class="band bg-sage px-[calc(50vw_-_50%)] pt-12 pb-14">
+            {home.intro && (
+              <div
+                class="content mx-auto max-w-[60.75rem] mb-8 text-center text-cream text-[1rem] leading-[1.4]"
+                set:html={renderCmsContent(home.intro)}
+              />
+            )}
+            <ul class="grid justify-center items-stretch gap-6 p-0 m-0 list-none grid-cols-[repeat(auto-fit,minmax(min(16rem,100%),20rem))]">
+              {homePrestations.map((entry) => (
+                <li class="h-full">
+                  <PrestationCard prestation={entry} moreLabel={previewGlobal?.moreLabel ?? 'En savoir +'} />
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
+      <LivreOr testimonials={homeTestimonials} title={previewGlobal?.testimonialsTitle ?? "Les mots d'amour de nos mariés"} />
+      <CtaContact
+        title={previewGlobal?.ctaTitle ?? 'Une question ?'}
+        subtitle={previewGlobal?.ctaSubtitle}
+        buttonLabel={previewGlobal?.ctaButtonLabel ?? 'Parlons de votre projet'}
+        buttonHref="/contact"
+      />
+    </>
+  )}
+  {view.kind === 'contact' && (
+    <>
+      <h1 class="section-title relative z-[1] -mb-[1.4rem] text-[2.5rem] md:text-[3.5rem] leading-[1.05]">{contact?.title ?? 'Contact'}</h1>
+      {contact?.intro && <div class="content" set:html={renderCmsContent(contact.intro)} />}
+      {(contact?.fields ?? []).length > 0 ? (
+        <ContactForm
+          fields={contact?.fields ?? []}
+          submitUrl={submitUrl}
+          submitLabel={contact?.submitLabel ?? 'Envoyer'}
+          successMessage={contact?.successMessage}
+        />
+      ) : (
+        <p>Le formulaire est en cours de préparation — revenez bientôt.</p>
+      )}
+    </>
+  )}
+  {view.kind === 'galerie' && (
+    <>
+      <h1 class="section-title relative z-[1] -mb-[1.4rem] text-[2.5rem] md:text-[3.5rem] leading-[1.05]">{previewGlobal?.galleryTitle ?? 'Galerie'}</h1>
+      <div class="band bg-taupe text-cream px-[calc(50vw_-_50%)] pt-12 pb-14">
+        <ul class="block columns-2 md:columns-3 gap-6 p-0 m-0 list-none">
+          {mosaicPhotos.map((image) => (
+            <li class="break-inside-avoid mb-6">
+              <img src={mediaUrl(image)} alt={image?.alternativeText ?? ''} loading="lazy" class="block w-full aspect-auto object-cover rounded" />
+            </li>
+          ))}
+        </ul>
+      </div>
+    </>
+  )}
+  {view.kind === 'slug' && prestation && (
+    <PrestationPage
+      prestation={prestation}
+      stepsTitle={previewGlobal?.stepsTitle ?? 'Fonctionnement'}
+      formulesTitle={previewGlobal?.formulesTitle ?? 'Formules'}
+      detailsTitle={previewGlobal?.detailsTitle ?? 'Détails pratiques'}
+      storiesTitle={home?.storiesTitle ?? 'Découvrez leurs histoires'}
+      storiesLinkLabel={home?.storiesLinkLabel ?? 'Découvrir la galerie'}
+      galeries={galeries}
+      pricePrefix={previewGlobal?.pricePrefix ?? 'À partir de'}
+      includesLabel={previewGlobal?.includesLabel ?? 'Comprend :'}
+      ctaTitle={previewGlobal?.ctaTitle ?? 'Une question ?'}
+      ctaSubtitle={previewGlobal?.ctaSubtitle}
+      ctaButtonLabel={previewGlobal?.ctaButtonLabel ?? 'Parlons de votre projet'}
+    />
+  )}
+  {view.kind === 'slug' && !prestation && page && (
+    <>
+      <h1 class="section-title relative z-[1] -mb-[1.4rem] text-[2.5rem] md:text-[3.5rem] leading-[1.05]">{page.title}</h1>
+      {pageHero && (
+        <figure class="m-0 mb-6 max-md:mt-10 md:hidden">
+          <img src={pageHero} alt={page.title ?? ''} class="block w-full aspect-[4/3] object-cover rounded" />
+        </figure>
+      )}
+      <section class="band bg-gold px-[calc(50vw_-_50%)] pt-12 pb-14" aria-label={page.title ?? 'Page'}>
+        {pageHero && (
+          <img src={pageHero} alt="" aria-hidden="true" class="hidden md:block md:float-left md:w-[42%] md:mr-8 md:mb-4 aspect-[4/3] object-cover rounded" />
+        )}
+        {page.content && (
+          <div class="content text-[0.6875rem] md:text-base leading-[1.4]" set:html={renderCmsContent(page.content)} />
+        )}
+        <div class="clear-both" />
+      </section>
+    </>
+  )}
+  {view.kind === 'slug' && !prestation && !page && (
+    <section>
+      <h1 class="mt-0 text-[2.5rem] leading-[1.05]">Page introuvable</h1>
+      <p>Cette page n'existe pas ou plus.</p>
+    </section>
+  )}
+</Base>
+)}

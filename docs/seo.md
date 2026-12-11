@@ -30,7 +30,7 @@ Three consequences of the static architecture:
 | `sitemap-index.xml` with all routes | build output | `@astrojs/sitemap` in `site/astro.config.mjs` |
 | `robots.txt` (crawlable everywhere, Sitemap pointer) | build output | `site/public/robots.txt` |
 | IndexNow push on publish (Bing et al, prod only) | CMS lifecycle | `cms/src/api/shared/indexnow.ts`, key file `site/public/<key>.txt` |
-| `X-Robots-Tag: noindex, nofollow` on staging only | nginx, host-conditional | `site/nginx.conf` |
+| `X-Robots-Tag: noindex, nofollow` on staging only | middleware, host-conditional (`/preview` always) | `site/src/middleware.ts`, `site/src/pages/preview.astro` |
 | Description helpers (strip `~~notes~~` + markup, truncate ~155 chars) | build-time | `site/src/lib/seo.ts` (`plainText`, `excerptOf`) |
 
 Guarded by `site/e2e/seo.spec.ts`: canonical/OG/JSON-LD presence, per-page descriptions, robots + sitemap serving.

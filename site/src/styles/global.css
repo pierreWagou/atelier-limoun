@@ -196,6 +196,14 @@
     box-shadow: inset 7px 0 30px -7px color-mix(in srgb, var(--color-ink) 40%, transparent);
   }
 
+  /* Bookish quote pages: the wide diffuse wash gives way to a tight
+     reliure line, and the paper carries a faint fibre grain under the
+     type (background layer, so words and folio stay crisp). Covers and
+     photo pages keep their exact look; flight shading is untouched. */
+  .livreor-face.livreor-front:has(> .livreor-page.livreor-quote) {
+    box-shadow: inset 5px 0 12px -4px color-mix(in srgb, var(--color-ink) 40%, transparent);
+  }
+
   .livreor-face.livreor-back {
     transform: rotateY(180deg);
     border-right: 0;
@@ -373,21 +381,20 @@
     box-shadow: none;
   }
 
-  /* Small book: the arrows leave the visual flow so the spread takes the
-     full row — drag and autoplay turn pages. The buttons stay in the
-     accessibility tree for assistive tech and keyboard users. */
-  @media (max-width: 47.9375rem) {
-    [data-book-nav] {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      padding: 0;
-      margin: -1px;
-      overflow: hidden;
-      clip: rect(0, 0, 0, 0);
-      white-space: nowrap;
-      border-width: 0;
-    }
+  /* Pages turn on click (see the book click handler): the arrows leave
+     the visual flow on every viewport so the spread takes the full row.
+     The buttons stay in the accessibility tree for assistive tech and
+     keyboard users. */
+  [data-book-nav] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border-width: 0;
   }
 
   /* Folio: one number per testimonial (photo + text), set at build time
@@ -416,6 +423,8 @@
     padding: 1rem;
     text-align: center;
     font-size: 0.875rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.10'/%3E%3C/svg%3E");
+    background-size: 180px 180px;
   }
 
   /* Length-adaptive size, set at build time from the character count
@@ -740,6 +749,8 @@
   .artwall-tile {
     display: block;
     min-width: 0;
+    -webkit-user-select: none;
+    user-select: none;
   }
 
   .artwall-img {

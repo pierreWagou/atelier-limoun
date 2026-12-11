@@ -261,6 +261,11 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
       };
       viewport.addEventListener('pointerup', endDrag);
       viewport.addEventListener('pointercancel', endDrag);
+      // Kill the browser's native image/link drag (ghost preview + URL
+      // drag session), which preempts pointermove panning — notably in
+      // Firefox-based browsers. Click-through still works via the moved
+      // guard below.
+      track.addEventListener('dragstart', (e) => e.preventDefault());
       // A real click (no drag) follows the tile link; a drag never does.
       track.addEventListener(
         'click',

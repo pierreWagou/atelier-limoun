@@ -49,7 +49,25 @@ test('wall hero is exactly one viewport with a single arrow exit', async ({ page
   // real Playwright click would wait for stability forever. The one-second
   // flight then lands the content header at the top of the viewport.
   const endY = await page.evaluate(() => document.querySelector('header')?.offsetTop ?? 0);
+  const titleX0 = await page.evaluate(
+    () => document.querySelector('.artwall-copy h1')?.getBoundingClientRect().x ?? 0,
+  );
   await arrow.dispatchEvent('click');
+  // No horizontal shift mid-flight: the reserved scrollbar gutter must
+  // keep the viewport width (and centered content) exactly still. The
+  // gutter rule itself is asserted because headless Chromium uses overlay
+  // scrollbars (no layout shift to catch); the sampling guards real
+  // browsers where scrollbars take space.
+  expect(
+    await page.evaluate(() => getComputedStyle(document.documentElement).scrollbarGutter),
+  ).toBe('stable');
+  for (let i = 0; i < 5; i++) {
+    await page.waitForTimeout(120);
+    const x = await page.evaluate(
+      () => document.querySelector('.artwall-copy h1')?.getBoundingClientRect().x ?? 0,
+    );
+    expect(Math.abs(x - titleX0)).toBeLessThanOrEqual(1);
+  }
   await expect(page.locator('#contenu')).toBeInViewport();
   // The flight runs a full second; wait for its end state marker before
   // asserting the exact landing position.

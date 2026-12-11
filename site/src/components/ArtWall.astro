@@ -110,10 +110,20 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
       // A refresh restores the pre-reload scroll offset, but the landing
       // only exists at scroll 0: with the lock re-applied the restored
       // offset points past the clipped body (blank viewport). Every load
-      // starts pinned on the wall instead.
+      // starts pinned on the wall instead — unless it carries the content
+      // hash (logo / Accueil link to /#contenu): then the landing is
+      // skipped and the page starts at the content, unlocked.
+      const entryTarget =
+        arrow instanceof HTMLAnchorElement
+          ? (arrow.getAttribute('href') ?? '#contenu')
+          : '#contenu';
+      const skipLanding =
+        window.location.hash !== '' && window.location.hash === entryTarget;
       if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-      window.scrollTo(0, 0);
-      document.documentElement.classList.add('artwall-locked');
+      if (!skipLanding) {
+        window.scrollTo(0, 0);
+        document.documentElement.classList.add('artwall-locked');
+      }
       let unitW = 0;
       let unitH = 0;
       let ox = 0;
@@ -301,6 +311,15 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
       if (arrow instanceof HTMLAnchorElement) {
         const target = document.querySelector(arrow.getAttribute('href') ?? '#contenu');
         if (target instanceof HTMLElement) {
+          // Deep link straight to the content (logo / Accueil point at
+          // /#contenu): start unlocked and positioned there — no lock,
+          // no flight. Manual scroll restoration already suppressed the
+          // browser's own anchor jump, so place it on the next frame.
+          if (skipLanding) {
+            unlocked = true;
+            stage.classList.add('is-open');
+            requestAnimationFrame(() => window.scrollTo(0, target.offsetTop));
+          }
           const lock = () => {
             unlocked = false;
             document.documentElement.classList.add('artwall-locked');
@@ -462,6 +481,14 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
             e.preventDefault();
             if (flying || unlocked) return;
             fly();
+          });
+          // Same-document jumps to the content hash (logo / Accueil while
+          // already home) don't reload the page, so the load-time skip
+          // never runs: delegate them to the arrow's flight instead. When
+          // already unlocked the native anchor jump does the job.
+          addEventListener('hashchange', () => {
+            if (flying || unlocked) return;
+            if (window.location.hash === entryTarget) arrow.click();
           });
         }
       }

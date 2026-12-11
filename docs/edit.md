@@ -65,6 +65,7 @@ Tant que le bouton indique **Unpublish**, l'entrée est en ligne. S'il indique *
 Les pages classiques (comme « À propos ») se gèrent dans **Content** → **Pages**. Le fonctionnement est le même que pour les entrées de la galerie :
 
 - **title** et **slug** pour le nom
+- **navLabel** pour le nom dans le menu (facultatif — vide = utilise le titre)
 - **content** pour le texte de la page (barre d'outils de mise en forme en haut)
 - **heroImage** pour l'image d'ouverture (facultatif)
 

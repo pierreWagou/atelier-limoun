@@ -13,7 +13,11 @@
     "title": {
       "type": "string",
       "required": true,
-      "description": "Titre de la page (menu, titre visible, onglet du navigateur)."
+      "description": "Titre de la page (titre visible, onglet du navigateur)."
+    },
+    "navLabel": {
+      "type": "string",
+      "description": "Nom dans le menu — vide = utilise le titre."
     },
     "slug": {
       "type": "uid",

@@ -37,12 +37,12 @@ const pages = await getPages().catch(() => []);
 const prestations = await getPrestations().catch(() => []);
 const contactHref = '/contact';
 
-// Labels come from the CMS (page/prestation titles); order, casing and the
-// fixed `Accueil` entry are presentation.
-const pageTitle = (slug: string, fallback: string) =>
-  pages.find((page) => page.slug === slug)?.title ?? fallback;
+// Labels come from the CMS (page/prestation nav labels, with titles as
+// fallback); order, casing and the fixed `Accueil` entry are presentation.
+const navPage = (slug: string) => pages.find((page) => page.slug === slug);
+const aPropos = navPage('a-propos');
 const navItems: NavItem[] = [
-  { href: '/', label: 'Accueil' },
+  { href: '/#contenu', label: 'Accueil' },
   ...prestations
     .filter((prestation) => prestation.slug)
     .map((prestation) => ({
@@ -50,7 +50,10 @@ const navItems: NavItem[] = [
       label: prestation.navLabel || prestation.title || prestation.slug || '',
     })),
   { href: contactHref, label: 'Contact' },
-  { href: '/a-propos', label: pageTitle('a-propos', 'À propos') },
+  {
+    href: `/${aPropos?.slug ?? 'a-propos'}`,
+    label: aPropos?.navLabel || aPropos?.title || 'À propos',
+  },
   { href: '/galerie', label: global?.galleryTitle ?? 'Galerie' },
 ];
 const currentPath = Astro.url.pathname;
@@ -105,7 +108,7 @@ const fullTitle = isHome
       id={hasWall ? 'contenu' : undefined}
       class="flex flex-col items-center gap-10 max-w-shell mx-auto px-5 pt-[30px] pb-5"
     >
-      <a href="/" class="inline-block text-[1.6rem] no-underline text-ink font-display">
+      <a href="/#contenu" class="inline-block text-[1.6rem] no-underline text-ink font-display">
         {logo ? (
           <img src={logo} alt={siteName} width="180" height="60" class="block max-h-[3.5rem] w-auto" />
         ) : (
@@ -114,8 +117,9 @@ const fullTitle = isHome
       </a>
       <nav class="flex flex-wrap justify-center gap-x-5 gap-y-3 md:gap-x-10 md:gap-y-2" aria-label="Principal">
         {navItems.map((item) => {
+          const path = item.href.split('#')[0] || '/';
           const active =
-            item.href === '/' ? currentPath === '/' : currentPath.startsWith(item.href);
+            path === '/' ? currentPath === '/' : currentPath.startsWith(path);
           return (
             <a
               href={item.href}
@@ -139,7 +143,7 @@ const fullTitle = isHome
         <p class="m-0 flex-1 text-left max-[32rem]:text-center">{siteName}</p>
         <div class="flex flex-col items-center gap-4">
           {logo && (
-            <a href="/" aria-label={siteName}>
+            <a href="/#contenu" aria-label={siteName}>
               <img src={logo} alt="" width="140" height="47" loading="lazy" class="block max-h-[2.25rem] w-auto" />
             </a>
           )}

@@ -59,28 +59,21 @@ test('wall hero is exactly one viewport with a single arrow exit', async ({ page
     await page.evaluate(() => document.documentElement.classList.contains('artwall-locked')),
   ).toBe(false);
 
-  // Coming back above the navigation takes force: a casual upward flick is
-  // resisted and never re-arms the landing.
-  await page.mouse.move(400, 300);
-  await page.mouse.wheel(0, -250);
+  // Scrolling up never crosses back above the navigation: the floor
+  // holds through sustained upward wheels.
+  for (let i = 0; i < 4; i++) await page.mouse.wheel(0, -350);
   await page.waitForTimeout(300);
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(endY - 5);
   expect(
     await page.evaluate(() => document.documentElement.classList.contains('artwall-locked')),
   ).toBe(false);
 
-  // A sustained forced push breaks through the barrier and re-enters the
-  // landing, gliding back to the locked wall.
-  for (let i = 0; i < 4; i++) await page.mouse.wheel(0, -350);
+  // The brand logo is the only way back: it glides home and re-arms the
+  // locked landing, with drift resuming straight away.
+  await page.getByRole('banner').getByRole('link', { name: 'Atelier Limoun' }).click();
   await expect(page.locator('html')).toHaveClass(/artwall-locked/);
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
-  // The landing comes back alive: drift resumes straight away on re-arm.
   await expect(page.locator('[data-artwall]')).toHaveClass(/is-drifting/, { timeout: 8000 });
-  // The landing chrome simply rides the wall both ways — visible again
-  // once the return flight has re-armed the landing.
-  await page.waitForFunction(() => {
-    const copy = document.querySelector('.artwall-copy');
-    return copy instanceof HTMLElement && parseFloat(getComputedStyle(copy).opacity) > 0.9;
-  });
 });
 
 test('refresh always lands back on the wall', async ({ page }) => {
@@ -100,7 +93,7 @@ test('logo and Accueil skip the landing straight to content', async ({ page }) =
   const banner = page.getByRole('banner');
   const logo = banner.getByRole('link', { name: 'Atelier Limoun' }).first();
   const accueil = page.getByRole('navigation').getByRole('link', { name: 'Accueil' });
-  await expect(logo).toHaveAttribute('href', '/#contenu');
+  await expect(logo).toHaveAttribute('href', '/');
   await expect(accueil).toHaveAttribute('href', '/#contenu');
 
   // Deep link: loads already unlocked, positioned at the content.

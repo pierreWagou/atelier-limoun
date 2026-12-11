@@ -382,96 +382,38 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
             };
             raf = requestAnimationFrame(step);
           };
-          // Forced return: only a sustained upward push breaks through the
-          // barrier and glides back into the wall, which re-arms on arrival.
-          let charge = 0;
-          let lastPush = 0;
-          let peekRaf = 0;
-          let idleTimer = 0;
-          const snapBack = () => {
-            cancelAnimationFrame(peekRaf);
-            const barrier = target.offsetTop;
-            // Only release an actual peek; never drag a scrolling user back.
-            if (window.scrollY < barrier - 40 || window.scrollY > barrier + 1) return;
-            const from = window.scrollY;
-            const t0 = performance.now();
-            const step = (now: number) => {
-              const p = Math.min(1, (now - t0) / 200);
-              window.scrollTo(0, from + (barrier - from) * (1 - (1 - p) ** 3));
-              if (p < 1) peekRaf = requestAnimationFrame(step);
-            };
-            peekRaf = requestAnimationFrame(step);
+          // Hard floor under the landing: once flown out, no upward
+          // scroll — wheel, touch, keyboard or scrollbar — may cross back
+          // above the navigation. The only way home is the brand logo.
+          const barrierY = () => target.offsetTop;
+          const holdFloor = () => {
+            if (flying || !unlocked) return;
+            const barrier = barrierY();
+            if (window.scrollY < barrier - 1) window.scrollTo(0, barrier);
           };
-          const pushUp = (delta: number) => {
-            const now = performance.now();
-            if (now - lastPush > 500) charge = 0;
-            lastPush = now;
-            charge += delta;
-            window.scrollTo(0, target.offsetTop - Math.min(36, charge / 22));
-            clearTimeout(idleTimer);
-            idleTimer = window.setTimeout(() => {
-              charge = 0;
-              if (!flying) snapBack();
-            }, 650);
-            if (charge >= 800) {
-              charge = 0;
-              clearTimeout(idleTimer);
-              cancelAnimationFrame(peekRaf);
-              flying = true;
-              // True mirror of the flight out: the copy parks a viewport
-              // above (out of view) for the travel and slides down into
-              // place over the last stretch, while the tiles settle — the
-              // page glides home first, the title arrives last.
-              const chrome = [stage.querySelector('.artwall-copy'), stage.querySelector('.artwall-scrim'), arrow].filter(
-                (el): el is HTMLElement => el instanceof HTMLElement,
-              );
-              // Parked above in the first stretch (a fast whoosh if caught
-              // on screen, invisible otherwise), held out of view, then
-              // eased back down over the last stretch.
-              const park = (p: number) => {
-                const up = easeSine(Math.min(1, p / 0.15));
-                const down = easeSine(Math.max(0, (p - 0.65) / 0.35));
-                const lift = -stage.clientHeight * up * (1 - down);
-                for (const el of chrome) el.style.transform = `translate3d(0, ${lift}px, 0)`;
-              };
-              const startY = window.scrollY;
-              const startOy = oy;
-              const tiles = unitH * 2;
-              const easeSine = (x: number) => -(Math.cos(Math.PI * x) - 1) / 2;
-              const t0 = performance.now();
-              const step = (now: number) => {
-                const p = Math.min(1, (now - t0) / 1000);
-                window.scrollTo(0, startY * (1 - easeSine(Math.min(1, p / 0.4))));
-                oy = startOy + tiles * easeSine(p);
-                render();
-                park(p);
-                if (p < 1) {
-                  raf = requestAnimationFrame(step);
-                  return;
-                }
-                flying = false;
-                window.scrollTo(0, 0);
-                lock();
-                for (const el of chrome) el.style.transform = '';
-              };
-              raf = requestAnimationFrame(step);
-            }
-          };
-          // Scroll barrier: after the flight, casual upward scrolling stops
-          // at the navigation (with a small elastic peek while pushing);
-          // only accumulated force breaks through. Deeper positions (e.g.
-          // keyboard scrolling) stay native so no one is ever trapped.
-          const atBarrier = () => {
-            const barrier = target.offsetTop;
-            return window.scrollY <= barrier + 1 && window.scrollY >= barrier - 40;
-          };
+          let pinning = false;
+          addEventListener(
+            'scroll',
+            () => {
+              if (pinning || flying || !unlocked) return;
+              const barrier = barrierY();
+              if (window.scrollY < barrier - 1) {
+                pinning = true;
+                window.scrollTo(0, barrier);
+                requestAnimationFrame(() => {
+                  pinning = false;
+                });
+              }
+            },
+            { passive: true },
+          );
           addEventListener(
             'wheel',
             (e) => {
-              if (!unlocked || flying) return;
-              if (e.deltaY < 0 && atBarrier()) {
+              if (flying || !unlocked) return;
+              if (e.deltaY < 0 && window.scrollY <= barrierY() + 2) {
                 e.preventDefault();
-                pushUp(-e.deltaY);
+                window.scrollTo(0, barrierY());
               }
             },
             { passive: false },
@@ -483,25 +425,46 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
           document.addEventListener(
             'touchmove',
             (e) => {
-              if (!unlocked || flying) return;
+              if (flying || !unlocked) return;
               const y = e.touches[0]?.clientY ?? 0;
               const dy = y - touchY;
               touchY = y;
               // Finger down = pushing up into the wall.
-              if (dy > 0 && atBarrier()) {
+              if (dy > 0 && window.scrollY <= barrierY() + 2) {
                 e.preventDefault();
-                pushUp(dy);
+                window.scrollTo(0, barrierY());
               }
             },
             { passive: false },
           );
+          addEventListener('keydown', (e) => {
+            if (flying || !unlocked) return;
+            const up =
+              e.key === 'ArrowUp' ||
+              e.key === 'PageUp' ||
+              e.key === 'Home' ||
+              (e.key === ' ' && e.shiftKey);
+            if (up && window.scrollY <= barrierY() + 2) e.preventDefault();
+          });
+          // The brand logo is the only way back: same-document clicks would
+          // otherwise do nothing, so glide home and re-arm the landing.
+          for (const home of document.querySelectorAll('header a[href="/"], footer a[href="/"]')) {
+            if (!(home instanceof HTMLAnchorElement)) continue;
+            home.addEventListener('click', (e) => {
+              if (flying || !unlocked) return;
+              e.preventDefault();
+              holdFloor();
+              window.scrollTo(0, 0);
+              lock();
+            });
+          }
           arrow.addEventListener('click', (e) => {
             e.preventDefault();
             if (flying || unlocked) return;
             fly();
           });
-          // Same-document jumps to the content hash (logo / Accueil while
-          // already home) don't reload the page, so the load-time skip
+          // Same-document jumps to the content hash (Accueil while already
+          // home) don't reload the page, so the load-time skip
           // never runs: delegate them to the arrow's flight instead. When
           // already unlocked the native anchor jump does the job.
           addEventListener('hashchange', () => {

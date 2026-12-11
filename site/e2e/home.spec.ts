@@ -52,6 +52,9 @@ test('wall hero is exactly one viewport with a single arrow exit', async ({ page
   const titleX0 = await page.evaluate(
     () => document.querySelector('.artwall-copy h1')?.getBoundingClientRect().x ?? 0,
   );
+  const arrowX0 = await page.evaluate(
+    () => document.querySelector('[data-artwall-arrow]')?.getBoundingClientRect().x ?? 0,
+  );
   await arrow.dispatchEvent('click');
   // No horizontal shift mid-flight: the reserved scrollbar gutter must
   // keep the viewport width (and centered content) exactly still. The
@@ -67,6 +70,12 @@ test('wall hero is exactly one viewport with a single arrow exit', async ({ page
       () => document.querySelector('.artwall-copy h1')?.getBoundingClientRect().x ?? 0,
     );
     expect(Math.abs(x - titleX0)).toBeLessThanOrEqual(1);
+    // The arrow centers itself with translateX(-50%): an inline transform
+    // (e.g. from the exit rush) would override it and kick it sideways.
+    const ax = await page.evaluate(
+      () => document.querySelector('[data-artwall-arrow]')?.getBoundingClientRect().x ?? 0,
+    );
+    expect(Math.abs(ax - arrowX0)).toBeLessThanOrEqual(1);
   }
   await expect(page.locator('#contenu')).toBeInViewport();
   // The flight runs a full second; wait for its end state marker before

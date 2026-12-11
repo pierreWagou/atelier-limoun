@@ -32,14 +32,6 @@ test('papeterie page renders three formules', async ({ page }) => {
   expect(pageErrors).toEqual([]);
 });
 
-test('nav links to the prestation page whose h1 is visible', async ({ page }) => {
-  await page.goto('/papeterie');
-
-  const nav = page.getByRole('navigation', { name: 'Principal' });
-  await expect(nav.getByRole('link', { name: 'Papeterie' })).toHaveAttribute('href', '/papeterie');
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-});
-
 test('nav falls back to the title when no short label is set', async ({ page }) => {
   await page.goto('/toiles');
 

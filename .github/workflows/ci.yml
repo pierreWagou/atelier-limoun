@@ -181,6 +181,10 @@ jobs:
           ADMIN_JWT_SECRET: ci-admin-jwt
           TRANSFER_TOKEN_SALT: ci-salt-2
           JWT_SECRET: ci-jwt
+          # Fixture images for the seeded demo galerie (wall, mosaic and
+          # stories need photos to render). Never set outside CI — the
+          # seed must not invent media on dev, staging or prod.
+          SEED_DEMO_MEDIA: '1'
         run: |
           npm start > "$RUNNER_TEMP/strapi.log" 2>&1 &
           npx --yes wait-on http://localhost:1337/api/galeries -t 120000

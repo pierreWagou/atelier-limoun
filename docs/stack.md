@@ -81,7 +81,7 @@ API access: the public role is **read-only** (granted in bootstrap, `cms/src/ind
 
 - Static HTML per route, one `<h1>`, meta descriptions derived from CMS fields, `lang="fr"`.
 - `sitemap-index.xml` via `@astrojs/sitemap`, `robots.txt`, canonical URLs, Open Graph/Twitter cards, `LocalBusiness` JSON-LD.
-- Staging is never indexed: `site/nginx.conf` sends `X-Robots-Tag: noindex, nofollow` for the staging host only (the platform-layer equivalent of Vercel/Netlify preview headers).
+- Staging is never indexed: `site/src/middleware.ts` sends `X-Robots-Tag: noindex, nofollow` for the staging host only (the platform-layer equivalent of Vercel/Netlify preview headers); the draft `/preview` route always sends it.
 
 ## Further reading
 

@@ -1,6 +1,7 @@
 ---
 import '../styles/global.css';
 import SocialLinks from '../components/SocialLinks.astro';
+import type { StrapiEntity, StrapiPrestation } from '../lib/strapi';
 import { getGlobal, getPages, getPrestations, mediaUrl } from '../lib/strapi';
 
 interface Props {
@@ -8,6 +9,13 @@ interface Props {
   description?: string;
   image?: string;
   type?: 'website' | 'article';
+  // Draft preview overrides: when the preview route renders, the shell
+  // (nav labels, footer, socials) must reflect the draft too — otherwise
+  // a global edit would never show in preview. Static pages omit these
+  // and Base fetches published content itself.
+  previewGlobal?: StrapiEntity | null;
+  previewPages?: StrapiEntity[];
+  previewPrestations?: StrapiPrestation[];
 }
 
 interface NavItem {
@@ -16,13 +24,19 @@ interface NavItem {
 }
 
 const { title, description, image, type = 'website' } = Astro.props;
-const global = await getGlobal().catch(() => null);
+const global = Astro.props.previewGlobal !== undefined ? Astro.props.previewGlobal : await getGlobal().catch(() => null);
 const siteName = global?.siteName ?? 'Atelier Limoun';
 const logo = global?.logo ? mediaUrl(global.logo) : null;
 const metaDescription = description ?? global?.tagline ?? undefined;
 const canonical = new URL(Astro.url.pathname, Astro.site ?? 'https://atelierlimoun.fr').href;
 const socialImage = image ?? (logo?.startsWith('http') ? logo : undefined);
 const socialUrls = global?.socialLinks?.map((link) => link.url) ?? [];
+const websiteJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  name: siteName,
+  url: Astro.site ?? 'https://atelierlimoun.fr',
+};
 const jsonLd = {
   '@context': 'https://schema.org',
   '@type': 'LocalBusiness',
@@ -33,8 +47,8 @@ const jsonLd = {
   ...(global?.address && { address: global.address }),
   ...(socialUrls.length > 0 && { sameAs: socialUrls }),
 };
-const pages = await getPages().catch(() => []);
-const prestations = await getPrestations().catch(() => []);
+const pages = Astro.props.previewPages ?? (await getPages().catch(() => []));
+const prestations = Astro.props.previewPrestations ?? (await getPrestations().catch(() => []));
 const contactHref = '/contact';
 
 // Labels come from the CMS (page/prestation nav labels, with titles as
@@ -62,8 +76,8 @@ const isHome = currentPath === '/';
 // Tab = nav label (`Atelier Limoun • Contact`); home keeps a Google-optimized title.
 const fullTitle = isHome
   ? metaDescription
-    ? `${siteName} — ${metaDescription}`
-    : `${title} — ${siteName}`
+    ? `${siteName} • ${metaDescription}`
+    : `${title} • ${siteName}`
   : `${siteName} • ${title}`;
 ---
 
@@ -87,6 +101,7 @@ const fullTitle = isHome
     {metaDescription && <meta name="twitter:description" content={metaDescription} />}
     {socialImage && <meta name="twitter:image" content={socialImage} />}
     <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+    <script type="application/ld+json" set:html={JSON.stringify(websiteJsonLd)} />
     <link rel="icon" id="theme-icon" type="image/png" href="/favicon-light.png" />
     <script>
       const icon = document.getElementById('theme-icon');

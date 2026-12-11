@@ -21,6 +21,12 @@ interface Props {
   ctaTitle: string;
   ctaSubtitle?: string;
   ctaButtonLabel: string;
+  // Draft preview overrides, forwarded to the inner Base shell so the
+  // nav/footer reflect the draft too. Static pages omit them (undefined
+  // means "fetch published", same as before).
+  previewGlobal?: StrapiEntity | null;
+  previewPages?: StrapiEntity[];
+  previewPrestations?: StrapiPrestation[];
 }
 
 const {
@@ -36,6 +42,9 @@ const {
   ctaTitle,
   ctaSubtitle,
   ctaButtonLabel,
+  previewGlobal,
+  previewPages,
+  previewPrestations,
 } = Astro.props;
 const hero = mediaUrl(prestation.heroImage);
 const seoDescription = prestation.excerpt ?? excerptOf(prestation.intro);
@@ -45,6 +54,9 @@ const seoDescription = prestation.excerpt ?? excerptOf(prestation.intro);
   title={(prestation.navLabel || prestation.title) ?? 'Prestation'}
   description={seoDescription}
   image={hero}
+  previewGlobal={previewGlobal}
+  previewPages={previewPages}
+  previewPrestations={previewPrestations}
 >
   <section class="band bg-gold text-ink px-[calc(50vw_-_50%)] py-10">
     <div

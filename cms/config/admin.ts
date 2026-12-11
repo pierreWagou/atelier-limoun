@@ -12,6 +12,7 @@ const PREVIEWABLE_UIDS = [
 
 const config = ({ env }: Core.Config.Shared.ConfigParams): Core.Config.Admin => {
   const clientUrl = env('CLIENT_URL', 'http://localhost:4321');
+  const previewSecret = env('PREVIEW_SECRET', '');
   // Non-null assertions with justification (not throwing helpers): Strapi
   // loads this config at Docker build time, where secrets are correctly
   // absent — a throw would break `strapi build`. Dokploy injects the real
@@ -41,10 +42,12 @@ const config = ({ env }: Core.Config.Shared.ConfigParams): Core.Config.Admin => 
         allowedOrigins: [clientUrl],
         handler: async (uid, { documentId, status }) => {
           if (!PREVIEWABLE_UIDS.includes(uid)) return null;
-          // Built-in preview only: point at the site URL. Drafts resolve
-          // their slug from the draft version; a draft with unpublished
-          // changes still opens the published page (a static site has
-          // nothing else to render drafts against).
+          // Drafts resolve their slug from the draft version, so a renamed
+          // entry still previews. The site renders the draft server-side
+          // (src/pages/preview.astro): `status` picks draft vs published,
+          // `secret` authenticates the request. Without a secret configured
+          // there is nothing to authenticate against, so preview stays off.
+          if (!previewSecret) return null;
           let pathname: string | null;
           if (uid === 'api::home.home' || uid === 'api::contact.contact') {
             pathname = contentPathname(uid, null);
@@ -57,7 +60,13 @@ const config = ({ env }: Core.Config.Shared.ConfigParams): Core.Config.Admin => 
               .findOne({ documentId, status: status === 'published' ? 'published' : 'draft' });
             pathname = contentPathname(uid, docSlug(document));
           }
-          return pathname ? `${clientUrl}${pathname}` : null;
+          if (!pathname) return null;
+          const params = new URLSearchParams({
+            url: pathname,
+            secret: previewSecret,
+            status: status === 'published' ? 'published' : 'draft',
+          });
+          return `${clientUrl}/preview?${params.toString()}`;
         },
       },
     },

@@ -324,12 +324,12 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
             unlocked = false;
             document.documentElement.classList.add('artwall-locked');
             stage.classList.remove('is-open');
-            scheduleDrift();
+            // The landing comes back alive: drift resumes straight away.
+            scheduleDrift(true);
           };
-          // One-second flight out: the title/logo stay pinned (CSS
-          // is-flying) while the tiles rush by, then the copy fades
-          // (is-landing) as the viewport glides onto the content below.
-          // Sine easing, whole-second travel: the previous ease-in peaked
+          // One-second flight out: tiles rush by, then the viewport glides
+          // onto the content below while the copy scrolls away with the
+          // wall. Sine easing, whole-second travel: the previous ease-in peaked
           // ~10k px/s right at the end — faster than the compositor can
           // raster incoming tiles, which flashed blank patches. Reduced-motion
           // skips straight to the landing position.
@@ -350,6 +350,13 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
             stage.classList.add('is-open');
             const startOy = oy;
             const tiles = unitH * 2;
+            // The landing chrome exits with the rush — a full viewport up
+            // over the first 40% — so it is gone before the page starts
+            // gliding and never travels with the viewer.
+            const chrome = [stage.querySelector('.artwall-copy'), stage.querySelector('.artwall-scrim'), arrow].filter(
+              (el): el is HTMLElement => el instanceof HTMLElement,
+            );
+            const lift = (x: number) => -stage.clientHeight * x;
             // Sine on both motions: each ramps from rest and decelerates to
             // zero, so their speeds never stack at the glide handover — a
             // combined spike there outruns compositor raster (blank flashes).
@@ -359,15 +366,17 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
               const p = Math.min(1, (now - t0) / 1000);
               oy = startOy - tiles * easeSine(p);
               render();
+              const gone = easeSine(Math.min(1, p / 0.4));
+              for (const el of chrome) el.style.transform = `translate3d(0, ${lift(gone)}px, 0)`;
               window.scrollTo(0, endY * easeSine(Math.max(0, (p - 0.6) / 0.4)));
-              stage.classList.toggle('is-landing', p >= 0.65);
               if (p < 1) {
                 raf = requestAnimationFrame(step);
                 return;
               }
               flying = false;
               unlocked = true;
-              stage.classList.remove('is-flying', 'is-landing');
+              stage.classList.remove('is-flying');
+              for (const el of chrome) el.style.transform = '';
               window.scrollTo(0, endY);
               scheduleDrift();
             };
@@ -409,13 +418,22 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
               clearTimeout(idleTimer);
               cancelAnimationFrame(peekRaf);
               flying = true;
-              // True mirror of the flight out: same one-second sine on both
-              // layers, but time-reversed — the viewport glides home in the
-              // first 40% while the tiles settle over the whole second, so
-              // their speed peaks never stack. The landing chrome stays
-              // hidden for the travel (is-returning) and fades back in over
-              // the last stretch, mirroring is-landing.
-              stage.classList.add('is-returning');
+              // True mirror of the flight out: the copy parks a viewport
+              // above (out of view) for the travel and slides down into
+              // place over the last stretch, while the tiles settle — the
+              // page glides home first, the title arrives last.
+              const chrome = [stage.querySelector('.artwall-copy'), stage.querySelector('.artwall-scrim'), arrow].filter(
+                (el): el is HTMLElement => el instanceof HTMLElement,
+              );
+              // Parked above in the first stretch (a fast whoosh if caught
+              // on screen, invisible otherwise), held out of view, then
+              // eased back down over the last stretch.
+              const park = (p: number) => {
+                const up = easeSine(Math.min(1, p / 0.15));
+                const down = easeSine(Math.max(0, (p - 0.65) / 0.35));
+                const lift = -stage.clientHeight * up * (1 - down);
+                for (const el of chrome) el.style.transform = `translate3d(0, ${lift}px, 0)`;
+              };
               const startY = window.scrollY;
               const startOy = oy;
               const tiles = unitH * 2;
@@ -426,7 +444,7 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
                 window.scrollTo(0, startY * (1 - easeSine(Math.min(1, p / 0.4))));
                 oy = startOy + tiles * easeSine(p);
                 render();
-                if (p >= 0.65) stage.classList.remove('is-returning');
+                park(p);
                 if (p < 1) {
                   raf = requestAnimationFrame(step);
                   return;
@@ -434,7 +452,7 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
                 flying = false;
                 window.scrollTo(0, 0);
                 lock();
-                stage.classList.remove('is-returning');
+                for (const el of chrome) el.style.transform = '';
               };
               raf = requestAnimationFrame(step);
             }

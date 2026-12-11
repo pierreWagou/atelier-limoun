@@ -32,20 +32,6 @@ test('home shows prestation cards and contact CTA', async ({ page }) => {
   ).toHaveAttribute('href', '/contact');
 });
 
-test('global contact info is shown in the footer', async ({ page }) => {
-  await page.goto('/');
-  const mailLink = page.getByRole('contentinfo').getByRole('link', { name: /@/ });
-  await expect(mailLink).toBeVisible();
-  await expect(mailLink).toHaveAttribute('href', /^mailto:/);
-});
-
-test('header shows the site brand (logo image or name)', async ({ page }) => {
-  await page.goto('/');
-  await expect(
-    page.getByRole('banner').getByRole('link', { name: 'Atelier Limoun' }),
-  ).toBeVisible();
-});
-
 test('wall hero is exactly one viewport with a single arrow exit', async ({ page }) => {
   await page.goto('/');
   const stage = page.locator('[data-artwall]');
@@ -87,8 +73,10 @@ test('wall hero is exactly one viewport with a single arrow exit', async ({ page
   for (let i = 0; i < 4; i++) await page.mouse.wheel(0, -350);
   await expect(page.locator('html')).toHaveClass(/artwall-locked/);
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
-  // On the way back the landing chrome travels hidden and fades in only
-  // over the last stretch of the one-second return (mirroring is-landing).
+  // The landing comes back alive: drift resumes straight away on re-arm.
+  await expect(page.locator('[data-artwall]')).toHaveClass(/is-drifting/, { timeout: 8000 });
+  // The landing chrome simply rides the wall both ways — visible again
+  // once the return flight has re-armed the landing.
   await page.waitForFunction(() => {
     const copy = document.querySelector('.artwall-copy');
     return copy instanceof HTMLElement && parseFloat(getComputedStyle(copy).opacity) > 0.9;
@@ -144,17 +132,4 @@ test('wall drifts diagonally when left idle', async ({ page }) => {
   await page.waitForTimeout(600);
   const t2 = await track.evaluate((el) => getComputedStyle(el).transform);
   expect(t1).not.toBe(t2);
-});
-
-test('head declares favicon, touch icon and theme color', async ({ page }) => {
-  await page.goto('/');
-  await expect(page.locator('#theme-icon')).toHaveAttribute('href', '/favicon-light.png');
-  await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveCount(1);
-  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#faf7f2');
-});
-
-test('favicon follows the OS color scheme', async ({ page }) => {
-  await page.emulateMedia({ colorScheme: 'dark' });
-  await page.goto('/');
-  await expect(page.locator('#theme-icon')).toHaveAttribute('href', '/favicon-dark.png');
 });

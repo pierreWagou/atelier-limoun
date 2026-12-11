@@ -844,46 +844,9 @@
     }
   }
 
-  /* Landing chrome fades as a group; flights hurry the fade slightly. */
-  .artwall-copy,
-  .artwall-scrim,
-  .artwall-arrow {
-    transition: opacity 0.35s ease;
-  }
-
-  /* Flight: the title/logo/scrim stay pinned to the viewport while the
-     tiles rush beneath, then fade out as the content glides in. */
-  .artwall-stage.is-flying .artwall-copy,
-  .artwall-stage.is-flying .artwall-scrim {
-    position: fixed;
-    inset: 0;
-  }
-
-  .artwall-stage.is-flying .artwall-arrow {
-    position: fixed;
-    left: 50%;
-    bottom: 1.5rem;
-  }
-
-  /* Return flight: the landing chrome hides for the whole travel and
-     fades back in only once the landing has re-armed. */
-  .artwall-stage.is-returning .artwall-copy,
-  .artwall-stage.is-returning .artwall-scrim,
-  .artwall-stage.is-returning .artwall-arrow {
-    opacity: 0;
-  }
-
-  .artwall-stage.is-flying .artwall-copy,
-  .artwall-stage.is-flying .artwall-scrim,
-  .artwall-stage.is-flying .artwall-arrow {
-    transition: opacity 0.25s ease;
-  }
-
-  .artwall-stage.is-flying.is-landing .artwall-copy,
-  .artwall-stage.is-flying.is-landing .artwall-scrim,
-  .artwall-stage.is-flying.is-landing .artwall-arrow {
-    opacity: 0;
-  }
+  /* The landing chrome (title, logo, baseline, arrow) lives on the wall
+     itself: it scrolls away naturally with the page and never rides the
+     viewport, so flights need no pinning and no fades. */
 
   @media (max-width: 47.9375rem) {
     .artwall-stage {

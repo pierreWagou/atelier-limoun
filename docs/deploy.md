@@ -376,10 +376,12 @@ tags `<sha>` plus `:latest` on staging or `:release` on main)
 and Dokploy pulls them (Docker provider). Rationale: on-server Nixpacks builds
 spiked load (Oct OOM → edge 530s) and pinned a stale Node (22.14 vs the
 `>=22.22.0` floor — Nov staging outage). The Dockerfiles are the new deployer
-contract: `site/Dockerfile` (node build → nginx serves `dist/` on 80),
+contract: `site/Dockerfile` (node build → standalone Node serves `dist/server` on 80) and
 `cms/Dockerfile` (`strapi build` → `npm start` on 1337). Runtime env still
 lives in Dokploy; `STRAPI_URL` is the one build-arg (baked into the site
-image, derived from the branch unless overridden).
+image, derived from the branch unless overridden). Draft preview secrets
+(`PREVIEW_SECRET` on both apps, `STRAPI_PREVIEW_TOKEN` on the site) are
+runtime-only and never baked.
 
 3. **Project → New project** → `atelier-limoun` (default environment), then:
 
@@ -412,6 +414,7 @@ Env (secrets never committed — `.env.example` holds placeholders only):
 | `API_TOKEN_SALT`, `ADMIN_JWT_SECRET`, `TRANSFER_TOKEN_SALT` | fresh `openssl rand -hex 16` each |
 | `SITE_REBUILD_URL` (+ optional `SITE_REBUILD_TOKEN`) | the site app's Dokploy deploy hook — see §4 |
 | `CLIENT_URL` | frontend opened by the admin Preview button: `https://staging.atelierlimoun.fr` on staging CMS, `https://atelierlimoun.fr` on prod CMS |
+| `PREVIEW_SECRET` | shared with the site `PREVIEW_SECRET` — signed into preview URLs (`/preview?url=…&secret=…&status=…`). Unset = Preview button disabled |
 | `INDEXNOW_KEY` | push-on-publish key (Bing et al, not Google — prod only, staging stays dormant). Doubles as the `<key>.txt` key-file name served at the site root. Verify live: `curl -s -o /dev/null -w '%{http_code}' https://atelierlimoun.fr/<key>.txt` (from `.env.example`, never committed with a value) |
 | `SMTP_HOST/PORT/USER/PASS` (+ optional `SMTP_SECURE`) | relay for contact-form notifications (`MAIL_FROM` sender, `MAIL_TO` override; recipient defaults to the global `contactEmail`). Without SMTP the entries are still saved and the failure is only logged — set this before announcing the form live |
 
@@ -435,7 +438,7 @@ Two traps:
 |---|---|
 | Provider | GitHub, same repo, branch `main` |
 | Root directory | `site` |
-| Build type | Docker — image `ghcr.io/pierrewagou/atelier-limoun-site` (built by CI, see `site/Dockerfile`: `astro build` → nginx serves `dist/`, zero Node runtime) |
+| Build type | Docker — image `ghcr.io/pierrewagou/atelier-limoun-site` (built by CI, see `site/Dockerfile`: `astro build` → standalone Node serves `dist/` on 80, static pages + the single SSR `/preview` draft route) |
 | Port | `80` |
 | Domains | `atelierlimoun.fr` + `www.atelierlimoun.fr`, **HTTPS OFF** |
 | Watch paths | `site/**` |
@@ -446,9 +449,11 @@ first build):
 | Var | Value |
 |---|---|
 | `STRAPI_URL` | `https://cms.atelierlimoun.fr` (public origin; dev fallback `http://localhost:1337` in `site/src/lib/strapi.ts` is for local dev only) |
+| `PREVIEW_SECRET` | shared with the CMS `PREVIEW_SECRET` — authenticates draft preview URLs (`/preview?url=…&secret=…&status=…`). Missing = preview 404s |
+| `STRAPI_PREVIEW_TOKEN` | API token allowed to read drafts (Strapi admin → Settings → API tokens, read on home/global/contact/page/prestation/galerie/testimonial). Server-side only, never baked — the `/preview` SSR route reads it at request time |
 | Contact form | posts to the CMS itself (`POST <STRAPI_URL>/api/contact/submit`, validated + throttled server-side, stored as `contact-message`, owner notified by email). No third-party endpoint. Verify on staging first: submit once, check the entry in Strapi admin and the owner inbox. |
-| Staging indexing | off by default: `site/nginx.conf` (shipped in the image) sends `X-Robots-Tag: noindex, nofollow` for the staging host only — the same thing Vercel/Netlify do for previews. Prod responses carry no such header, and `robots.txt` stays crawlable on both hosts (a `Disallow` would stop crawlers from fetching pages, hiding the header and leaving URL-only entries in the index). Verify after deploy: `curl -sI https://staging.atelierlimoun.fr/ \| grep -i x-robots-tag` |
-| Redirects | relative (`absolute_redirect off` in `site/nginx.conf`): behind the tunnel everything is plain HTTP, so absolute redirects would downgrade https clients to `http://` on every hop (breaks CMS preview iframes, adds a round trip for everyone else). Verify: `curl -sI https://staging.atelierlimoun.fr/contact \| grep -i location` must print a path, not an `http://` URL |
+| Staging indexing | off by default: `site/src/middleware.ts` sends `X-Robots-Tag: noindex, nofollow` for the staging host only — the same thing Vercel/Netlify do for previews. The draft `/preview` route always sends it. Prod responses carry no such header, and `robots.txt` stays crawlable on both hosts (a `Disallow` would stop crawlers from fetching pages, hiding the header and leaving URL-only entries in the index). Verify after deploy: `curl -sI https://staging.atelierlimoun.fr/ \| grep -i x-robots-tag` |
+| Redirects | relative: behind the tunnel everything is plain HTTP, so absolute redirects would downgrade https clients to `http://` on every hop (breaks CMS preview iframes, adds a round trip for everyone else). Verify: `curl -sI https://staging.atelierlimoun.fr/contact \| grep -i location` must print a path, not an `http://` URL |
 
 ### Review flow: staging, not per-PR previews
 
@@ -597,4 +602,4 @@ IP, no open web ports) and protected by the Strapi login. Additionally:
 
 1. Go to `cms.atelierlimoun.fr`, log in (account created by you).
 2. **Home** for the landing page, **Galerie** to add gallery entries (images via the media library), **Page** for static pages.
-3. Work as **Save** (draft, invisible — no rebuild) → **Preview** (opens the page as it is live) → **Publish**. Only Publish rebuilds the public site (a few minutes).
+3. Work as **Save** (draft, invisible — no rebuild) → **Preview** (renders the draft, published or not) → **Publish**. Only Publish rebuilds the public site (a few minutes).

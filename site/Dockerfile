@@ -1,4 +1,4 @@
-FROM node:22.22.3-bookworm-slim AS build
+FROM node:22.24.0-bookworm-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
@@ -7,7 +7,14 @@ ARG STRAPI_URL=https://cms.atelierlimoun.fr
 ENV STRAPI_URL=$STRAPI_URL
 RUN npm run build
 
-FROM nginx:alpine
-COPY --from=build /app/dist /usr/share/nginx/html
-COPY nginx.conf /etc/nginx/conf.d/default.conf
+# Standalone Node serves the static pages plus the single SSR route
+# (src/pages/preview.astro, `export const prerender = false`). Runtime env
+# (Dokploy): STRAPI_PREVIEW_TOKEN + PREVIEW_SECRET for draft preview.
+FROM node:22.24.0-bookworm-slim AS runtime
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev
+COPY --from=build /app/dist ./dist
+ENV HOST=0.0.0.0 PORT=80
 EXPOSE 80
+CMD ["node", "./dist/server/entry.mjs"]

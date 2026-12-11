@@ -12,28 +12,28 @@ const PREVIEWABLE_UIDS = [
 
 const config = ({ env }: Core.Config.Shared.ConfigParams): Core.Config.Admin => {
   const clientUrl = env('CLIENT_URL', 'http://localhost:4321');
-  // Fail fast with a named variable instead of a non-null assertion: a
-  // missing secret should break the boot log, not a request handler.
-  const required = (name: string): string => {
-    const value = env(name);
-    if (!value) throw new Error(`Missing required env var ${name}`);
-    return value;
-  };
-
+  // Non-null assertions with justification (not throwing helpers): Strapi
+  // loads this config at Docker build time, where secrets are correctly
+  // absent — a throw would break `strapi build`. Dokploy injects the real
+  // values at runtime.
   return {
     auth: {
-      secret: required('ADMIN_JWT_SECRET'),
+      // biome-ignore lint/style/noNonNullAssertion: evaluated at Strapi build time without secrets
+      secret: env('ADMIN_JWT_SECRET')!,
     },
     apiToken: {
-      salt: required('API_TOKEN_SALT'),
+      // biome-ignore lint/style/noNonNullAssertion: evaluated at Strapi build time without secrets
+      salt: env('API_TOKEN_SALT')!,
     },
     transfer: {
       token: {
-        salt: required('TRANSFER_TOKEN_SALT'),
+        // biome-ignore lint/style/noNonNullAssertion: evaluated at Strapi build time without secrets
+        salt: env('TRANSFER_TOKEN_SALT')!,
       },
     },
     secrets: {
-      encryptionKey: required('ENCRYPTION_KEY'),
+      // biome-ignore lint/style/noNonNullAssertion: evaluated at Strapi build time without secrets
+      encryptionKey: env('ENCRYPTION_KEY')!,
     },
     preview: {
       enabled: true,

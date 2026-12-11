@@ -122,6 +122,24 @@ const pageHero = page ? (mediaUrl(page.heroImage) ?? undefined) : undefined;
       <p>{view.message}</p>
     </section>
   </Base>
+) : view.kind === 'slug' && prestation ? (
+  <PrestationPage
+    prestation={prestation}
+    stepsTitle={previewGlobal?.stepsTitle ?? 'Fonctionnement'}
+    formulesTitle={previewGlobal?.formulesTitle ?? 'Formules'}
+    detailsTitle={previewGlobal?.detailsTitle ?? 'Détails pratiques'}
+    storiesTitle={home?.storiesTitle ?? 'Découvrez leurs histoires'}
+    storiesLinkLabel={home?.storiesLinkLabel ?? 'Découvrir la galerie'}
+    galeries={galeries}
+    pricePrefix={previewGlobal?.pricePrefix ?? 'À partir de'}
+    includesLabel={previewGlobal?.includesLabel ?? 'Comprend :'}
+    ctaTitle={previewGlobal?.ctaTitle ?? 'Une question ?'}
+    ctaSubtitle={previewGlobal?.ctaSubtitle}
+    ctaButtonLabel={previewGlobal?.ctaButtonLabel ?? 'Parlons de votre projet'}
+    previewGlobal={previewGlobal}
+    previewPages={previewPages}
+    previewPrestations={previewPrestations}
+  />
 ) : (
 <Base
   title={view.kind === 'slug' && page ? (page.title ?? 'Page') : view.kind === 'contact' ? 'Contact' : title}
@@ -208,22 +226,6 @@ const pageHero = page ? (mediaUrl(page.heroImage) ?? undefined) : undefined;
       </div>
     </>
   )}
-  {view.kind === 'slug' && prestation && (
-    <PrestationPage
-      prestation={prestation}
-      stepsTitle={previewGlobal?.stepsTitle ?? 'Fonctionnement'}
-      formulesTitle={previewGlobal?.formulesTitle ?? 'Formules'}
-      detailsTitle={previewGlobal?.detailsTitle ?? 'Détails pratiques'}
-      storiesTitle={home?.storiesTitle ?? 'Découvrez leurs histoires'}
-      storiesLinkLabel={home?.storiesLinkLabel ?? 'Découvrir la galerie'}
-      galeries={galeries}
-      pricePrefix={previewGlobal?.pricePrefix ?? 'À partir de'}
-      includesLabel={previewGlobal?.includesLabel ?? 'Comprend :'}
-      ctaTitle={previewGlobal?.ctaTitle ?? 'Une question ?'}
-      ctaSubtitle={previewGlobal?.ctaSubtitle}
-      ctaButtonLabel={previewGlobal?.ctaButtonLabel ?? 'Parlons de votre projet'}
-    />
-  )}
   {view.kind === 'slug' && !prestation && page && (
     <>
       <h1 class="section-title relative z-[1] -mb-[1.4rem] text-[2.5rem] md:text-[3.5rem] leading-[1.05]">{page.title}</h1>
@@ -251,3 +253,36 @@ const pageHero = page ? (mediaUrl(page.heroImage) ?? undefined) : undefined;
   )}
 </Base>
 )}
+
+<script>
+  // Stay in preview while navigating: same-origin links are rerouted
+  // through /preview so the next page renders the draft too. The secret
+  // is read from the current URL (never baked into the HTML). Hash-only,
+  // external and modifier-click links are left alone.
+  const params = new URLSearchParams(location.search);
+  const secret = params.get('secret');
+  const status = params.get('status') ?? 'draft';
+  if (secret) {
+    const toPreview = (path: string) =>
+      `/preview?url=${encodeURIComponent(path)}&secret=${encodeURIComponent(secret)}&status=${encodeURIComponent(status)}`;
+    document.addEventListener('click', (event) => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const target = event.target instanceof Element ? event.target.closest('a[href]') : null;
+      if (!(target instanceof HTMLAnchorElement)) return;
+      const href = target.getAttribute('href');
+      if (!href || !href.startsWith('/') || href.startsWith('//')) return;
+      const url = new URL(href, location.origin);
+      event.preventDefault();
+      location.href = toPreview(url.pathname) + url.hash;
+    });
+    // Preview must never create real entries: disable form submission.
+    for (const form of document.forms) {
+      for (const button of form.querySelectorAll<
+        HTMLButtonElement | HTMLInputElement
+      >('button[type="submit"], input[type="submit"]')) {
+        button.disabled = true;
+        button.title = 'Désactivé en prévisualisation';
+      }
+    }
+  }
+</script>

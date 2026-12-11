@@ -33,3 +33,17 @@ test('preview renders a published prestation slug', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await expect(page.getByText('Aperçu brouillon')).toHaveCount(0);
 });
+
+test('preview navigation stays in preview mode', async ({ page }) => {
+  await page.goto(preview('/'), { waitUntil: 'domcontentloaded' });
+  await page.getByRole('navigation').getByRole('link', { name: 'Contact' }).click();
+  await expect(page).toHaveURL(/\/preview\?url=%2Fcontact/);
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Parlez-moi');
+});
+
+test('preview hash links resolve to the underlying page', async ({ page }) => {
+  await page.goto(preview('/toiles'), { waitUntil: 'domcontentloaded' });
+  await page.getByRole('navigation').getByRole('link', { name: 'Accueil' }).click();
+  await expect(page).toHaveURL(/\/preview\?url=%2F&/);
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+});

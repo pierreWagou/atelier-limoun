@@ -418,11 +418,22 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
               clearTimeout(idleTimer);
               cancelAnimationFrame(peekRaf);
               flying = true;
-              // True mirror of the flight out: same one-second sine on both
-              // layers, but time-reversed — the viewport glides home in the
-              // first 40% while the tiles settle over the whole second, so
-              // their speed peaks never stack. The copy simply rides the
-              // wall both ways.
+              // True mirror of the flight out: the copy parks a viewport
+              // above (out of view) for the travel and slides down into
+              // place over the last stretch, while the tiles settle — the
+              // page glides home first, the title arrives last.
+              const chrome = [stage.querySelector('.artwall-copy'), stage.querySelector('.artwall-scrim'), arrow].filter(
+                (el): el is HTMLElement => el instanceof HTMLElement,
+              );
+              // Parked above in the first stretch (a fast whoosh if caught
+              // on screen, invisible otherwise), held out of view, then
+              // eased back down over the last stretch.
+              const park = (p: number) => {
+                const up = easeSine(Math.min(1, p / 0.15));
+                const down = easeSine(Math.max(0, (p - 0.65) / 0.35));
+                const lift = -stage.clientHeight * up * (1 - down);
+                for (const el of chrome) el.style.transform = `translate3d(0, ${lift}px, 0)`;
+              };
               const startY = window.scrollY;
               const startOy = oy;
               const tiles = unitH * 2;
@@ -433,6 +444,7 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
                 window.scrollTo(0, startY * (1 - easeSine(Math.min(1, p / 0.4))));
                 oy = startOy + tiles * easeSine(p);
                 render();
+                park(p);
                 if (p < 1) {
                   raf = requestAnimationFrame(step);
                   return;
@@ -440,6 +452,7 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
                 flying = false;
                 window.scrollTo(0, 0);
                 lock();
+                for (const el of chrome) el.style.transform = '';
               };
               raf = requestAnimationFrame(step);
             }

@@ -1,0 +1,109 @@
+---
+import { renderCmsContent } from '../lib/markdown';
+import { mediaUrl, type StrapiDetail, type StrapiFormule } from '../lib/strapi';
+
+interface Props {
+  formules: StrapiFormule[];
+  formulesTitle: string;
+  pricePrefix: string;
+  includesLabel: string;
+  details: StrapiDetail[];
+  detailsTitle: string;
+}
+
+const { formules, formulesTitle, pricePrefix, includesLabel, details, detailsTitle } = Astro.props;
+---
+
+{
+  (formules.length > 0 || details.length > 0) && (
+    <section aria-label={formulesTitle}>
+      <h2 class="section-title relative z-[1] -mb-[1.4rem] text-[2.5rem] md:text-[3.5rem] leading-[1.05]">{formulesTitle}</h2>
+      <div class="band bg-sage px-[calc(50vw_-_50%)] pt-12 pb-14">
+        {formules.length > 0 && (
+          <ul
+            class:list={[
+              'grid gap-6 p-0 m-0 list-none mx-auto items-stretch',
+              formules.length <= 2
+                ? 'max-w-[51rem] grid-cols-1 sm:grid-cols-2'
+                : 'max-w-[77rem] grid-cols-1 md:grid-cols-3',
+            ]}
+          >
+            {formules.map((formule) => {
+              const cover = mediaUrl(formule.image);
+              return (
+                <li class="bg-cream rounded p-5 h-full flex flex-col">
+                  <h3 class="mt-0 mb-4 text-center text-[1.1875rem] md:text-[1.5rem] leading-[1.05]">
+                    {formule.name}
+                  </h3>
+                  {cover ? (
+                    <img
+                      src={cover}
+                      alt={formule.name ?? ''}
+                      loading="lazy"
+                      class="block w-full aspect-[4/3] object-cover rounded mb-4"
+                    />
+                  ) : (
+                    <span class="block w-full aspect-[4/3] rounded bg-hairline mb-4" aria-hidden="true" />
+                  )}
+                  {formule.kicker && (
+                    <p class="mt-0 mb-3 text-taupe uppercase text-[0.65625rem] md:text-[0.75rem] leading-[1.6]">
+                      {formule.kicker}
+                    </p>
+                  )}
+                  {formule.description && (
+                    <div class="flex-1">
+                      <p class="mt-3 mb-1 font-bold">{includesLabel}</p>
+                      <div class="content" set:html={renderCmsContent(formule.description)} />
+                    </div>
+                  )}
+                  {formule.price && (
+                    <p class="font-bold text-taupe mt-auto pt-4">
+                      {pricePrefix} {formule.price}
+                    </p>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {details.length > 0 && (
+          <section aria-label={detailsTitle}>
+            <h2 class="mt-12 mb-8 text-center text-[1.75rem] md:text-[2.25rem] leading-[1.05]">{detailsTitle}</h2>
+            <ul
+              class:list={[
+                'grid gap-6 p-0 m-0 list-none mx-auto items-stretch',
+                details.length <= 2
+                  ? 'max-w-[51rem] grid-cols-1 sm:grid-cols-2'
+                  : 'max-w-[77rem] grid-cols-1 md:grid-cols-3',
+              ]}
+            >
+              {details.map((detail) => {
+                const cover = mediaUrl(detail.image);
+                return (
+                  <li class="rounded bg-cream p-5 h-full">
+                    {cover && (
+                      <img
+                        src={cover}
+                        alt={detail.title ?? ''}
+                        loading="lazy"
+                        class="block w-full aspect-[4/3] object-cover rounded mb-4"
+                      />
+                    )}
+                    {detail.title && (
+                      <h3 class="mt-0 mb-4 text-center text-[1.1875rem] md:text-[1.5rem] leading-[1.05]">
+                        {detail.title}
+                      </h3>
+                    )}
+                    {detail.text && (
+                      <div class="content" set:html={renderCmsContent(detail.text)} />
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        )}
+      </div>
+    </section>
+  )
+}

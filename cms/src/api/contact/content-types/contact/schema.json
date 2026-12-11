@@ -7,6 +7,9 @@
     "pluralName": "contacts",
     "description": "Formulaire de la page Contact : les champs sont modifiables, l'envoi est réglé dans la configuration."
   },
+  "options": {
+    "draftAndPublish": true
+  },
   "attributes": {
     "title": {
       "type": "string",

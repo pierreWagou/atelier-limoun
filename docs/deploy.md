@@ -545,6 +545,8 @@ event-driven instead of polled:
 - **Content publish** (chosen 2026-10, versioned in git): the Strapi lifecycle
   code (`cms/src/api/*/content-types/*/lifecycle.ts` → `cms/src/api/shared/rebuild.ts`)
   POSTs to `SITE_REBUILD_URL` on every Page/Galerie publish.
+  Saving a **draft** never rebuilds (the subscriber in `cms/src/index.ts`
+  skips entries without `publishedAt`) — Publish alone ships.
 - **Fresh CMS code deployed** (2026-12, same mechanism): `announceBuild` in
   `cms/src/index.ts` POSTs once per new image — it compares the baked-in
   `BUILD_SHA` (CI passes `github.sha` as a Docker build-arg) against the last
@@ -595,4 +597,4 @@ IP, no open web ports) and protected by the Strapi login. Additionally:
 
 1. Go to `cms.atelierlimoun.fr`, log in (account created by you).
 2. **Home** for the landing page, **Galerie** to add gallery entries (images via the media library), **Page** for static pages.
-3. Click **Publish** → the site auto-rebuilds in a few minutes.
+3. Work as **Save** (draft, invisible — no rebuild) → **Preview** (opens the page as it is live) → **Publish**. Only Publish rebuilds the public site (a few minutes).

@@ -2,6 +2,7 @@
 // config and the IndexNow submitter. One place to update for a new route.
 export function contentPathname(uid: string, slug: string | null): string | null {
   switch (uid) {
+    case 'api::global.global':
     case 'api::home.home':
       return '/';
     case 'api::contact.contact':

@@ -25,7 +25,10 @@ test('papeterie page renders three formules', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Papeterie');
   await expect(page.getByRole('heading', { name: 'Fonctionnement' })).toBeVisible();
   const formuleSection = page.getByRole('region', { name: 'Formules' });
-  await expect(formuleSection.getByRole('heading', { level: 3 })).toHaveCount(3);
+  // Formules and Détails pratiques share one section: scope to the first list.
+  await expect(formuleSection.locator('ul').first().getByRole('heading', { level: 3 })).toHaveCount(
+    3,
+  );
   expect(pageErrors).toEqual([]);
 });
 

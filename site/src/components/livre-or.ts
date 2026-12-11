@@ -7,6 +7,13 @@ export function canTurn(k: number, total: number, dir: TurnDir): boolean {
   return dir === 1 ? k < total : k > 0;
 }
 
+/** Click-to-turn mapping: normalized cursor x across the book, right
+ * half advances, left half goes back. Pure so the mapping stays
+ * unit-tested. */
+export function halfDirFor(x01: number): TurnDir {
+  return x01 > 0.5 ? 1 : -1;
+}
+
 /**
  * Wires one `[data-livreor]` book: double-sided sheets around a center
  * spine on every viewport. Rotation + shading derive from a single
@@ -27,19 +34,26 @@ export function initLivreOr(root: HTMLElement): void {
   // k = turned sheets.
   let k = 0;
   let flying: { index: number; dir: TurnDir } | null = null;
-  // Self-play: the closed book opens itself and ambles back and forth
-  // through the pages. Any direct manipulation (nav buttons, drag
-  // start, arrow keys) pauses it; leave the book alone for
-  // AUTO_IDLE_RESUME and it resumes where it rests. Hover peeks and
+  // Self-play: once the book scrolls into view it opens itself and
+  // ambles back and forth through the pages. Off-screen it never starts
+  // and a pending turn is dropped (a running turn always lands). Any
+  // direct manipulation (nav buttons, page click, drag start, arrow
+  // keys) pauses it; leave the book alone for AUTO_IDLE_RESUME and it
+  // resumes where it rests — if it is still on screen. Hover peeks and
   // hidden tabs only pause it without handing it back early. Never
   // runs under reduced motion. Scheduling happens in finalize, so the
   // next turn always waits for the current one to land.
   let auto = !reduceMotion();
   let held = false;
   let autoDir: TurnDir = 1;
+  // Viewport gating: the amble only runs while the book is actually
+  // seen. `seen` remembers the first entry so the opening waits a beat
+  // longer than the steady amble pause.
+  let inView = false;
+  let seen = false;
   let autoTimer: number | null = null;
   let idleTimer: number | null = null;
-  const AUTO_FIRST_DELAY = 1400;
+  const AUTO_FIRST_DELAY = 2000;
   // Smaller type reads slower: give phone readers a longer pause.
   const AUTO_PAUSE = window.matchMedia('(max-width: 47.9375rem)').matches ? 3500 : 2800;
   // No touch for this long hands the book back to self-play.
@@ -80,7 +94,7 @@ export function initLivreOr(root: HTMLElement): void {
   };
   const scheduleAuto = (ms: number) => {
     clearAutoTimer();
-    if (!auto || held) return;
+    if (!auto || held || !inView) return;
     if (reduceMotion()) {
       auto = false;
       return;
@@ -89,7 +103,7 @@ export function initLivreOr(root: HTMLElement): void {
   };
   const autoStep = () => {
     autoTimer = null;
-    if (!auto || held || flying) return;
+    if (!auto || held || flying || !inView) return;
     if (reduceMotion()) {
       auto = false;
       return;
@@ -98,22 +112,29 @@ export function initLivreOr(root: HTMLElement): void {
     if (!canTurnHere(autoDir)) return;
     turn(autoDir);
   };
-  // Forward turns reveal a resting page underneath (next sheet):
-  // it keeps its exact rest look until the flyer passes edge-on, and
-  // only then shades progressively toward the landing state — never a
-  // swap, never a swell. Backward middle turns shade the covered page
-  // instead; backward cover flights shade nothing (the flyer itself is
-  // the revealed page).
+  // The cast shadow follows the turning page. Forward turns: while the
+  // flyer lifts off the right half it shades the page it uncovers
+  // (revealed, first half only), then hands over at edge-on to the page
+  // it settles onto (receiving, second half only) — never a swap, never
+  // a swell. Backward middle turns mirror it: the left-stack page under
+  // the lifting flyer takes the first half, the re-covered right page
+  // the second. Backward cover flights shade nothing (the flyer itself
+  // is the revealed page).
   let receiving: HTMLElement | null = null;
   // True when the receiver is the page being covered (destination stack)
-  // rather than the page being revealed. Covered shade ramps
-  // monotonically with p (hidden under the flyer at p = 1, so clearing
-  // it is invisible); revealed shade humps like the flyer.
+  // rather than the page being revealed. Covered shade humps through the
+  // second half (hidden under the flyer at p = 1, so clearing it is
+  // invisible); revealed shade humps through the first.
   let receivingCovered = false;
   // Spread forward turns also reveal the next right page as the flyer
-  // lifts: it gets a progressive inner-shade hump (0 at both ends, so
-  // clearing it at landing is invisible) instead of popping to rest.
+  // lifts: it takes the flyer's shadow while the sheet is still over it
+  // (first-half hump, 0 at both ends, so nothing pops at takeoff or at
+  // the mid-turn handover) instead of popping to rest.
   let revealed: HTMLElement | null = null;
+  // Backward middle turns lift off the left stack: the page underneath
+  // takes the first-half shadow the same way. Cover flights never arm
+  // it (see startFlight).
+  let revealedLeft: HTMLElement | null = null;
   // True for flights touching a closed cover (open/close). The resting
   // shadow holds through the first half, then hands over to the flight
   // strip, while the frame stays fully out, so nothing rims the void half.
@@ -230,19 +251,28 @@ export function initLivreOr(root: HTMLElement): void {
   // resting inset as it goes edge-on (hidden past mid-turn), while the
   // revealed face — invisible while backface-hidden — grows into the
   // resting inset as it lands. Both curves meet rest exactly at the ends.
+  // Face inset with the page's own geometry: quote pages wear the tight
+  // reliure line, everything else the wide diffuse wash (see global.css).
+  // Flight shading must reuse the same geometry or the wide inset
+  // flashes back mid-turn and only tightens at landing.
+  const insetFor = (face: HTMLElement | null, side: string, a: number) => {
+    if (face?.querySelector('.livreor-quote')) {
+      const off = side.trimStart().startsWith('-') ? '-5px' : '5px';
+      return `inset ${off} 0 12px -4px rgb(36 32 29 / ${String(a)})`;
+    }
+    return `inset ${side} 0 30px -7px rgb(36 32 29 / ${String(a)})`;
+  };
   const paintSpreadFlyer = (el: HTMLElement, p: number, dir: TurnDir) => {
     const gone = Math.min(1, Math.max(0, p * 2));
     const here = Math.min(1, Math.max(0, (p - 0.5) * 2));
     const front = el.querySelector('.livreor-front') as HTMLElement | null;
     const back = el.querySelector('.livreor-back') as HTMLElement | null;
-    const inset = (side: string, a: number) =>
-      `inset ${side} 0 30px -7px rgb(36 32 29 / ${String(a)})`;
     if (dir === 1) {
-      if (front) front.style.boxShadow = inset('7px', 0.4 * (1 - gone));
-      if (back) back.style.boxShadow = inset('-7px', 0.4 * here);
+      if (front) front.style.boxShadow = insetFor(front, '7px', 0.4 * (1 - gone));
+      if (back) back.style.boxShadow = insetFor(back, '-7px', 0.4 * here);
     } else {
-      if (back) back.style.boxShadow = inset('-7px', 0.4 * (1 - gone));
-      if (front) front.style.boxShadow = inset('7px', 0.4 * here);
+      if (back) back.style.boxShadow = insetFor(back, '-7px', 0.4 * (1 - gone));
+      if (front) front.style.boxShadow = insetFor(front, '7px', 0.4 * here);
     }
   };
 
@@ -251,9 +281,10 @@ export function initLivreOr(root: HTMLElement): void {
   // every pointer move during a drag — one render path for both, so the
   // drag scrubs the identical animation the buttons play.
   // Middle flights carry no outer shadow on the flyer itself; instead the
-  // block frame dips progressively, the covered page ramps monotonically,
-  // and the revealed right page humps — every curve meets rest at the
-  // ends, so nothing pops. Cover flights freeze the resting shadow (glow
+  // block frame dips progressively and the cast shadow follows the fold:
+  // first half it lies on the page being uncovered, second half on the
+  // page being covered — every curve meets rest at the ends, so nothing
+  // pops. Cover flights freeze the resting shadow (glow
   // when shut, frame when open) through the first half, then hand over
   // to the flight strip past mid-turn. The flyer animates its own spine insets
   // face by face (see paintSpreadFlyer) instead of an overlay — the
@@ -365,24 +396,39 @@ export function initLivreOr(root: HTMLElement): void {
     }
     if (receiving) {
       // Covered page (about to disappear under the turning sheet):
-      // holds its exact rest look through the first half, then its own
-      // spine inset dissolves as the flyer settles onto it — invisible
-      // under the landed sheet, and layout() restores rest at finalize
-      // before it can ever be seen again.
+      // holds its exact rest look through the first half, then takes the
+      // settling flyer's shadow (second-half hump, back to 0 at landing
+      // — invisible under the landed sheet) while its own spine inset
+      // dissolves — and layout() restores rest at finalize before it can
+      // ever be seen again. The hump does NOT skip empty photo slots:
+      // it is a transient cast shadow (zero at both ends, buried at
+      // landing), never a rest-state mark, so ownerless slots stay
+      // pristine cream wherever it matters.
       const q = Math.max(0, 2 * p - 1);
-      setShade(receiving, '0', true);
+      setShade(receiving, String(Math.sin(Math.PI * q) * 0.45), false);
       if (receivingCovered) {
         const coveredFace = receiving.querySelector(
           flying.dir === 1 ? '.livreor-back' : '.livreor-front',
         ) as HTMLElement | null;
         if (coveredFace) {
           const side = flying.dir === 1 ? '-7px' : '7px';
-          coveredFace.style.boxShadow = `inset ${side} 0 30px -7px rgb(36 32 29 / ${String(0.4 * (1 - q))})`;
+          coveredFace.style.boxShadow = insetFor(coveredFace, side, 0.4 * (1 - q));
         }
       }
     }
     if (revealed) {
-      setShade(revealed, String(Math.sin(Math.PI * Math.max(0, 2 * p - 1)) * 0.45), true);
+      // The lifting flyer's shadow on the page it uncovers: full hump
+      // through the first half, gone exactly at edge-on where the
+      // covered page takes over — the shadow visibly travels with the
+      // turning sheet instead of swelling at landing.
+      setShade(revealed, String(Math.sin(Math.PI * Math.min(1, p * 2)) * 0.45), true);
+    }
+    if (revealedLeft) {
+      // Backward mirror of the above: the left-stack page under the
+      // lifting flyer takes the first-half shadow (its back faces the
+      // viewer, so there is no folio to switch). Same transient-shadow
+      // reasoning: empty photo slots take the hump, rest stays pristine.
+      setShade(revealedLeft, String(Math.sin(Math.PI * Math.min(1, p * 2)) * 0.45), false);
     }
     if (!coverFlight) {
       // The block frame holds its exact rest glow through the first
@@ -436,6 +482,7 @@ export function initLivreOr(root: HTMLElement): void {
     receiving = null;
     receivingCovered = false;
     revealed = null;
+    revealedLeft = null;
     flying = { index: dir === 1 ? k : k - 1, dir };
     // Cover flights land on the cover itself: no covered-page overlay,
     // or its shaded sliver stays visible past the landing fore-edge
@@ -458,6 +505,12 @@ export function initLivreOr(root: HTMLElement): void {
         (f as HTMLElement).style.display = '';
       });
     }
+    if (dir === -1 && !coverFlight && k - 2 >= 0) {
+      // Backward middle turns lift off the left stack: the page
+      // underneath takes the first-half shadow. Cover flights never arm
+      // it — backward cover flights shade nothing by design.
+      revealedLeft = sheets[k - 2] as HTMLElement;
+    }
     const el = sheets[flying.index] as HTMLElement;
     el.style.zIndex = '1000';
     el.classList.add('is-flying');
@@ -473,6 +526,7 @@ export function initLivreOr(root: HTMLElement): void {
     receiving = null;
     receivingCovered = false;
     revealed = null;
+    revealedLeft = null;
     coverFlight = false;
     coverClosing = false;
     coverGlowSide = null;
@@ -500,7 +554,7 @@ export function initLivreOr(root: HTMLElement): void {
       return;
     }
     startFlight(dir);
-    const c = animate(mv, dir * span, { duration: 1.05, ease: 'easeInOut' });
+    const c = animate(mv, dir * span, { duration: 2, ease: 'easeInOut' });
     controls = c;
     c.then(
       () => {
@@ -517,6 +571,9 @@ export function initLivreOr(root: HTMLElement): void {
   let activePointer: number | null = null;
   let startX = 0;
   let samples: Array<{ t: number; x: number }> = [];
+  // A press that travels becomes a drag-scrub and must not also fire the
+  // click-to-turn on release; a press that stays put is a page click.
+  let suppressClick = false;
   const clearPointer = () => {
     activePointer = null;
     samples = [];
@@ -530,6 +587,7 @@ export function initLivreOr(root: HTMLElement): void {
     measure();
     activePointer = event.pointerId;
     startX = event.clientX;
+    suppressClick = false;
     samples = [{ t: performance.now(), x: event.clientX }];
     try {
       bookEl.setPointerCapture(event.pointerId);
@@ -544,6 +602,7 @@ export function initLivreOr(root: HTMLElement): void {
     samples.push({ t: now, x: event.clientX });
     while (samples.length > 2 && now - samples[0].t > 120) samples.shift();
     const dx = event.clientX - startX;
+    if (Math.abs(dx) >= 10) suppressClick = true;
     if (!flying) {
       if (Math.abs(dx) < 10) return;
       const dir = (dx < 0 ? 1 : -1) as TurnDir;
@@ -582,6 +641,22 @@ export function initLivreOr(root: HTMLElement): void {
   };
   bookEl.addEventListener('pointerup', (event) => endPointer(event, true));
   bookEl.addEventListener('pointercancel', (event) => endPointer(event, false));
+
+  // Click-to-turn: right half advances, left half goes back — the same
+  // turn the buttons and arrow keys play. Drags never double-fire: any
+  // press that travels suppresses the release click.
+  bookEl.addEventListener('click', (event) => {
+    if (suppressClick) {
+      suppressClick = false;
+      return;
+    }
+    if (event.button !== 0) return;
+    suspendAuto();
+    const rect = bookEl.getBoundingClientRect();
+    const dir = halfDirFor((event.clientX - rect.left) / rect.width);
+    if (!canTurnHere(dir)) return;
+    turn(dir);
+  });
 
   // Hover peel: the fore-edge chases the cursor — deeper into the edge
   // zone, stronger the lift. A smoothing loop eases toward the cursor
@@ -688,9 +763,25 @@ export function initLivreOr(root: HTMLElement): void {
   layout();
   renderCount();
   writeVisible();
-  // The book opens itself shortly after load; every later turn chains
-  // off landings via finalize.
-  scheduleAuto(AUTO_FIRST_DELAY);
+  // The book opens itself shortly after it is first seen; every later
+  // turn chains off landings via finalize. The observer fires once on
+  // subscribe, so a book already in view at load starts on time.
+  const io = new IntersectionObserver(
+    (entries) => {
+      const visible = entries.some((e) => e.isIntersecting);
+      if (visible === inView) return;
+      inView = visible;
+      if (!inView) {
+        clearAutoTimer();
+        return;
+      }
+      if (!auto || held || flying || reduceMotion() || document.hidden) return;
+      scheduleAuto(seen ? AUTO_PAUSE : AUTO_FIRST_DELAY);
+      seen = true;
+    },
+    { threshold: 0.35 },
+  );
+  io.observe(root);
 }
 
 /** Finds every book on the page and wires it. Call once per page load. */

@@ -13,7 +13,7 @@ test('home exposes canonical, social tags and JSON-LD', async ({ page }) => {
 });
 
 test('prestation and galerie pages carry descriptions', async ({ page }) => {
-  for (const url of ['/toiles', '/galerie/exemple-de-galerie']) {
+  for (const url of ['/toiles', '/galerie']) {
     await page.goto(url);
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
       'href',

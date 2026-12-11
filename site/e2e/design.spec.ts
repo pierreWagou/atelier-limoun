@@ -8,12 +8,15 @@ const routes = [
   '/contact',
   '/a-propos',
   '/galerie',
+  // Legacy detail URLs are gone (single mosaic): the branded 404 must
+  // still lay out cleanly.
   '/galerie/exemple-de-galerie',
 ];
 
 const keyTargets = [
   'header nav a',
-  'main h1',
+  // Home h1 lives in the fullscreen wall slot (outside main) by design.
+  'h1',
   'main a:not([tabindex="-1"])',
   'main form button[type="submit"]',
 ];
@@ -38,7 +41,7 @@ async function expectNoHorizontalOverflow(page: Page) {
 async function expectKeyElementsLaidOut(page: Page) {
   await expect(page.getByRole('banner')).toBeVisible();
   await expect(page.getByRole('contentinfo')).toBeVisible();
-  const h1 = page.locator('main h1').first();
+  const h1 = page.locator('h1').first();
   await expect(h1).toBeVisible();
   const box = await h1.boundingBox();
   expect(box, 'h1 has a bounding box').not.toBeNull();

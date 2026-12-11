@@ -1,0 +1,470 @@
+---
+interface WallImage {
+  src: string;
+  alt?: string | null;
+}
+
+interface Props {
+  images: WallImage[];
+  title: string;
+  baseline?: string | null;
+  logo?: string | null;
+  logoAlt?: string;
+  targetHref?: string;
+  arrowLabel?: string;
+}
+
+const {
+  images,
+  title,
+  baseline,
+  logo,
+  logoAlt = 'Atelier Limoun',
+  targetHref = '#contenu',
+  arrowLabel = 'Défiler vers le contenu',
+} = Astro.props;
+// Mosaic pattern inside one unit: one 3×3 anchor, two 2×2 squares, two
+// 3×1 panoramas, four 2×1 landscapes, two 1×2 portraits and six 1×1 tiles —
+// hand-placed so the 8×5 grid tiles with no hole and neighbors are almost
+// never the same size. Every unit keeps the same box so the 3×3 infinite
+// wrap stays seamless.
+const pattern = [
+  'artwall-tile-a',
+  'artwall-tile-b',
+  'artwall-tile-c',
+  'artwall-tile-d',
+  'artwall-tile-e',
+  'artwall-tile-f',
+  'artwall-tile-g',
+  'artwall-tile-h',
+  'artwall-tile-i',
+  'artwall-tile-j',
+  'artwall-tile-k',
+  'artwall-tile-l',
+  'artwall-tile-m',
+  'artwall-tile-n',
+  'artwall-tile-o',
+  'artwall-tile-p',
+  'artwall-tile-q',
+];
+const unitImages: WallImage[] =
+  images.length > 0
+    ? Array.from({ length: pattern.length }, (_, i) => images[i % images.length])
+    : [];
+const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+---
+
+<section class="artwall-stage" data-artwall aria-label={title}>
+  <div class="artwall-viewport" data-artwall-viewport>
+    <div class="artwall-track" data-artwall-track aria-hidden="true">
+      {
+        copies.map((copy) => (
+          <div class="artwall-unit" data-artwall-unit={copy === 4 ? 'measure' : undefined}>
+            {unitImages.map((image, i) => (
+              <a
+                href="/galerie"
+                tabindex="-1"
+                class:list={['artwall-tile', pattern[i % pattern.length]]}
+              >
+                <img src={image.src} alt="" draggable="false" loading="lazy" class="artwall-img" />
+              </a>
+            ))}
+          </div>
+        ))
+      }
+    </div>
+  </div>
+  <div class="artwall-scrim" aria-hidden="true"></div>
+  <div class="artwall-copy">
+    {logo && <img src={logo} alt={logoAlt} class="artwall-logo" draggable="false" />}
+    <h1 class="artwall-title">{title}</h1>
+    {baseline && <p class="artwall-baseline">{baseline}</p>}
+  </div>
+  <a class="artwall-arrow" href={targetHref} data-artwall-arrow aria-label={arrowLabel}>
+    <span class="sr-only">{arrowLabel}</span>
+    <svg
+      viewBox="0 0 24 24"
+      width="24"
+      height="24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <polyline points="6 9 12 15 18 9" />
+    </svg>
+  </a>
+</section>
+
+<script>
+  const stage = document.querySelector('[data-artwall]');
+  if (stage instanceof HTMLElement) {
+    const track = stage.querySelector('[data-artwall-track]');
+    const viewport = stage.querySelector('[data-artwall-viewport]');
+    const measure = stage.querySelector('[data-artwall-unit="measure"]');
+    const arrow = stage.querySelector('[data-artwall-arrow]');
+    if (track instanceof HTMLElement && viewport instanceof HTMLElement) {
+      const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      // A refresh restores the pre-reload scroll offset, but the landing
+      // only exists at scroll 0: with the lock re-applied the restored
+      // offset points past the clipped body (blank viewport). Every load
+      // starts pinned on the wall instead.
+      if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+      window.scrollTo(0, 0);
+      document.documentElement.classList.add('artwall-locked');
+      let unitW = 0;
+      let unitH = 0;
+      let ox = 0;
+      let oy = 0;
+      let raf = 0;
+      let vx = 0;
+      let vy = 0;
+      let unlocked = false;
+      let flying = false;
+      const wrap = (v: number, m: number) => (m === 0 ? 0 : ((v % m) + m) % m);
+      const render = () => {
+        track.style.transform = `translate3d(${-unitW + wrap(ox, unitW)}px, ${-unitH + wrap(oy, unitH)}px, 0)`;
+      };
+      const measureAll = () => {
+        if (measure instanceof HTMLElement) {
+          unitW = measure.offsetWidth;
+          unitH = measure.offsetHeight;
+        }
+        render();
+      };
+      measureAll();
+      addEventListener('resize', measureAll);
+
+      // Decode every tile right after first paint: the wrapped track
+      // teleports unloaded tiles into view during pans and the flight —
+      // without this they flash blank mid-scroll.
+      const preload = () => {
+        for (const img of track.querySelectorAll('img')) {
+          if (img instanceof HTMLImageElement) {
+            img.loading = 'eager';
+            img.decode().catch(() => {});
+          }
+        }
+      };
+      requestAnimationFrame(() => requestAnimationFrame(preload));
+
+      let dragging = false;
+      let moved = 0;
+      let lastX = 0;
+      let lastY = 0;
+      let lastT = 0;
+      // Idle drift: fresh loads stroll diagonally toward the bottom-right
+      // straight away; later idles wait out 30s. Any touch stops it. No
+      // drift for reduced motion, mid-flight, or while the wall is
+      // off-screen. Declared after the drag/flight state above (TDZ).
+      let driftRaf = 0;
+      let driftIdleTimer = 0;
+      let lastDriftT = 0;
+      let wallVisible = true;
+      const stopDrift = () => {
+        if (driftRaf) cancelAnimationFrame(driftRaf);
+        driftRaf = 0;
+        stage.classList.remove('is-drifting');
+      };
+      const driftTick = (now: number) => {
+        if (reduce || dragging || flying || !wallVisible) {
+          driftRaf = 0;
+          stage.classList.remove('is-drifting');
+          return;
+        }
+        const dt = Math.min(100, now - (lastDriftT || now));
+        lastDriftT = now;
+        ox -= (26 * dt) / 1000;
+        oy -= (26 * dt) / 1000;
+        render();
+        driftRaf = requestAnimationFrame(driftTick);
+      };
+      const startDrift = () => {
+        if (reduce || dragging || flying || !wallVisible) return;
+        lastDriftT = 0;
+        stage.classList.add('is-drifting');
+        driftRaf = requestAnimationFrame(driftTick);
+      };
+      const scheduleDrift = (immediate = false) => {
+        clearTimeout(driftIdleTimer);
+        stopDrift();
+        if (reduce) return;
+        if (immediate) {
+          startDrift();
+          return;
+        }
+        driftIdleTimer = window.setTimeout(() => {
+          if (dragging || flying || !wallVisible) return;
+          startDrift();
+        }, 30000);
+      };
+      if (typeof IntersectionObserver === 'function') {
+        new IntersectionObserver((entries) => {
+          wallVisible = entries[0]?.isIntersecting ?? true;
+          // Never stomp an already-running drift (e.g. the immediate one
+          // from load beating the observer's first callback).
+          if (wallVisible) {
+            if (!driftRaf) scheduleDrift();
+          } else stopDrift();
+        }).observe(stage);
+      }
+      scheduleDrift(true);
+      viewport.addEventListener('pointerdown', (e) => {
+        if (flying) return;
+        stopDrift();
+        dragging = true;
+        moved = 0;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        lastT = performance.now();
+        stage.classList.add('is-dragging');
+        cancelAnimationFrame(raf);
+        try {
+          viewport.setPointerCapture(e.pointerId);
+        } catch {
+          // Pointer already released; drag still works without capture.
+        }
+      });
+      viewport.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        const dx = e.clientX - lastX;
+        const dy = e.clientY - lastY;
+        const now = performance.now();
+        const dt = Math.max(1, now - lastT);
+        vx = (dx / dt) * 16;
+        vy = (dy / dt) * 16;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        lastT = now;
+        ox += dx;
+        oy += dy;
+        moved += Math.abs(dx) + Math.abs(dy);
+        render();
+      });
+      const momentum = () => {
+        vx *= 0.94;
+        vy *= 0.94;
+        if (Math.abs(vx) < 0.1 && Math.abs(vy) < 0.1) return;
+        ox += vx;
+        oy += vy;
+        render();
+        raf = requestAnimationFrame(momentum);
+      };
+      const endDrag = () => {
+        if (!dragging) return;
+        dragging = false;
+        stage.classList.remove('is-dragging');
+        if (!reduce && (Math.abs(vx) > 0.5 || Math.abs(vy) > 0.5)) momentum();
+        scheduleDrift();
+      };
+      viewport.addEventListener('pointerup', endDrag);
+      viewport.addEventListener('pointercancel', endDrag);
+      // Kill the browser's native image/link drag (ghost preview + URL
+      // drag session), which preempts pointermove panning — notably in
+      // Firefox-based browsers. Click-through still works via the moved
+      // guard below.
+      track.addEventListener('dragstart', (e) => e.preventDefault());
+      // A real click (no drag) follows the tile link; a drag never does.
+      track.addEventListener(
+        'click',
+        (e) => {
+          if (moved > 6) {
+            e.preventDefault();
+            e.stopPropagation();
+          }
+        },
+        true,
+      );
+      // While the wall owns the viewport, wheel/trackpad pans it like a
+      // page: wheel down looks further down the wall. After the arrow
+      // unlocks the page, wheel scrolls normally and drag still pans.
+      stage.addEventListener(
+        'wheel',
+        (e) => {
+          if (flying) {
+            e.preventDefault();
+            return;
+          }
+          if (unlocked) return;
+          e.preventDefault();
+          cancelAnimationFrame(raf);
+          stopDrift();
+          ox -= e.deltaX;
+          oy -= e.deltaY;
+          render();
+          scheduleDrift();
+        },
+        { passive: false },
+      );
+      if (arrow instanceof HTMLAnchorElement) {
+        const target = document.querySelector(arrow.getAttribute('href') ?? '#contenu');
+        if (target instanceof HTMLElement) {
+          const lock = () => {
+            unlocked = false;
+            document.documentElement.classList.add('artwall-locked');
+            stage.classList.remove('is-open');
+            scheduleDrift();
+          };
+          // One-second flight out: the title/logo stay pinned (CSS
+          // is-flying) while the tiles rush by, then the copy fades
+          // (is-landing) as the viewport glides onto the content below.
+          // Sine easing, whole-second travel: the previous ease-in peaked
+          // ~10k px/s right at the end — faster than the compositor can
+          // raster incoming tiles, which flashed blank patches. Reduced-motion
+          // skips straight to the landing position.
+          const fly = () => {
+            const endY = target.offsetTop;
+            if (reduce) {
+              unlocked = true;
+              document.documentElement.classList.remove('artwall-locked');
+              stage.classList.add('is-open');
+              window.scrollTo(0, endY);
+              return;
+            }
+            cancelAnimationFrame(raf);
+            flying = true;
+            stopDrift();
+            stage.classList.add('is-flying');
+            document.documentElement.classList.remove('artwall-locked');
+            stage.classList.add('is-open');
+            const startOy = oy;
+            const tiles = unitH * 2;
+            // Sine on both motions: each ramps from rest and decelerates to
+            // zero, so their speeds never stack at the glide handover — a
+            // combined spike there outruns compositor raster (blank flashes).
+            const easeSine = (x: number) => -(Math.cos(Math.PI * x) - 1) / 2;
+            const t0 = performance.now();
+            const step = (now: number) => {
+              const p = Math.min(1, (now - t0) / 1000);
+              oy = startOy - tiles * easeSine(p);
+              render();
+              window.scrollTo(0, endY * easeSine(Math.max(0, (p - 0.6) / 0.4)));
+              stage.classList.toggle('is-landing', p >= 0.65);
+              if (p < 1) {
+                raf = requestAnimationFrame(step);
+                return;
+              }
+              flying = false;
+              unlocked = true;
+              stage.classList.remove('is-flying', 'is-landing');
+              window.scrollTo(0, endY);
+              scheduleDrift();
+            };
+            raf = requestAnimationFrame(step);
+          };
+          // Forced return: only a sustained upward push breaks through the
+          // barrier and glides back into the wall, which re-arms on arrival.
+          let charge = 0;
+          let lastPush = 0;
+          let peekRaf = 0;
+          let idleTimer = 0;
+          const snapBack = () => {
+            cancelAnimationFrame(peekRaf);
+            const barrier = target.offsetTop;
+            // Only release an actual peek; never drag a scrolling user back.
+            if (window.scrollY < barrier - 40 || window.scrollY > barrier + 1) return;
+            const from = window.scrollY;
+            const t0 = performance.now();
+            const step = (now: number) => {
+              const p = Math.min(1, (now - t0) / 200);
+              window.scrollTo(0, from + (barrier - from) * (1 - (1 - p) ** 3));
+              if (p < 1) peekRaf = requestAnimationFrame(step);
+            };
+            peekRaf = requestAnimationFrame(step);
+          };
+          const pushUp = (delta: number) => {
+            const now = performance.now();
+            if (now - lastPush > 500) charge = 0;
+            lastPush = now;
+            charge += delta;
+            window.scrollTo(0, target.offsetTop - Math.min(36, charge / 22));
+            clearTimeout(idleTimer);
+            idleTimer = window.setTimeout(() => {
+              charge = 0;
+              if (!flying) snapBack();
+            }, 650);
+            if (charge >= 800) {
+              charge = 0;
+              clearTimeout(idleTimer);
+              cancelAnimationFrame(peekRaf);
+              flying = true;
+              // True mirror of the flight out: same one-second sine on both
+              // layers, but time-reversed — the viewport glides home in the
+              // first 40% while the tiles settle over the whole second, so
+              // their speed peaks never stack. The landing chrome stays
+              // hidden for the travel (is-returning) and fades back in over
+              // the last stretch, mirroring is-landing.
+              stage.classList.add('is-returning');
+              const startY = window.scrollY;
+              const startOy = oy;
+              const tiles = unitH * 2;
+              const easeSine = (x: number) => -(Math.cos(Math.PI * x) - 1) / 2;
+              const t0 = performance.now();
+              const step = (now: number) => {
+                const p = Math.min(1, (now - t0) / 1000);
+                window.scrollTo(0, startY * (1 - easeSine(Math.min(1, p / 0.4))));
+                oy = startOy + tiles * easeSine(p);
+                render();
+                if (p >= 0.65) stage.classList.remove('is-returning');
+                if (p < 1) {
+                  raf = requestAnimationFrame(step);
+                  return;
+                }
+                flying = false;
+                window.scrollTo(0, 0);
+                lock();
+                stage.classList.remove('is-returning');
+              };
+              raf = requestAnimationFrame(step);
+            }
+          };
+          // Scroll barrier: after the flight, casual upward scrolling stops
+          // at the navigation (with a small elastic peek while pushing);
+          // only accumulated force breaks through. Deeper positions (e.g.
+          // keyboard scrolling) stay native so no one is ever trapped.
+          const atBarrier = () => {
+            const barrier = target.offsetTop;
+            return window.scrollY <= barrier + 1 && window.scrollY >= barrier - 40;
+          };
+          addEventListener(
+            'wheel',
+            (e) => {
+              if (!unlocked || flying) return;
+              if (e.deltaY < 0 && atBarrier()) {
+                e.preventDefault();
+                pushUp(-e.deltaY);
+              }
+            },
+            { passive: false },
+          );
+          let touchY = 0;
+          document.addEventListener('touchstart', (e) => {
+            touchY = e.touches[0]?.clientY ?? 0;
+          });
+          document.addEventListener(
+            'touchmove',
+            (e) => {
+              if (!unlocked || flying) return;
+              const y = e.touches[0]?.clientY ?? 0;
+              const dy = y - touchY;
+              touchY = y;
+              // Finger down = pushing up into the wall.
+              if (dy > 0 && atBarrier()) {
+                e.preventDefault();
+                pushUp(dy);
+              }
+            },
+            { passive: false },
+          );
+          arrow.addEventListener('click', (e) => {
+            e.preventDefault();
+            if (flying || unlocked) return;
+            fly();
+          });
+        }
+      }
+    }
+  }
+</script>

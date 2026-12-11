@@ -47,7 +47,25 @@ const { name, required, label } = Astro.props;
     )
       continue;
 
+    // SNCF-style range: first click = start day, second click = end day
+    // (everything between is selected), next click starts a new range.
+    let anchor: string | null = null;
+    let rangeComplete = false;
     const selected = new Set<string>();
+
+    const toKey = (date: Date) =>
+      `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    const fromKey = (key: string) => {
+      const [y, m, d] = key.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    };
+    const fillRange = (a: string, b: string) => {
+      selected.clear();
+      const [start, end] = a <= b ? [fromKey(a), fromKey(b)] : [fromKey(b), fromKey(a)];
+      for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+        selected.add(toKey(d));
+      }
+    };
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     let cursor = new Date(today.getFullYear(), today.getMonth(), 1);
@@ -78,8 +96,17 @@ const { name, required, label } = Astro.props;
           btn.setAttribute('aria-pressed', selected.has(key) ? 'true' : 'false');
           if (selected.has(key)) btn.classList.add('is-selected');
           btn.addEventListener('click', () => {
-            if (selected.has(key)) selected.delete(key);
-            else selected.add(key);
+            if (anchor === null || rangeComplete) {
+              anchor = key;
+              rangeComplete = false;
+              selected.clear();
+              selected.add(key);
+            } else if (key === anchor) {
+              rangeComplete = true;
+            } else {
+              fillRange(anchor, key);
+              rangeComplete = true;
+            }
             render();
           });
         }
@@ -87,10 +114,15 @@ const { name, required, label } = Astro.props;
       }
       const dates = [...selected].sort();
       output.value = dates.join(', ');
-      count.textContent =
-        dates.length === 0
-          ? 'Aucune date choisie'
-          : `${dates.length} date${dates.length > 1 ? 's' : ''} choisie${dates.length > 1 ? 's' : ''} : ${dates.join(', ')}`;
+      if (dates.length === 0) {
+        count.textContent = 'Aucune date choisie';
+      } else if (!rangeComplete) {
+        count.textContent = `Départ : ${dates[0]} — choisissez une date de fin`;
+      } else if (dates.length === 1) {
+        count.textContent = `1 date choisie : ${dates[0]}`;
+      } else {
+        count.textContent = `Du ${dates[0]} au ${dates[dates.length - 1]} (${dates.length} dates)`;
+      }
     };
 
     root.querySelector('[data-datepicker-prev]')?.addEventListener('click', () => {

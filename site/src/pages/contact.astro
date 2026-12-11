@@ -7,7 +7,7 @@ import { getContact, STRAPI_URL } from '../lib/strapi';
 
 const contact = await getContact().catch(() => null);
 const fields = contact?.fields ?? [];
-const title = contact?.title ?? 'Contact';
+const heading = contact?.title ?? 'Contact';
 const submitUrl = `${STRAPI_URL}/api/contact/submit`;
 
 type OptionGroup = { header?: string; options: { label: string; value: string }[] };
@@ -28,8 +28,8 @@ const groupOptions = (options?: string): OptionGroup[] => {
 };
 ---
 
-<Base title={title} description={excerptOf(contact?.intro)}>
-  <h1 class="section-title relative z-[1] -mb-[1.4rem] text-[2.5rem] md:text-[3.5rem] leading-[1.05]">{title}</h1>
+<Base title="Contact" description={excerptOf(contact?.intro)}>
+  <h1 class="section-title relative z-[1] -mb-[1.4rem] text-[2.5rem] md:text-[3.5rem] leading-[1.05]">{heading}</h1>
   {contact?.intro && <div class="content" set:html={renderCmsContent(contact.intro)} />}
 
   {

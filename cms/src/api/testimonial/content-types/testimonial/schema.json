@@ -1,0 +1,33 @@
+{
+  "kind": "collectionType",
+  "collectionName": "testimonials",
+  "info": {
+    "displayName": "Testimonial",
+    "singularName": "testimonial",
+    "pluralName": "testimonials"
+  },
+  "options": {
+    "draftAndPublish": true
+  },
+  "attributes": {
+    "quote": {
+      "type": "text",
+      "required": true,
+      "description": "Texte du témoignage, affiché dans le livre d'or."
+    },
+    "author": {
+      "type": "string",
+      "description": "Prénom de l'autrice ou de l'auteur."
+    },
+    "image": {
+      "type": "media",
+      "allowedTypes": ["images"],
+      "description": "Photo affichée sur la page de gauche du livre d'or."
+    },
+    "order": {
+      "type": "integer",
+      "default": 0,
+      "description": "Ordre d'affichage : plus le nombre est petit, plus le témoignage apparaît en premier."
+    }
+  }
+}

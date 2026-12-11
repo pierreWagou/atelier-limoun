@@ -1,4 +1,6 @@
 import crypto from 'node:crypto';
+import { existsSync, statSync } from 'node:fs';
+import path from 'node:path';
 import type { Core } from '@strapi/strapi';
 
 const PUBLIC_READ_ACTIONS = [
@@ -159,10 +161,18 @@ async function seedDemoContent({ strapi }: { strapi: Core.Strapi }) {
       }
     }
 
-    const demoGalerie = await strapi.documents('api::galerie.galerie').findMany({
+    // Demo fixture photos (brand icons reused as layout stand-ins): the
+    // wall, the galerie mosaic and the prestation stories all need at
+    // least one image to render, and E2E asserts against this seeded entry.
+    // Only the demo galerie (slug-gated) is ever touched — owner entries
+    // keep whatever the owner uploaded, including nothing.
+    const DEMO_FIXTURES = ['demo-wall-1.png', 'demo-wall-2.png', 'demo-wall-3.png'];
+    const demoGalerie = (await strapi.documents('api::galerie.galerie').findMany({
       filters: { slug: 'exemple-de-galerie' },
-    });
-    if (demoGalerie.length === 0) {
+      populate: { coverImage: true, gallery: true },
+    })) as unknown as Record<string, unknown>[];
+    let demoDocumentId = demoGalerie[0]?.documentId as string | undefined;
+    if (!demoDocumentId) {
       const galerie = await strapi.documents('api::galerie.galerie').create({
         data: {
           title: 'Exemple de galerie',
@@ -171,10 +181,57 @@ async function seedDemoContent({ strapi }: { strapi: Core.Strapi }) {
           order: 1,
         },
       });
-      await strapi.documents('api::galerie.galerie').publish({
-        documentId: galerie.documentId,
-      });
+      demoDocumentId = galerie.documentId;
       seeded = true;
+    }
+    const demoEntry = (
+      await strapi.documents('api::galerie.galerie').findMany({
+        filters: { slug: 'exemple-de-galerie' },
+        populate: { coverImage: true, gallery: true },
+      })
+    )[0] as unknown as Record<string, unknown> | undefined;
+    const demoGallery = demoEntry?.gallery as unknown[] | undefined;
+    if (demoEntry && !demoEntry.coverImage && (!demoGallery || demoGallery.length === 0)) {
+      const fixturePaths = DEMO_FIXTURES.map((name) =>
+        path.join(process.cwd(), 'seed', name),
+      ).filter((filePath) => {
+        if (existsSync(filePath)) return true;
+        strapi.log.warn(
+          `Skipping demo galerie image (no seed fixture): ${path.basename(filePath)}`,
+        );
+        return false;
+      });
+      if (fixturePaths.length > 0) {
+        try {
+          const uploaded = await strapi
+            .plugin('upload')
+            .service('upload')
+            .upload({
+              data: {},
+              files: fixturePaths.map((filePath) => ({
+                filepath: filePath,
+                originalFilename: path.basename(filePath),
+                mimetype: 'image/png',
+                size: statSync(filePath).size,
+              })),
+            });
+          const ids = (Array.isArray(uploaded) ? uploaded : [uploaded]).map(
+            (file) => (file as unknown as { id: number }).id,
+          );
+          await strapi.documents('api::galerie.galerie').update({
+            documentId: demoDocumentId,
+            data: { coverImage: ids[0], gallery: ids.slice(1) },
+          });
+          seeded = true;
+        } catch (err) {
+          strapi.log.warn(`Skipping demo galerie images: ${(err as Error).message}`);
+        }
+      }
+    }
+    if (demoDocumentId) {
+      await strapi.documents('api::galerie.galerie').publish({
+        documentId: demoDocumentId,
+      });
     }
 
     const demoPage = await strapi.documents('api::page.page').findMany({

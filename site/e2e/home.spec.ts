@@ -73,6 +73,7 @@ test('wall hero is exactly one viewport with a single arrow exit', async ({ page
   await page.getByRole('banner').getByRole('link', { name: 'Atelier Limoun' }).click();
   await expect(page.locator('html')).toHaveClass(/artwall-locked/);
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  // The landing comes back alive: drift resumes straight away on re-arm.
   await expect(page.locator('[data-artwall]')).toHaveClass(/is-drifting/, { timeout: 8000 });
 });
 

@@ -348,6 +348,40 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
         },
         { passive: false },
       );
+      // The arrow is the guided way down: a deliberate one-second glide,
+      // interruptible by any user input, instant under reduced motion.
+      const arrowEl = stage.querySelector('[data-artwall-arrow]');
+      if (arrowEl instanceof HTMLAnchorElement) {
+        let flight = 0;
+        const cancelFlight = () => {
+          if (flight) cancelAnimationFrame(flight);
+          flight = 0;
+        };
+        addEventListener('wheel', cancelFlight, { passive: true });
+        document.addEventListener('touchstart', cancelFlight, { passive: true });
+        addEventListener('keydown', cancelFlight);
+        arrowEl.addEventListener('click', (e) => {
+          const target = document.querySelector(arrowEl.getAttribute('href') ?? '#contenu');
+          if (!(target instanceof HTMLElement)) return;
+          e.preventDefault();
+          cancelFlight();
+          const from = window.scrollY;
+          const endY = target.offsetTop;
+          if (reduce || Math.abs(endY - from) < 2) {
+            window.scrollTo(0, endY);
+            return;
+          }
+          const t0 = performance.now();
+          const step = (now: number) => {
+            const p = Math.min(1, (now - t0) / 1000);
+            const eased = -(Math.cos(Math.PI * p) - 1) / 2;
+            window.scrollTo(0, from + (endY - from) * eased);
+            if (p < 1) flight = requestAnimationFrame(step);
+            else flight = 0;
+          };
+          flight = requestAnimationFrame(step);
+        });
+      }
     }
   }
 </script>

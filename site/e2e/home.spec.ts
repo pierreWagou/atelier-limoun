@@ -75,14 +75,15 @@ test('wall pins for one viewport, then scroll hands off to content', async ({ pa
     );
     expect(Math.abs(x - titleX0)).toBeLessThanOrEqual(1);
   }
-  // The arrow is a plain anchor: a real (forced) click glides to content.
+  // The arrow is the guided way down: a real (forced) click starts a
+  // deliberate one-second glide — measurably slower than an instant jump.
+  const t0 = Date.now();
   await arrow.click({ force: true });
   await expect(page.locator('#contenu')).toBeInViewport();
-  // Native smooth scroll keeps moving after the header first appears:
-  // wait for it to settle exactly.
   await page.waitForFunction((y) => Math.abs(window.scrollY - (y as number)) <= 4, endY, {
     timeout: 8000,
   });
+  expect(Date.now() - t0).toBeGreaterThan(500);
 });
 
 test('refresh preserves scroll position instead of blanking', async ({ page }) => {

@@ -660,6 +660,15 @@
     overscroll-behavior: none;
   }
 
+  /* Curtain handoff: the flow collapses behind the frozen overlay — the
+     swap is invisible because the pixel-identical fixed wall covers the
+     viewport. Fixed positioning escapes the zeroed wrapper (no transformed
+     ancestor in between), so the shutter can lift over the already-placed
+     content instead of cutting to it. */
+  body.is-lifting .artwall-scroll {
+    height: 0;
+  }
+
   /* Once past the content header the landing leaves the document: the
      scrollbar then maps the content alone, so its thumb sits at the top. */
   body.is-past .artwall-scroll {

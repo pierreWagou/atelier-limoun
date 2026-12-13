@@ -365,6 +365,17 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
         if (stage.contains(document.activeElement) && document.activeElement instanceof HTMLElement)
           document.activeElement.blur();
         stopDrift();
+        if (exitRaf) cancelAnimationFrame(exitRaf);
+        exitRaf = 0;
+        // Defensive: a collapse landing mid-curtain (manual hash jump)
+        // must not strand the overlay styles for the next visit.
+        stage.style.position = '';
+        stage.style.top = '';
+        stage.style.left = '';
+        stage.style.right = '';
+        stage.style.zIndex = '';
+        stage.style.translate = '';
+        document.body.classList.remove('is-lifting');
         document.body.classList.add('is-past');
         // Already at the top (the lock never let the page leave it), so
         // hiding the wall puts the header exactly in view — no compensation.
@@ -382,8 +393,10 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
         scheduleDrift(true);
       };
       // The guided exit: one linear second from rest to gone, then the
-      // wall leaves the document. Deliberately not interruptible — a fixed
-      // second with no scroll to fight and nothing to hand back to.
+      // wall lifts like a shutter over the already-placed content — a
+      // progressive arrival, never a hard cut. Deliberately not
+      // interruptible: a fixed ~1.6s with no scroll to fight and nothing
+      // to hand back to.
       const exit = () => {
         if (isPast() || exitRunning()) return;
         stopDrift();
@@ -401,10 +414,42 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
           if (p < 1) exitRaf = requestAnimationFrame(stepExit);
           else {
             exitRaf = 0;
-            collapse();
+            curtain();
           }
         };
         exitRaf = requestAnimationFrame(stepExit);
+      };
+      const curtain = () => {
+        // Freeze the finished wall as a viewport overlay, then lift it:
+        // every frame shows wall-above/content-below with a moving
+        // boundary. Pixel-identical at handoff (same box, same place), so
+        // the flow collapsing underneath is invisible.
+        const h = stage.clientHeight || 1;
+        stage.style.position = 'fixed';
+        stage.style.top = '0';
+        stage.style.left = '0';
+        stage.style.right = '0';
+        stage.style.zIndex = '30';
+        document.body.classList.add('is-lifting');
+        const t1 = performance.now();
+        const stepCurtain = (now: number) => {
+          // Linear lift: constant speed, same motion language as the rush.
+          const q = Math.min(1, (now - t1) / 600);
+          stage.style.translate = `0 ${-h * q}px`;
+          if (q < 1) exitRaf = requestAnimationFrame(stepCurtain);
+          else {
+            exitRaf = 0;
+            stage.style.position = '';
+            stage.style.top = '';
+            stage.style.left = '';
+            stage.style.right = '';
+            stage.style.zIndex = '';
+            stage.style.translate = '';
+            document.body.classList.remove('is-lifting');
+            collapse();
+          }
+        };
+        exitRaf = requestAnimationFrame(stepCurtain);
       };
       // Keyboard hatch: page-scroll keys leave through the guided exit, so
       // keyboard users are never stuck behind the lock. Arrows keep panning

@@ -128,12 +128,12 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
       const render = () => {
         track.style.transform = `translate3d(${-unitW + wrap(ox, unitW)}px, ${-unitH + wrap(oy + scrollOy, unitH)}px, 0)`;
       };
-      const easeSine = (x: number) => -(Math.cos(Math.PI * x) - 1) / 2;
       // Scrollytelling: the exit is a pure function of scroll position, so
       // it can never disagree with the browser — wheel, keyboard,
       // scrollbar drag, touch and the back button all just work. p = 0 is
-      // the pinned wall, p = 1 the content arrived. The copy rises a
-      // viewport and fades while the tiles rush two units; reduced motion
+      // the pinned wall, p = 1 the content arrived. Everything moves at
+      // constant speed (deliberately linear, no easing): the copy rises a
+      // viewport and fades while the tiles rush two units. Reduced motion
       // keeps a static wall over native scroll.
       const chrome = [
         stage.querySelector('.artwall-copy'),
@@ -142,7 +142,7 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
       ].filter((el): el is HTMLElement => el instanceof HTMLElement);
       const applyProgress = () => {
         const m = stage.clientHeight || 1;
-        const e = reduce ? 0 : easeSine(Math.min(1, Math.max(0, window.scrollY / m)));
+        const e = reduce ? 0 : Math.min(1, Math.max(0, window.scrollY / m));
         scrollOy = -unitH * 2 * e;
         render();
         for (const el of chrome) el.style.translate = `0 ${-m * e}px`;

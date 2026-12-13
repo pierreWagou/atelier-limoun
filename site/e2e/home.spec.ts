@@ -61,15 +61,15 @@ test('wall locks the document: wheels pan, arrow exits', async ({ page }) => {
   expect(await page.evaluate(() => window.scrollY)).toBeLessThanOrEqual(2);
   await expect(page.locator('.artwall-scroll')).toBeVisible();
   // The arrow is the guided way down: a real (forced) click runs a
-  // deliberate one-second rush plus a shutter lift — measurably slower
+  // deliberate one-second rush plus sheet travel — measurably slower
   // than an instant jump. The wall then leaves the document, so the
   // scrollbar maps the content alone with its thumb at the top.
   const t0 = Date.now();
   await arrow.click({ force: true });
   await expect(page.locator('#contenu')).toBeInViewport();
-  // No hard cut: mid-exit the wall is still sinking while the site's
-  // top is already placed — an overlap state a display:none swap could
-  // never produce.
+  // No hard cut: mid-exit the wall is still riding up while the site's
+  // top is already rising behind it — an overlap state a display:none
+  // swap could never produce.
   await page.waitForFunction(
     () => {
       const wall = document.querySelector('[data-artwall]');

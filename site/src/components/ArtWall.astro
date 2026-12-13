@@ -360,6 +360,13 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
       const isPast = () => document.body.classList.contains('is-past');
       const lock = () => document.body.classList.add('wall-up');
       const unlock = () => document.body.classList.remove('wall-up');
+      // The whole sheet moves as one rigid plane during the travel phase:
+      // the wall plus header, main and footer, so the exit reads exactly
+      // like a page scroll although scrollY never moves.
+      const sheet = () =>
+        [stage, ...Array.from(document.querySelectorAll('header, main, footer'))].filter(
+          (el): el is HTMLElement => el instanceof HTMLElement,
+        );
       const collapse = () => {
         if (isPast()) return;
         if (stage.contains(document.activeElement) && document.activeElement instanceof HTMLElement)
@@ -367,15 +374,9 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
         stopDrift();
         if (exitRaf) cancelAnimationFrame(exitRaf);
         exitRaf = 0;
-        // Defensive: a collapse landing mid-curtain (manual hash jump)
-        // must not strand the overlay styles for the next visit.
-        stage.style.position = '';
-        stage.style.top = '';
-        stage.style.left = '';
-        stage.style.right = '';
-        stage.style.zIndex = '';
-        stage.style.translate = '';
-        document.body.classList.remove('is-lifting');
+        // Defensive: a collapse landing mid-travel (manual hash jump)
+        // must not strand the sheet offset for the next visit.
+        for (const el of sheet()) el.style.translate = '';
         document.body.classList.add('is-past');
         // Already at the top (the lock never let the page leave it), so
         // hiding the wall puts the header exactly in view — no compensation.
@@ -393,10 +394,11 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
         scheduleDrift(true);
       };
       // The guided exit: one linear second from rest to gone, then the
-      // wall sinks like a lowered shutter over the already-placed site —
-      // the header leads, the reveal travels top to bottom. A progressive
-      // arrival, never a hard cut. Deliberately not interruptible: a fixed
-      // ~1.6s with no scroll to fight and nothing to hand back to.
+      // sheet travels up as one rigid plane — the wall rides off the top
+      // with the site's top edge following right behind it, exactly like
+      // a page scroll although nothing scrolls. A progressive arrival,
+      // never a hard cut. Deliberately not interruptible: a fixed ~1.6s
+      // with no scroll to fight and nothing to hand back to.
       const exit = () => {
         if (isPast() || exitRunning()) return;
         stopDrift();
@@ -414,43 +416,31 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
           if (p < 1) exitRaf = requestAnimationFrame(stepExit);
           else {
             exitRaf = 0;
-            curtain();
+            travel();
           }
         };
         exitRaf = requestAnimationFrame(stepExit);
       };
-      const curtain = () => {
-        // Freeze the finished wall as a viewport overlay, then sink it:
-        // every frame shows site-above/wall-below with a moving boundary,
-        // so the header leads and the reveal travels top to bottom.
-        // Pixel-identical at handoff (same box, same place), so the flow
-        // collapsing underneath is invisible.
+      const travel = () => {
+        // Fake scroll: the sheet travels up as one rigid plane — wall
+        // remnant on top shrinking, site top rising from the bottom —
+        // although scrollY never moves, so no browser can override it.
+        // Pixel-identical at handoff (nothing has moved yet) and at
+        // arrival the layout matches the collapsed page exactly, so both
+        // swaps are invisible.
         const h = stage.clientHeight || 1;
-        stage.style.position = 'fixed';
-        stage.style.top = '0';
-        stage.style.left = '0';
-        stage.style.right = '0';
-        stage.style.zIndex = '30';
-        document.body.classList.add('is-lifting');
         const t1 = performance.now();
-        const stepCurtain = (now: number) => {
-          // Linear sink: constant speed, same motion language as the rush.
+        const stepTravel = (now: number) => {
+          // Linear travel: constant speed, same motion language as the rush.
           const q = Math.min(1, (now - t1) / 600);
-          stage.style.translate = `0 ${h * q}px`;
-          if (q < 1) exitRaf = requestAnimationFrame(stepCurtain);
+          for (const el of sheet()) el.style.translate = `0 ${-h * q}px`;
+          if (q < 1) exitRaf = requestAnimationFrame(stepTravel);
           else {
             exitRaf = 0;
-            stage.style.position = '';
-            stage.style.top = '';
-            stage.style.left = '';
-            stage.style.right = '';
-            stage.style.zIndex = '';
-            stage.style.translate = '';
-            document.body.classList.remove('is-lifting');
             collapse();
           }
         };
-        exitRaf = requestAnimationFrame(stepCurtain);
+        exitRaf = requestAnimationFrame(stepTravel);
       };
       // Keyboard hatch: page-scroll keys leave through the guided exit, so
       // keyboard users are never stuck behind the lock. Arrows keep panning

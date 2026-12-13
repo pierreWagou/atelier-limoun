@@ -55,7 +55,12 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
 ---
 
 <div class="artwall-scroll">
-  <section class="artwall-stage" data-artwall aria-label={title} id="top">
+  <!-- biome-ignore lint/a11y/noNoninteractiveTabindex: named region deliberately focusable — arrow keys pan the explorer, Tab always leaves freely -->
+  <section class="artwall-stage" data-artwall aria-label={title} id="top" tabindex="0">
+    <p class="sr-only">
+      Mur de peintures explorable : faites glisser pour vous déplacer dans
+      toutes les directions, ou utilisez les flèches du clavier.
+    </p>
   <div class="artwall-viewport" data-artwall-viewport>
     <div class="artwall-track" data-artwall-track aria-hidden="true">
       {
@@ -305,6 +310,21 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
         },
         true,
       );
+      // Keyboard explorers: arrow keys pan the wall while it has focus
+      // (the map-widget convention). Tab, Enter, Escape and Space are
+      // never intercepted, so focus always leaves freely — no trap.
+      stage.addEventListener('keydown', (e) => {
+        const step = 120;
+        if (e.key === 'ArrowLeft') ox += step;
+        else if (e.key === 'ArrowRight') ox -= step;
+        else if (e.key === 'ArrowUp') oy += step;
+        else if (e.key === 'ArrowDown') oy -= step;
+        else return;
+        e.preventDefault();
+        stopDrift();
+        render();
+        scheduleDrift();
+      });
       // Trackpad horizontal swipe pans the wall; vertical scrolling stays
       // native (passive listener: never hijacked).
       stage.addEventListener(

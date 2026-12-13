@@ -120,6 +120,20 @@ test('logo and Accueil skip the landing straight to content', async ({ page }) =
   expect(await page.evaluate(() => window.scrollY)).toBeLessThanOrEqual(2);
 });
 
+test('wall pans with arrow keys when focused', async ({ page }) => {
+  await page.goto('/');
+  const stage = page.locator('[data-artwall]');
+  await stage.focus();
+  const track = stage.locator('[data-artwall-track]');
+  const t1 = await track.evaluate((el) => getComputedStyle(el).transform);
+  await page.keyboard.press('ArrowRight');
+  await page.waitForTimeout(200);
+  const t2 = await track.evaluate((el) => getComputedStyle(el).transform);
+  expect(t1).not.toBe(t2);
+  // The widget captures arrows, never the page scroll.
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+});
+
 test('wall drifts diagonally when left idle', async ({ page }) => {
   test.setTimeout(60000);
   await page.goto('/');

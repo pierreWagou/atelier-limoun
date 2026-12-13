@@ -674,6 +674,13 @@
     cursor: grabbing;
   }
 
+  /* Keyboard focus lands on the whole explorable stage: an inset ring
+     instead of the default outset one, which would fall off-screen. */
+  .artwall-stage:focus-visible {
+    outline: 2px solid var(--color-gold);
+    outline-offset: -2px;
+  }
+
   .artwall-stage img {
     user-select: none;
     -webkit-user-drag: none;

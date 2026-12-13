@@ -186,6 +186,15 @@ test('wheel pans the wall instead of scrolling on the hero', async ({ page }) =>
   await page.waitForTimeout(300);
   expect(await page.evaluate(() => window.scrollY)).toBeLessThanOrEqual(2);
   await expect(page.locator('.artwall-scroll')).toBeVisible();
+  // Same with the cursor parked over the scrollbar gutter: those wheels
+  // target outside the stage, so only a window-level listener catches them.
+  // (x derived from the viewport — Playwright defaults to 1280 wide.)
+  const gutterX = await page.evaluate(() => window.innerWidth - 7);
+  await page.mouse.move(gutterX, 450);
+  for (let i = 0; i < 10; i++) await page.mouse.wheel(0, 400);
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => window.scrollY)).toBeLessThanOrEqual(2);
+  await expect(page.locator('.artwall-scroll')).toBeVisible();
   // Same deal mid-pin: after a keyboard scroll the wall is still present,
   // so the wheel still pans instead of leaving.
   const mid = await page.evaluate(() => document.querySelector('header')?.offsetTop ?? 1800);

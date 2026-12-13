@@ -100,6 +100,8 @@ test('wall pins for one viewport, then scroll hands off to content', async ({ pa
   await expect(page.locator('[data-artwall]')).toBeInViewport();
   await page.waitForFunction(() => window.scrollY <= 2, null, { timeout: 8000 });
   expect(new URL(page.url()).hash).toBe('#mur');
+  // Fresh landing, fresh drift: the wall strolls straight away like on load.
+  await expect(page.locator('[data-artwall]')).toHaveClass(/is-drifting/, { timeout: 8000 });
 });
 
 test('refresh preserves scroll position instead of blanking', async ({ page }) => {

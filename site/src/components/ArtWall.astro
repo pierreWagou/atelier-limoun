@@ -361,6 +361,7 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
         if (stage.contains(document.activeElement) && document.activeElement instanceof HTMLElement)
           document.activeElement.blur();
         document.body.classList.add('is-past');
+        stopDrift();
         window.scrollTo({ top: Math.max(0, window.scrollY - h), behavior: 'instant' });
         applyProgress();
       };
@@ -370,6 +371,10 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
         leftLanding = false;
         window.scrollTo({ top: 0, behavior: 'instant' });
         applyProgress();
+        // Fresh landing, fresh drift: the wall is visible again, so stroll
+        // straight away like on load instead of waiting out the idle timer.
+        wallVisible = true;
+        scheduleDrift(true);
       };
       let leftLanding = window.scrollY >= (document.querySelector('header')?.offsetTop ?? 0);
       // Hoisted: the scroll listener must know a guided flight is running

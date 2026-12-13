@@ -77,34 +77,41 @@ test('wall pins for one viewport, then scroll hands off to content', async ({ pa
   }
   // The arrow is the guided way down: a real (forced) click starts a
   // deliberate one-second glide — measurably slower than an instant jump.
+  // On arrival the landing leaves the document, so the scrollbar maps the
+  // content alone with its thumb at the top.
   const t0 = Date.now();
   await arrow.click({ force: true });
   await expect(page.locator('#contenu')).toBeInViewport();
-  await page.waitForFunction((y) => Math.abs(window.scrollY - (y as number)) <= 4, endY, {
+  await page.waitForFunction(() => document.body.classList.contains('is-past'), null, {
     timeout: 8000,
   });
+  await page.waitForFunction(() => window.scrollY <= 8, null, { timeout: 8000 });
   expect(Date.now() - t0).toBeGreaterThan(500);
   expect(new URL(page.url()).hash).toBe('#contenu');
-  // One-way trip: sustained upward wheels floor at the navigation and
-  // never show the wall again.
+  await expect(page.locator('.artwall-scroll')).toBeHidden();
+  // One-way trip: sustained upward wheels stay floored at the content top
+  // and never bring the wall back.
   await page.mouse.move(720, 700);
   for (let i = 0; i < 4; i++) await page.mouse.wheel(0, -400);
-  await page.waitForFunction((y) => Math.abs(window.scrollY - (y as number)) <= 8, endY, {
-    timeout: 8000,
-  });
-  // ...until the logo takes us back: full jump to the top, wall in view.
+  await page.waitForFunction(() => window.scrollY <= 8, null, { timeout: 8000 });
+  await expect(page.locator('.artwall-scroll')).toBeHidden();
+  // ...until the logo takes us back: wall restored, jump to the top.
   await page.getByRole('banner').getByRole('link', { name: 'Atelier Limoun' }).first().click();
   await expect(page.locator('[data-artwall]')).toBeInViewport();
   await page.waitForFunction(() => window.scrollY <= 2, null, { timeout: 8000 });
+  expect(new URL(page.url()).hash).toBe('#mur');
 });
 
 test('refresh preserves scroll position instead of blanking', async ({ page }) => {
   await page.goto('/#contenu');
   await expect(page.locator('#contenu')).toBeInViewport();
   await page.reload({ waitUntil: 'networkidle' });
-  // Native restoration: still at the content, wall above, no traps.
-  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
-  await expect(page.locator('[data-artwall]')).toBeVisible();
+  // Collapsed landing restores collapsed: at the content, wall gone.
+  await page.waitForFunction(() => document.body.classList.contains('is-past'), null, {
+    timeout: 8000,
+  });
+  expect(await page.evaluate(() => window.scrollY)).toBeLessThanOrEqual(8);
+  await expect(page.locator('.artwall-scroll')).toBeHidden();
   await expect(page.locator('#contenu')).toBeInViewport();
 });
 
@@ -116,18 +123,20 @@ test('logo and Accueil skip the landing straight to content', async ({ page }) =
   await expect(logo).toHaveAttribute('href', '/#mur');
   await expect(accueil).toHaveAttribute('href', '/#contenu');
 
-  // Deep link: loads already positioned at the content.
+  // Deep link: loads already positioned at the content, wall gone.
   await page.goto('/#contenu');
   await expect(page.locator('#contenu')).toBeInViewport();
+  await expect(page.locator('.artwall-scroll')).toBeHidden();
 
-  // Same-document hash jump while home behaves like the native anchor.
+  // Same-document hash jump while home collapses the landing too.
   await page.goto('/');
   await page.evaluate(() => {
     window.location.hash = 'contenu';
   });
   await expect(page.locator('#contenu')).toBeInViewport();
+  await expect(page.locator('.artwall-scroll')).toBeHidden();
 
-  // The logo is the way back up: a plain same-document jump to the top.
+  // The logo is the way back up: restores the wall, jump to the top.
   await page.goto('/#contenu');
   await banner.getByRole('link', { name: 'Atelier Limoun' }).first().click();
   await expect(page.locator('[data-artwall]')).toBeInViewport();

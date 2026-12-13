@@ -648,6 +648,12 @@
     height: 200vh;
   }
 
+  /* Once past the content header the landing leaves the document: the
+     scrollbar then maps the content alone, so its thumb sits at the top. */
+  body.is-past .artwall-scroll {
+    display: none;
+  }
+
   .artwall-stage {
     --artwall-tile: 300px;
     --artwall-tile-h: 380px;

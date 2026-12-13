@@ -349,11 +349,33 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
         { passive: false },
       );
       // One-way trip: once the visitor has scrolled past the navigation,
-      // upward scrolling floors at the nav — the wall stays behind. The
-      // logo (/#mur) is exempt via its hash, so it remains the only way
-      // back. Keyboard scrolling stays native on purpose: an always-open
-      // escape hatch, so the floor can never trap anyone.
+      // the landing leaves the document entirely — the scrollbar then maps
+      // the content alone. The logo (/#mur) restores it, so it remains the
+      // only way back. Keyboard scrolling stays native on purpose: an
+      // always-open escape hatch, so the floor can never trap anyone.
+      const scroller = stage.parentElement;
+      const isPast = () => document.body.classList.contains('is-past');
+      const collapse = () => {
+        if (isPast()) return;
+        const h = scroller instanceof HTMLElement ? scroller.offsetHeight : 0;
+        if (stage.contains(document.activeElement) && document.activeElement instanceof HTMLElement)
+          document.activeElement.blur();
+        document.body.classList.add('is-past');
+        window.scrollTo({ top: Math.max(0, window.scrollY - h), behavior: 'instant' });
+        applyProgress();
+      };
+      const expand = () => {
+        if (!isPast()) return;
+        document.body.classList.remove('is-past');
+        leftLanding = false;
+        window.scrollTo({ top: 0, behavior: 'instant' });
+        applyProgress();
+      };
       let leftLanding = window.scrollY >= (document.querySelector('header')?.offsetTop ?? 0);
+      // Hoisted: the scroll listener must know a guided flight is running
+      // so it doesn't collapse mid-glide — the arrow lands it instead.
+      let flight = 0;
+      const flightInProgress = () => flight !== 0;
       const barrierY = () => document.querySelector('header')?.offsetTop ?? 0;
       const holdFloor = () => {
         if (window.location.hash === '#mur') {
@@ -365,8 +387,14 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
       addEventListener(
         'scroll',
         () => {
-          if (window.scrollY >= barrierY()) leftLanding = true;
-          else if (leftLanding) holdFloor();
+          if (isPast()) return;
+          if (window.scrollY >= barrierY()) {
+            leftLanding = true;
+            // Native arrival (keyboard, scrollbar, touch): the wall has
+            // served its pin — collapse once the header is reached, except
+            // mid-flight where the arrow owns the landing moment.
+            if (!flightInProgress()) collapse();
+          } else if (leftLanding) holdFloor();
         },
         { passive: true },
       );
@@ -401,7 +429,6 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
       // interruptible by any user input, instant under reduced motion.
       const arrowEl = stage.querySelector('[data-artwall-arrow]');
       if (arrowEl instanceof HTMLAnchorElement) {
-        let flight = 0;
         const cancelFlight = () => {
           if (flight) cancelAnimationFrame(flight);
           flight = 0;
@@ -421,6 +448,7 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
           const endY = target.offsetTop;
           if (reduce || Math.abs(endY - from) < 2) {
             window.scrollTo(0, endY);
+            collapse();
             return;
           }
           const t0 = performance.now();
@@ -432,11 +460,34 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
             const p = Math.min(1, (now - t0) / 1000);
             window.scrollTo({ top: from + (endY - from) * p, behavior: 'instant' });
             if (p < 1) flight = requestAnimationFrame(step);
-            else flight = 0;
+            else {
+              flight = 0;
+              // Guided arrival: the wall has served its pin — collapse so
+              // the content owns the document and the thumb sits at top.
+              collapse();
+            }
           };
           flight = requestAnimationFrame(step);
         });
       }
+      // The logo is the only way back: restore the wall before jumping.
+      for (const logo of document.querySelectorAll('a[href="/#mur"]')) {
+        if (logo instanceof HTMLAnchorElement) {
+          logo.addEventListener('click', (e) => {
+            if (!isPast()) return;
+            e.preventDefault();
+            history.replaceState(null, '', '/#mur');
+            expand();
+          });
+        }
+      }
+      addEventListener('hashchange', () => {
+        if (window.location.hash === '#mur') expand();
+        else if (window.location.hash === '#contenu' && !isPast()) collapse();
+      });
+      // Deep link straight at the content starts collapsed: no wall visit
+      // to protect, no animation, no jump.
+      if (window.location.hash === '#contenu') collapse();
     }
   }
 </script>

@@ -197,6 +197,67 @@ test('page-scroll keys leave through the guided exit', async ({ page }) => {
   await expect(page.locator('.artwall-scroll')).toBeHidden();
 });
 
+test('a second finger never hijacks the drag', async ({ page }) => {
+  await page.goto('/');
+  const viewport = page.locator('[data-artwall-viewport]');
+  await expect(page.locator('[data-artwall]')).toBeVisible();
+  const pos = () =>
+    page.locator('[data-artwall-track]').evaluate((el) => {
+      const m = new DOMMatrixReadOnly(getComputedStyle(el).transform);
+      return { x: m.m41, y: m.m42 };
+    });
+  const dist = (a: { x: number; y: number }, b: { x: number; y: number }) =>
+    Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+  const pointer = (type: string, id: number, x: number, y: number) =>
+    viewport.evaluate(
+      (el, [t, i, cx, cy]) =>
+        el.dispatchEvent(
+          new PointerEvent(t, {
+            pointerId: i,
+            clientX: cx,
+            clientY: cy,
+            bubbles: true,
+            cancelable: true,
+          }),
+        ),
+      [type, id, x, y] as const,
+    );
+  const p0 = await pos();
+  // First finger owns the drag (and stops the idle drift).
+  await pointer('pointerdown', 7, 720, 450);
+  await page.waitForTimeout(100);
+  // Second finger appears far away and thrashes: interleaved positions
+  // used to poison the deltas and slingshot the wall on release.
+  await pointer('pointerdown', 8, 200, 200);
+  await pointer('pointermove', 8, 900, 300);
+  await pointer('pointermove', 8, 200, 700);
+  await pointer('pointermove', 8, 1000, 800);
+  await page.waitForTimeout(100);
+  expect(dist(p0, await pos())).toBeLessThan(120);
+  // The driver still pans.
+  await pointer('pointermove', 7, 680, 450);
+  await pointer('pointermove', 7, 640, 450);
+  await pointer('pointermove', 7, 600, 450);
+  await page.waitForTimeout(100);
+  const driven = dist(p0, await pos());
+  expect(driven).toBeGreaterThan(30);
+  expect(driven).toBeLessThan(500);
+  // Passenger lifting first changes nothing: still dragging.
+  await pointer('pointerup', 8, 1000, 800);
+  await expect(page.locator('[data-artwall]')).toHaveClass(/is-dragging/);
+  // Release: momentum stays bounded instead of slingshotting.
+  await pointer('pointerup', 7, 600, 450);
+  let maxStep = 0;
+  let prev = await pos();
+  for (let i = 0; i < 12; i++) {
+    await page.waitForTimeout(50);
+    const cur = await pos();
+    maxStep = Math.max(maxStep, Math.min(dist(prev, cur), 3000 - dist(prev, cur)));
+    prev = cur;
+  }
+  expect(maxStep).toBeLessThan(400);
+});
+
 test('wall drifts diagonally when left idle', async ({ page }) => {
   test.setTimeout(60000);
   await page.goto('/');

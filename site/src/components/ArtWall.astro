@@ -178,6 +178,10 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
       let lastX = 0;
       let lastY = 0;
       let lastT = 0;
+      // Single-pointer drag: the first finger (or mouse) owns the gesture;
+      // extra pointers are ignored so interleaved multi-touch positions
+      // can never poison the deltas or the release velocity.
+      let activePointer: number | null = null;
       // Idle drift: fresh loads stroll diagonally toward the bottom-right
       // straight away; later idles wait out 30s. Any touch stops it. No
       // drift for reduced motion, mid-exit, or while the wall is
@@ -235,6 +239,9 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
       }
       scheduleDrift(true);
       viewport.addEventListener('pointerdown', (e) => {
+        // A second finger mid-drag is a passenger, never a driver.
+        if (activePointer !== null) return;
+        activePointer = e.pointerId;
         stopDrift();
         dragging = true;
         moved = 0;
@@ -250,7 +257,7 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
         }
       });
       viewport.addEventListener('pointermove', (e) => {
-        if (!dragging) return;
+        if (!dragging || e.pointerId !== activePointer) return;
         const dx = e.clientX - lastX;
         const dy = e.clientY - lastY;
         const now = performance.now();
@@ -274,10 +281,18 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
         render();
         raf = requestAnimationFrame(momentum);
       };
-      const endDrag = () => {
-        if (!dragging) return;
+      const endDrag = (e: PointerEvent) => {
+        // A lifting passenger finger changes nothing: only the driver
+        // ends the drag.
+        if (!dragging || e.pointerId !== activePointer) return;
+        activePointer = null;
         dragging = false;
         stage.classList.remove('is-dragging');
+        // Clamped: even a genuine fast flick stays well under this, so only
+        // a poisoned spike can ever hit the ceiling — and then it stops
+        // mattering instead of slingshotting the wall.
+        vx = Math.max(-80, Math.min(80, vx));
+        vy = Math.max(-80, Math.min(80, vy));
         if (!reduce && (Math.abs(vx) > 0.5 || Math.abs(vy) > 0.5)) momentum();
         scheduleDrift();
       };

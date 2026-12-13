@@ -155,6 +155,16 @@ test('wheel pans the wall instead of scrolling on the hero', async ({ page }) =>
   // Far beyond anything the idle drift covers in 200ms: the wheel moved it.
   const t2 = await pos();
   expect(Math.abs(t2.x - t1.x) + Math.abs(t2.y - t1.y)).toBeGreaterThan(50);
+  // Same deal mid-pin: the wall still fills the viewport (e.g. after a
+  // keyboard scroll), so the wheel still pans instead of leaving.
+  const mid = await page.evaluate(() => document.querySelector('header')?.offsetTop ?? 1800);
+  await page.evaluate((y) => window.scrollTo({ top: y / 4, behavior: 'instant' }), mid);
+  await page.mouse.wheel(0, 400);
+  await page.waitForTimeout(200);
+  const pinned = await page.evaluate(() => window.scrollY);
+  expect(Math.abs(pinned - mid / 4)).toBeLessThanOrEqual(2);
+  const t3 = await pos();
+  expect(Math.abs(t3.x - t2.x) + Math.abs(t3.y - t2.y)).toBeGreaterThan(50);
 });
 
 test('wall drifts diagonally when left idle', async ({ page }) => {

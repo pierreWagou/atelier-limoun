@@ -326,15 +326,19 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
         render();
         scheduleDrift();
       });
-      // On the hero itself the wheel belongs to the wall, not the page:
-      // every direction pans the paintings infinitely and only the arrow
-      // leaves for the content below. Anywhere past the hero, and for
-      // touch and keyboard everywhere, scrolling stays native.
+      // On the hero the wheel belongs to the wall, not the page: every
+      // direction pans the paintings infinitely and only the arrow leaves
+      // for the content below. The zone is "wall fills the viewport",
+      // not just scrollY 0 — with a pinned stage those differ as soon as
+      // any other input (keyboard, scrollbar, touch) moves the page.
+      // Anywhere past the hero, and for touch and keyboard everywhere,
+      // scrolling stays native.
       stage.addEventListener(
         'wheel',
         (e) => {
           if (e.deltaX === 0 && e.deltaY === 0) return;
-          if (window.scrollY > 2) return;
+          const r = stage.getBoundingClientRect();
+          if (r.top > 2 || r.bottom < window.innerHeight - 2) return;
           e.preventDefault();
           stopDrift();
           ox -= e.deltaX;

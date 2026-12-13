@@ -84,6 +84,7 @@ test('wall pins for one viewport, then scroll hands off to content', async ({ pa
     timeout: 8000,
   });
   expect(Date.now() - t0).toBeGreaterThan(500);
+  expect(new URL(page.url()).hash).toBe('#contenu');
 });
 
 test('refresh preserves scroll position instead of blanking', async ({ page }) => {

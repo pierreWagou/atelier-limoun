@@ -364,6 +364,9 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
           const target = document.querySelector(arrowEl.getAttribute('href') ?? '#contenu');
           if (!(target instanceof HTMLElement)) return;
           e.preventDefault();
+          // Reflect the destination in the URL without navigating: same entry,
+          // so Back leaves the page instead of trapping the visitor.
+          history.replaceState(null, '', arrowEl.getAttribute('href') ?? '#contenu');
           cancelFlight();
           const from = window.scrollY;
           const endY = target.offsetTop;

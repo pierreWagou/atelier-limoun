@@ -32,7 +32,7 @@ test('home shows prestation cards and contact CTA', async ({ page }) => {
   ).toHaveAttribute('href', '/contact');
 });
 
-test('wall hero is exactly one viewport with a single arrow exit', async ({ page }) => {
+test('wall pins for one viewport, then scroll hands off to content', async ({ page }) => {
   await page.goto('/');
   const stage = page.locator('[data-artwall]');
   await expect(stage).toBeVisible();
@@ -45,75 +45,53 @@ test('wall hero is exactly one viewport with a single arrow exit', async ({ page
   const arrow = stage.locator('[data-artwall-arrow]');
   await expect(arrow).toBeVisible();
   await expect(arrow).toHaveAttribute('href', '#contenu');
-  // Synthetic click: the arrow's idle nudge animation never settles, so a
-  // real Playwright click would wait for stability forever. The one-second
-  // flight then lands the content header at the top of the viewport.
-  const endY = await page.evaluate(() => document.querySelector('header')?.offsetTop ?? 0);
-  const titleX0 = await page.evaluate(
-    () => document.querySelector('.artwall-copy h1')?.getBoundingClientRect().x ?? 0,
-  );
-  const arrowX0 = await page.evaluate(
-    () => document.querySelector('[data-artwall-arrow]')?.getBoundingClientRect().x ?? 0,
-  );
-  await arrow.dispatchEvent('click');
-  // No horizontal shift mid-flight: the reserved scrollbar gutter must
-  // keep the viewport width (and centered content) exactly still. The
-  // gutter rule itself is asserted because headless Chromium uses overlay
-  // scrollbars (no layout shift to catch); the sampling guards real
-  // browsers where scrollbars take space.
+  // Reserve check: the scrollbar gutter must keep the viewport width
+  // exactly still while content moves beneath the pinned wall.
   expect(
     await page.evaluate(() => getComputedStyle(document.documentElement).scrollbarGutter),
   ).toBe('stable');
+  const titleX0 = await page.evaluate(
+    () => document.querySelector('.artwall-copy h1')?.getBoundingClientRect().x ?? 0,
+  );
+  const endY = await page.evaluate(() => document.querySelector('header')?.offsetTop ?? 0);
+  // Midway down: the stage is still pinned to the viewport top, the copy
+  // is halfway out and fading — a pure function of scroll position.
+  await page.evaluate(
+    (y) => window.scrollTo({ top: y, behavior: 'instant' as ScrollBehavior }),
+    endY / 2,
+  );
+  await page.waitForFunction(() => {
+    const copy = document.querySelector('.artwall-copy');
+    return copy instanceof HTMLElement && parseFloat(getComputedStyle(copy).opacity) < 1;
+  });
+  const pinnedTop = await stage.evaluate((el) => el.getBoundingClientRect().top);
+  expect(Math.abs(pinnedTop)).toBeLessThanOrEqual(1);
+  const midOpacity = await page.evaluate(() =>
+    parseFloat(getComputedStyle(document.querySelector('.artwall-copy') as Element).opacity),
+  );
+  expect(midOpacity).toBeGreaterThan(0);
+  expect(midOpacity).toBeLessThan(1);
   for (let i = 0; i < 5; i++) {
     await page.waitForTimeout(120);
     const x = await page.evaluate(
       () => document.querySelector('.artwall-copy h1')?.getBoundingClientRect().x ?? 0,
     );
     expect(Math.abs(x - titleX0)).toBeLessThanOrEqual(1);
-    // The arrow centers itself with translateX(-50%): an inline transform
-    // (e.g. from the exit rush) would override it and kick it sideways.
-    const ax = await page.evaluate(
-      () => document.querySelector('[data-artwall-arrow]')?.getBoundingClientRect().x ?? 0,
-    );
-    expect(Math.abs(ax - arrowX0)).toBeLessThanOrEqual(1);
   }
+  // The arrow is a plain anchor: a real (forced) click glides to content.
+  await arrow.click({ force: true });
   await expect(page.locator('#contenu')).toBeInViewport();
-  // The flight runs a full second; wait for its end state marker before
-  // asserting the exact landing position.
-  await expect(page.locator('[data-artwall]')).not.toHaveClass(/is-flying/);
-  expect(Math.abs((await page.evaluate(() => window.scrollY)) - endY)).toBeLessThanOrEqual(2);
-  expect(
-    await page.evaluate(() => document.documentElement.classList.contains('artwall-locked')),
-  ).toBe(false);
-
-  // Scrolling up never crosses back above the navigation: the floor
-  // holds through sustained upward wheels.
-  for (let i = 0; i < 4; i++) await page.mouse.wheel(0, -350);
-  await page.waitForTimeout(300);
-  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(endY - 5);
-  expect(
-    await page.evaluate(() => document.documentElement.classList.contains('artwall-locked')),
-  ).toBe(false);
-
-  // The brand logo is the only way back: it glides home and re-arms the
-  // locked landing, with drift resuming straight away.
-  await page.getByRole('banner').getByRole('link', { name: 'Atelier Limoun' }).click();
-  await expect(page.locator('html')).toHaveClass(/artwall-locked/);
-  expect(await page.evaluate(() => window.scrollY)).toBe(0);
-  // The landing comes back alive: drift resumes straight away on re-arm.
-  await expect(page.locator('[data-artwall]')).toHaveClass(/is-drifting/, { timeout: 8000 });
+  expect(Math.abs((await page.evaluate(() => window.scrollY)) - endY)).toBeLessThanOrEqual(4);
 });
 
-test('refresh always lands back on the wall', async ({ page }) => {
-  await page.goto('/');
-  const arrow = page.locator('[data-artwall-arrow]');
-  await arrow.dispatchEvent('click');
-  await expect(page.locator('[data-artwall]')).not.toHaveClass(/is-flying/);
-  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+test('refresh preserves scroll position instead of blanking', async ({ page }) => {
+  await page.goto('/#contenu');
+  await expect(page.locator('#contenu')).toBeInViewport();
   await page.reload({ waitUntil: 'networkidle' });
+  // Native restoration: still at the content, wall above, no traps.
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
   await expect(page.locator('[data-artwall]')).toBeVisible();
-  expect(await page.evaluate(() => window.scrollY)).toBe(0);
-  await expect(page.locator('html')).toHaveClass(/artwall-locked/);
+  await expect(page.locator('#contenu')).toBeInViewport();
 });
 
 test('logo and Accueil skip the landing straight to content', async ({ page }) => {
@@ -121,25 +99,25 @@ test('logo and Accueil skip the landing straight to content', async ({ page }) =
   const banner = page.getByRole('banner');
   const logo = banner.getByRole('link', { name: 'Atelier Limoun' }).first();
   const accueil = page.getByRole('navigation').getByRole('link', { name: 'Accueil' });
-  await expect(logo).toHaveAttribute('href', '/');
+  await expect(logo).toHaveAttribute('href', '/#top');
   await expect(accueil).toHaveAttribute('href', '/#contenu');
 
-  // Deep link: loads already unlocked, positioned at the content.
+  // Deep link: loads already positioned at the content.
   await page.goto('/#contenu');
-  await expect(page.locator('html')).not.toHaveClass(/artwall-locked/);
   await expect(page.locator('#contenu')).toBeInViewport();
 
-  // Same-document hash jump while home — exactly what a logo/Accueil
-  // click does (Playwright can't pre-click-scroll a locked page, so the
-  // hash is set the same way the browser would): delegates to the flight.
+  // Same-document hash jump while home behaves like the native anchor.
   await page.goto('/');
-  await expect(page.locator('html')).toHaveClass(/artwall-locked/);
   await page.evaluate(() => {
     window.location.hash = 'contenu';
   });
-  await expect(page.locator('[data-artwall]')).not.toHaveClass(/is-flying/, { timeout: 8000 });
-  await expect(page.locator('html')).not.toHaveClass(/artwall-locked/);
   await expect(page.locator('#contenu')).toBeInViewport();
+
+  // The logo is the way back up: a plain same-document jump to the top.
+  await page.goto('/#contenu');
+  await banner.getByRole('link', { name: 'Atelier Limoun' }).first().click();
+  await expect(page.locator('[data-artwall]')).toBeInViewport();
+  expect(await page.evaluate(() => window.scrollY)).toBeLessThanOrEqual(2);
 });
 
 test('wall drifts diagonally when left idle', async ({ page }) => {

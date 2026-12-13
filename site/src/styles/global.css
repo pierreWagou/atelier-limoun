@@ -640,35 +640,34 @@
     font-size: 0.9rem;
   }
 
-  /* Fullscreen draggable art wall (home hero only): exactly one viewport,
-     edge to edge, pannable in both axes. Tiles are fixed-size so one unit
-     always overscans the viewport and the 3x3 tiling wraps seamlessly. */
-  html.artwall-locked,
-  html.artwall-locked body {
-    overflow: hidden;
-    height: 100%;
-    overscroll-behavior: none;
+  /* Fullscreen draggable art wall (home hero only): a two-viewport
+     scroller with a sticky stage, so native scroll drives the exit —
+     no hijacking, no locks. Tiles are fixed-size so one unit always
+     overscans the viewport and the 3x3 tiling wraps seamlessly. */
+  .artwall-scroll {
+    height: 200vh;
   }
 
   .artwall-stage {
     --artwall-tile: 300px;
     --artwall-tile-h: 380px;
-    position: relative;
+    position: sticky;
+    top: 0;
     height: 100vh;
     overflow: hidden;
     background: var(--color-cream);
-    touch-action: none;
+    touch-action: pan-y;
     cursor: grab;
   }
 
   @supports (height: 100svh) {
+    .artwall-scroll {
+      height: 200svh;
+    }
+
     .artwall-stage {
       height: 100svh;
     }
-  }
-
-  .artwall-stage.is-open {
-    touch-action: pan-y;
   }
 
   .artwall-stage.is-dragging {
@@ -852,8 +851,15 @@
   }
 
   /* The landing chrome (title, logo, baseline, arrow) lives on the wall
-     itself: it scrolls away naturally with the page and never rides the
-     viewport, so flights need no pinning and no fades. */
+     itself and exits as a pure function of scroll position, so it can
+     never disagree with the browser: wheel, keyboard, scrollbar drag,
+     touch and the back button all just work. */
+
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
 
   @media (max-width: 47.9375rem) {
     .artwall-stage {

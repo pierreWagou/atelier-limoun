@@ -393,10 +393,10 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
         scheduleDrift(true);
       };
       // The guided exit: one linear second from rest to gone, then the
-      // wall lifts like a shutter over the already-placed content — a
-      // progressive arrival, never a hard cut. Deliberately not
-      // interruptible: a fixed ~1.6s with no scroll to fight and nothing
-      // to hand back to.
+      // wall sinks like a lowered shutter over the already-placed site —
+      // the header leads, the reveal travels top to bottom. A progressive
+      // arrival, never a hard cut. Deliberately not interruptible: a fixed
+      // ~1.6s with no scroll to fight and nothing to hand back to.
       const exit = () => {
         if (isPast() || exitRunning()) return;
         stopDrift();
@@ -420,10 +420,11 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
         exitRaf = requestAnimationFrame(stepExit);
       };
       const curtain = () => {
-        // Freeze the finished wall as a viewport overlay, then lift it:
-        // every frame shows wall-above/content-below with a moving
-        // boundary. Pixel-identical at handoff (same box, same place), so
-        // the flow collapsing underneath is invisible.
+        // Freeze the finished wall as a viewport overlay, then sink it:
+        // every frame shows site-above/wall-below with a moving boundary,
+        // so the header leads and the reveal travels top to bottom.
+        // Pixel-identical at handoff (same box, same place), so the flow
+        // collapsing underneath is invisible.
         const h = stage.clientHeight || 1;
         stage.style.position = 'fixed';
         stage.style.top = '0';
@@ -433,9 +434,9 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
         document.body.classList.add('is-lifting');
         const t1 = performance.now();
         const stepCurtain = (now: number) => {
-          // Linear lift: constant speed, same motion language as the rush.
+          // Linear sink: constant speed, same motion language as the rush.
           const q = Math.min(1, (now - t1) / 600);
-          stage.style.translate = `0 ${-h * q}px`;
+          stage.style.translate = `0 ${h * q}px`;
           if (q < 1) exitRaf = requestAnimationFrame(stepCurtain);
           else {
             exitRaf = 0;

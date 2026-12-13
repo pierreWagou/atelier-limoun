@@ -67,9 +67,9 @@ test('wall locks the document: wheels pan, arrow exits', async ({ page }) => {
   const t0 = Date.now();
   await arrow.click({ force: true });
   await expect(page.locator('#contenu')).toBeInViewport();
-  // No hard cut: mid-exit the wall is still up while the content is
-  // already placed — an overlap state a display:none swap could never
-  // produce.
+  // No hard cut: mid-exit the wall is still sinking while the site's
+  // top is already placed — an overlap state a display:none swap could
+  // never produce.
   await page.waitForFunction(
     () => {
       const wall = document.querySelector('[data-artwall]');
@@ -78,7 +78,7 @@ test('wall locks the document: wheels pan, arrow exits', async ({ page }) => {
       const r = wall.getBoundingClientRect();
       return (
         !document.body.classList.contains('is-past') &&
-        r.bottom > 0 &&
+        r.top < window.innerHeight &&
         head.getBoundingClientRect().top < window.innerHeight
       );
     },

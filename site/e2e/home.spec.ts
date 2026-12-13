@@ -101,7 +101,7 @@ test('logo and Accueil skip the landing straight to content', async ({ page }) =
   const banner = page.getByRole('banner');
   const logo = banner.getByRole('link', { name: 'Atelier Limoun' }).first();
   const accueil = page.getByRole('navigation').getByRole('link', { name: 'Accueil' });
-  await expect(logo).toHaveAttribute('href', '/#top');
+  await expect(logo).toHaveAttribute('href', '/#mur');
   await expect(accueil).toHaveAttribute('href', '/#contenu');
 
   // Deep link: loads already positioned at the content.

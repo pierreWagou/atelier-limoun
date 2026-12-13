@@ -326,16 +326,23 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
         render();
         scheduleDrift();
       });
-      // Trackpad horizontal swipe pans the wall; vertical scrolling stays
-      // native (passive listener: never hijacked).
+      // On the hero itself the wheel belongs to the wall, not the page:
+      // every direction pans the paintings infinitely and only the arrow
+      // leaves for the content below. Anywhere past the hero, and for
+      // touch and keyboard everywhere, scrolling stays native.
       stage.addEventListener(
         'wheel',
         (e) => {
-          if (e.deltaX === 0) return;
+          if (e.deltaX === 0 && e.deltaY === 0) return;
+          if (window.scrollY > 2) return;
+          e.preventDefault();
+          stopDrift();
           ox -= e.deltaX;
+          oy -= e.deltaY;
           render();
+          scheduleDrift();
         },
-        { passive: true },
+        { passive: false },
       );
     }
   }

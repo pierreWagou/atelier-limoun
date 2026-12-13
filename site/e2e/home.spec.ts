@@ -137,6 +137,26 @@ test('wall pans with arrow keys when focused', async ({ page }) => {
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
 });
 
+test('wheel pans the wall instead of scrolling on the hero', async ({ page }) => {
+  await page.goto('/');
+  const track = page.locator('[data-artwall-track]');
+  const pos = () =>
+    track.evaluate((el) => {
+      const m = new DOMMatrixReadOnly(getComputedStyle(el).transform);
+      return { x: m.m41, y: m.m42 };
+    });
+  const t1 = await pos();
+  await page.mouse.move(720, 450);
+  await page.mouse.wheel(0, 400);
+  await page.mouse.wheel(160, 0);
+  await page.waitForTimeout(200);
+  // The page never leaves the top: only the arrow goes down.
+  expect(await page.evaluate(() => window.scrollY)).toBeLessThanOrEqual(2);
+  // Far beyond anything the idle drift covers in 200ms: the wheel moved it.
+  const t2 = await pos();
+  expect(Math.abs(t2.x - t1.x) + Math.abs(t2.y - t1.y)).toBeGreaterThan(50);
+});
+
 test('wall drifts diagonally when left idle', async ({ page }) => {
   test.setTimeout(60000);
   await page.goto('/');

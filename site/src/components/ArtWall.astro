@@ -326,19 +326,19 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
         render();
         scheduleDrift();
       });
-      // On the hero the wheel belongs to the wall, not the page: every
-      // direction pans the paintings infinitely and only the arrow leaves
-      // for the content below. The zone is "wall fills the viewport",
-      // not just scrollY 0 — with a pinned stage those differ as soon as
-      // any other input (keyboard, scrollbar, touch) moves the page.
-      // Anywhere past the hero, and for touch and keyboard everywhere,
-      // scrolling stays native.
+      // The wheel belongs to the wall, not the page: while the wall is
+      // present every wheel pans the paintings infinitely, on desktop and
+      // phone alike, and only the arrow (or keyboard/scrollbar) leaves for
+      // the content below. One state-based rule, no viewport measuring —
+      // mobile URL-bar show/hide can't change innerHeight under it and
+      // release the hijack mid-gesture the way the old rect guard did.
+      // Once the wall has collapsed the handler is gone with it: scrolling
+      // stays native everywhere past the landing.
       stage.addEventListener(
         'wheel',
         (e) => {
           if (e.deltaX === 0 && e.deltaY === 0) return;
-          const r = stage.getBoundingClientRect();
-          if (r.top > 2 || r.bottom < window.innerHeight - 2) return;
+          if (isPast()) return;
           e.preventDefault();
           stopDrift();
           ox -= e.deltaX;

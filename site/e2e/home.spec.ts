@@ -179,8 +179,15 @@ test('wheel pans the wall instead of scrolling on the hero', async ({ page }) =>
   // Far beyond anything the idle drift covers in 200ms: the wheel moved it.
   const t2 = await pos();
   expect(Math.abs(t2.x - t1.x) + Math.abs(t2.y - t1.y)).toBeGreaterThan(50);
-  // Same deal mid-pin: the wall still fills the viewport (e.g. after a
-  // keyboard scroll), so the wheel still pans instead of leaving.
+  // Fast-flick flood: no burst of wheel events, however large, scrolls the
+  // page while the wall is present — the old rect guard could release
+  // mid-gesture on mobile URL-bar show/hide; the state rule cannot.
+  for (let i = 0; i < 50; i++) await page.mouse.wheel(0, 1200);
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => window.scrollY)).toBeLessThanOrEqual(2);
+  await expect(page.locator('.artwall-scroll')).toBeVisible();
+  // Same deal mid-pin: after a keyboard scroll the wall is still present,
+  // so the wheel still pans instead of leaving.
   const mid = await page.evaluate(() => document.querySelector('header')?.offsetTop ?? 1800);
   await page.evaluate((y) => window.scrollTo({ top: y / 4, behavior: 'instant' }), mid);
   await page.mouse.wheel(0, 400);

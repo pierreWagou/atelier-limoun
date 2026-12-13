@@ -32,7 +32,7 @@ test('home shows prestation cards and contact CTA', async ({ page }) => {
   ).toHaveAttribute('href', '/contact');
 });
 
-test('wall pins for one viewport, then scroll hands off to content', async ({ page }) => {
+test('wall locks the document: wheels pan, arrow exits', async ({ page }) => {
   await page.goto('/');
   const stage = page.locator('[data-artwall]');
   await expect(stage).toBeVisible();
@@ -45,40 +45,25 @@ test('wall pins for one viewport, then scroll hands off to content', async ({ pa
   const arrow = stage.locator('[data-artwall-arrow]');
   await expect(arrow).toBeVisible();
   await expect(arrow).toHaveAttribute('href', '#contenu');
-  // Reserve check: the scrollbar gutter must keep the viewport width
-  // exactly still while content moves beneath the pinned wall.
+  // Reserve check: the scrollbar gutter keeps the viewport width exactly
+  // still when the lock toggles the scrollbar off and on.
   expect(
     await page.evaluate(() => getComputedStyle(document.documentElement).scrollbarGutter),
   ).toBe('stable');
-  const titleX0 = await page.evaluate(
-    () => document.querySelector('.artwall-copy h1')?.getBoundingClientRect().x ?? 0,
-  );
-  const endY = await page.evaluate(() => document.querySelector('header')?.offsetTop ?? 0);
-  // A quarter down: the stage is still pinned to the viewport top, the
-  // copy is mid-exit — a pure function of scroll position.
-  await page.evaluate(
-    (y) => window.scrollTo({ top: y, behavior: 'instant' as ScrollBehavior }),
-    endY / 4,
-  );
-  await page.waitForFunction(() => {
-    const copy = document.querySelector('.artwall-copy');
-    if (!(copy instanceof HTMLElement)) return false;
-    const op = parseFloat(getComputedStyle(copy).opacity);
-    return op > 0 && op < 1;
-  });
-  const pinnedTop = await stage.evaluate((el) => el.getBoundingClientRect().top);
-  expect(Math.abs(pinnedTop)).toBeLessThanOrEqual(1);
-  for (let i = 0; i < 5; i++) {
-    await page.waitForTimeout(120);
-    const x = await page.evaluate(
-      () => document.querySelector('.artwall-copy h1')?.getBoundingClientRect().x ?? 0,
-    );
-    expect(Math.abs(x - titleX0)).toBeLessThanOrEqual(1);
-  }
-  // The arrow is the guided way down: a real (forced) click starts a
-  // deliberate one-second glide — measurably slower than an instant jump.
-  // On arrival the landing leaves the document, so the scrollbar maps the
-  // content alone with its thumb at the top.
+  // The lock: the document cannot scroll while the wall is up, so no
+  // input — however fast — moves the title; wheels only pan the tiles.
+  await expect
+    .poll(() => page.evaluate(() => document.body.classList.contains('wall-up')))
+    .toBe(true);
+  await page.mouse.move(720, 450);
+  for (let i = 0; i < 50; i++) await page.mouse.wheel(0, 1200);
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => window.scrollY)).toBeLessThanOrEqual(2);
+  await expect(page.locator('.artwall-scroll')).toBeVisible();
+  // The arrow is the guided way down: a real (forced) click runs a
+  // deliberate one-second exit — measurably slower than an instant jump.
+  // The wall then leaves the document, so the scrollbar maps the content
+  // alone with its thumb at the top.
   const t0 = Date.now();
   await arrow.click({ force: true });
   await expect(page.locator('#contenu')).toBeInViewport();
@@ -89,13 +74,13 @@ test('wall pins for one viewport, then scroll hands off to content', async ({ pa
   expect(Date.now() - t0).toBeGreaterThan(500);
   expect(new URL(page.url()).hash).toBe('#contenu');
   await expect(page.locator('.artwall-scroll')).toBeHidden();
-  // One-way trip: sustained upward wheels stay floored at the content top
-  // and never bring the wall back.
+  // Past the landing the page is ordinary: upward wheels stay at the
+  // content top and never bring the wall back.
   await page.mouse.move(720, 700);
   for (let i = 0; i < 4; i++) await page.mouse.wheel(0, -400);
   await page.waitForFunction(() => window.scrollY <= 8, null, { timeout: 8000 });
   await expect(page.locator('.artwall-scroll')).toBeHidden();
-  // ...until the logo takes us back: wall restored, jump to the top.
+  // ...until the logo takes us back: wall restored and re-locked.
   await page.getByRole('banner').getByRole('link', { name: 'Atelier Limoun' }).first().click();
   await expect(page.locator('[data-artwall]')).toBeInViewport();
   await page.waitForFunction(() => window.scrollY <= 2, null, { timeout: 8000 });
@@ -174,20 +159,20 @@ test('wheel pans the wall instead of scrolling on the hero', async ({ page }) =>
   await page.mouse.wheel(0, 400);
   await page.mouse.wheel(160, 0);
   await page.waitForTimeout(200);
-  // The page never leaves the top: only the arrow goes down.
+  // The page never leaves the top: wheels only pan, the arrow or
+  // page-scroll keys go down.
   expect(await page.evaluate(() => window.scrollY)).toBeLessThanOrEqual(2);
   // Far beyond anything the idle drift covers in 200ms: the wheel moved it.
   const t2 = await pos();
   expect(Math.abs(t2.x - t1.x) + Math.abs(t2.y - t1.y)).toBeGreaterThan(50);
-  // Fast-flick flood: no burst of wheel events, however large, scrolls the
-  // page while the wall is present — the old rect guard could release
-  // mid-gesture on mobile URL-bar show/hide; the state rule cannot.
+  // Fast-flick flood: no burst of wheel events, however large, moves the
+  // page while the wall is up — structurally, not just by prevention.
   for (let i = 0; i < 50; i++) await page.mouse.wheel(0, 1200);
   await page.waitForTimeout(300);
   expect(await page.evaluate(() => window.scrollY)).toBeLessThanOrEqual(2);
   await expect(page.locator('.artwall-scroll')).toBeVisible();
   // Same with the cursor parked over the scrollbar gutter: those wheels
-  // target outside the stage, so only a window-level listener catches them.
+  // target outside the stage, so only a window-level listener pans them.
   // (x derived from the viewport — Playwright defaults to 1280 wide.)
   const gutterX = await page.evaluate(() => window.innerWidth - 7);
   await page.mouse.move(gutterX, 450);
@@ -195,16 +180,21 @@ test('wheel pans the wall instead of scrolling on the hero', async ({ page }) =>
   await page.waitForTimeout(300);
   expect(await page.evaluate(() => window.scrollY)).toBeLessThanOrEqual(2);
   await expect(page.locator('.artwall-scroll')).toBeVisible();
-  // Same deal mid-pin: after a keyboard scroll the wall is still present,
-  // so the wheel still pans instead of leaving.
-  const mid = await page.evaluate(() => document.querySelector('header')?.offsetTop ?? 1800);
-  await page.evaluate((y) => window.scrollTo({ top: y / 4, behavior: 'instant' }), mid);
-  await page.mouse.wheel(0, 400);
-  await page.waitForTimeout(200);
-  const pinned = await page.evaluate(() => window.scrollY);
-  expect(Math.abs(pinned - mid / 4)).toBeLessThanOrEqual(2);
-  const t3 = await pos();
-  expect(Math.abs(t3.x - t2.x) + Math.abs(t3.y - t2.y)).toBeGreaterThan(50);
+});
+
+test('page-scroll keys leave through the guided exit', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('[data-artwall]')).toBeVisible();
+  // The lock eats native scrolling, so the key must drive the exit.
+  const t0 = Date.now();
+  await page.keyboard.press('Space');
+  await expect(page.locator('#contenu')).toBeInViewport();
+  await page.waitForFunction(() => document.body.classList.contains('is-past'), null, {
+    timeout: 8000,
+  });
+  expect(Date.now() - t0).toBeGreaterThan(500);
+  expect(new URL(page.url()).hash).toBe('#contenu');
+  await expect(page.locator('.artwall-scroll')).toBeHidden();
 });
 
 test('wall drifts diagonally when left idle', async ({ page }) => {

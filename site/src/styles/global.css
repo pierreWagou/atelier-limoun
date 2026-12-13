@@ -640,12 +640,24 @@
     font-size: 0.9rem;
   }
 
-  /* Fullscreen draggable art wall (home hero only): a two-viewport
-     scroller with a sticky stage, so native scroll drives the exit —
-     no hijacking, no locks. Tiles are fixed-size so one unit always
-     overscans the viewport and the 3x3 tiling wraps seamlessly. */
+  /* Fullscreen draggable art wall (home hero only): a single-viewport
+     stage the visitor explores infinitely — wheel, touch and drag pan the
+     tiles, the title stays put. The document itself cannot scroll while
+     the wall is up (body.wall-up, set from script so no-JS never locks),
+     so leaving happens only through the guided exit, identically on
+     desktop and phone. Tiles are fixed-size so one unit always overscans
+     the viewport and the 3x3 tiling wraps seamlessly. */
   .artwall-scroll {
-    height: 200vh;
+    height: 100vh;
+  }
+
+  /* The lock: while the wall is up the page has no scroll range at all —
+     flings, URL-bar resizes and overlay scrollbars cannot move it, because
+     there is nowhere to move. Scrollbar-gutter stays reserved (see shell)
+     so locking never shifts layout. */
+  body.wall-up {
+    overflow: hidden;
+    overscroll-behavior: none;
   }
 
   /* Once past the content header the landing leaves the document: the
@@ -662,13 +674,15 @@
     height: 100vh;
     overflow: hidden;
     background: var(--color-cream);
-    touch-action: pan-y;
+    /* Every finger movement pans the tiles: the browser must never claim
+       the gesture for a native scroll (or pull-to-refresh, killed above). */
+    touch-action: none;
     cursor: grab;
   }
 
   @supports (height: 100svh) {
     .artwall-scroll {
-      height: 200svh;
+      height: 100svh;
     }
 
     .artwall-stage {

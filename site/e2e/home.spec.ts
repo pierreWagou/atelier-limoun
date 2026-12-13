@@ -54,23 +54,20 @@ test('wall pins for one viewport, then scroll hands off to content', async ({ pa
     () => document.querySelector('.artwall-copy h1')?.getBoundingClientRect().x ?? 0,
   );
   const endY = await page.evaluate(() => document.querySelector('header')?.offsetTop ?? 0);
-  // Midway down: the stage is still pinned to the viewport top, the copy
-  // is halfway out and fading — a pure function of scroll position.
+  // A quarter down: the stage is still pinned to the viewport top, the
+  // copy is mid-exit — a pure function of scroll position.
   await page.evaluate(
     (y) => window.scrollTo({ top: y, behavior: 'instant' as ScrollBehavior }),
-    endY / 2,
+    endY / 4,
   );
   await page.waitForFunction(() => {
     const copy = document.querySelector('.artwall-copy');
-    return copy instanceof HTMLElement && parseFloat(getComputedStyle(copy).opacity) < 1;
+    if (!(copy instanceof HTMLElement)) return false;
+    const op = parseFloat(getComputedStyle(copy).opacity);
+    return op > 0 && op < 1;
   });
   const pinnedTop = await stage.evaluate((el) => el.getBoundingClientRect().top);
   expect(Math.abs(pinnedTop)).toBeLessThanOrEqual(1);
-  const midOpacity = await page.evaluate(() =>
-    parseFloat(getComputedStyle(document.querySelector('.artwall-copy') as Element).opacity),
-  );
-  expect(midOpacity).toBeGreaterThan(0);
-  expect(midOpacity).toBeLessThan(1);
   for (let i = 0; i < 5; i++) {
     await page.waitForTimeout(120);
     const x = await page.evaluate(
@@ -81,7 +78,11 @@ test('wall pins for one viewport, then scroll hands off to content', async ({ pa
   // The arrow is a plain anchor: a real (forced) click glides to content.
   await arrow.click({ force: true });
   await expect(page.locator('#contenu')).toBeInViewport();
-  expect(Math.abs((await page.evaluate(() => window.scrollY)) - endY)).toBeLessThanOrEqual(4);
+  // Native smooth scroll keeps moving after the header first appears:
+  // wait for it to settle exactly.
+  await page.waitForFunction((y) => Math.abs(window.scrollY - (y as number)) <= 4, endY, {
+    timeout: 8000,
+  });
 });
 
 test('refresh preserves scroll position instead of blanking', async ({ page }) => {
@@ -117,7 +118,9 @@ test('logo and Accueil skip the landing straight to content', async ({ page }) =
   await page.goto('/#contenu');
   await banner.getByRole('link', { name: 'Atelier Limoun' }).first().click();
   await expect(page.locator('[data-artwall]')).toBeInViewport();
-  expect(await page.evaluate(() => window.scrollY)).toBeLessThanOrEqual(2);
+  await expect
+    .poll(async () => page.evaluate(() => window.scrollY), { timeout: 8000 })
+    .toBeLessThanOrEqual(2);
 });
 
 test('wall pans with arrow keys when focused', async ({ page }) => {

@@ -348,6 +348,55 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
         },
         { passive: false },
       );
+      // One-way trip: once the visitor has scrolled past the navigation,
+      // upward scrolling floors at the nav — the wall stays behind. The
+      // logo (/#mur) is exempt via its hash, so it remains the only way
+      // back. Keyboard scrolling stays native on purpose: an always-open
+      // escape hatch, so the floor can never trap anyone.
+      let leftLanding = window.scrollY >= (document.querySelector('header')?.offsetTop ?? 0);
+      const barrierY = () => document.querySelector('header')?.offsetTop ?? 0;
+      const holdFloor = () => {
+        if (window.location.hash === '#mur') {
+          leftLanding = false;
+          return;
+        }
+        if (window.scrollY < barrierY() - 1) window.scrollTo(0, barrierY());
+      };
+      addEventListener(
+        'scroll',
+        () => {
+          if (window.scrollY >= barrierY()) leftLanding = true;
+          else if (leftLanding) holdFloor();
+        },
+        { passive: true },
+      );
+      let floorTouchY = 0;
+      document.addEventListener(
+        'touchstart',
+        (e) => {
+          floorTouchY = e.touches[0]?.clientY ?? 0;
+        },
+        { passive: true },
+      );
+      document.addEventListener(
+        'touchmove',
+        (e) => {
+          if (window.location.hash === '#mur') {
+            leftLanding = false;
+            return;
+          }
+          if (!leftLanding) return;
+          const y = e.touches[0]?.clientY ?? 0;
+          const dy = y - floorTouchY;
+          floorTouchY = y;
+          // Finger down = pushing up into the wall: hold the floor instead.
+          if (dy > 0 && window.scrollY <= barrierY() + 2) {
+            e.preventDefault();
+            window.scrollTo(0, barrierY());
+          }
+        },
+        { passive: false },
+      );
       // The arrow is the guided way down: a deliberate one-second glide,
       // interruptible by any user input, instant under reduced motion.
       const arrowEl = stage.querySelector('[data-artwall-arrow]');

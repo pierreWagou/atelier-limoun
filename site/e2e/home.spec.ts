@@ -85,6 +85,17 @@ test('wall pins for one viewport, then scroll hands off to content', async ({ pa
   });
   expect(Date.now() - t0).toBeGreaterThan(500);
   expect(new URL(page.url()).hash).toBe('#contenu');
+  // One-way trip: sustained upward wheels floor at the navigation and
+  // never show the wall again.
+  await page.mouse.move(720, 700);
+  for (let i = 0; i < 4; i++) await page.mouse.wheel(0, -400);
+  await page.waitForFunction((y) => Math.abs(window.scrollY - (y as number)) <= 8, endY, {
+    timeout: 8000,
+  });
+  // ...until the logo takes us back: full jump to the top, wall in view.
+  await page.getByRole('banner').getByRole('link', { name: 'Atelier Limoun' }).first().click();
+  await expect(page.locator('[data-artwall]')).toBeInViewport();
+  await page.waitForFunction(() => window.scrollY <= 2, null, { timeout: 8000 });
 });
 
 test('refresh preserves scroll position instead of blanking', async ({ page }) => {

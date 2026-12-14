@@ -6,7 +6,10 @@ test('home renders hero and livre d’or', async ({ page }) => {
 
   await page.goto('/');
 
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  // Two h1s coexist by design: the locked wall landing carries its own
+  // title, and the document's content hero carries the page h1. Scope to
+  // main so the assertion targets the document heading.
+  await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toBeVisible();
   // The livre d'or renders its title on the book cover, not as a section
   // heading — the region itself (with its accessible name) is the contract.
   const book = page.getByRole('region', { name: /Les mots.*mariés/ });

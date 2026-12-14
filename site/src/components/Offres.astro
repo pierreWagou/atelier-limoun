@@ -68,39 +68,34 @@ const { formules, formulesTitle, pricePrefix, includesLabel, details, detailsTit
         )}
         {details.length > 0 && (
           <section aria-label={detailsTitle}>
-            <h2 class="mt-12 mb-8 text-center text-[1.75rem] md:text-[2.25rem] leading-[1.05]">{detailsTitle}</h2>
-            <ul
-              class:list={[
-                'grid gap-6 p-0 m-0 list-none mx-auto items-stretch',
-                details.length <= 2
-                  ? 'max-w-[51rem] grid-cols-1 sm:grid-cols-2'
-                  : 'max-w-[77rem] grid-cols-1 md:grid-cols-3',
-              ]}
-            >
-              {details.map((detail) => {
-                const cover = mediaUrl(detail.image);
-                return (
-                  <li class="rounded bg-cream p-5 h-full">
-                    {cover && (
-                      <img
-                        src={cover}
-                        alt={detail.title ?? ''}
-                        loading="lazy"
-                        class="block w-full aspect-[4/3] object-cover rounded mb-4"
-                      />
-                    )}
-                    {detail.title && (
-                      <h3 class="mt-0 mb-4 text-center text-[1.1875rem] md:text-[1.5rem] leading-[1.05]">
-                        {detail.title}
-                      </h3>
-                    )}
-                    {detail.text && (
-                      <div class="content" set:html={renderCmsContent(detail.text)} />
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
+            <h2 class="mt-12 mb-8 text-center text-cream text-[1.75rem] md:text-[2.25rem] leading-[1.05]">
+              {detailsTitle}
+            </h2>
+            {/* Details mirror the Penpot accordion: hairline rows with
+                chevrons directly on the sage band, like Steps. */}
+            <div class="m-0 p-0 list-none mx-auto max-w-[44rem]">
+              {details.map((detail) => (
+                <details class="py-3 border-b border-hairline group" name="details">
+                  <summary class="flex justify-between items-baseline gap-4 cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+                    <span class="text-[0.875rem] md:text-base font-bold uppercase text-cream">
+                      {detail.title}
+                    </span>
+                    <span
+                      class="inline-block text-[1.4rem] leading-none text-cream transition-transform group-open:rotate-90"
+                      aria-hidden="true"
+                    >
+                      ›
+                    </span>
+                  </summary>
+                  {detail.text && (
+                    <div
+                      class="content mt-2 mb-1 text-cream"
+                      set:html={renderCmsContent(detail.text)}
+                    />
+                  )}
+                </details>
+              ))}
+            </div>
           </section>
         )}
       </div>

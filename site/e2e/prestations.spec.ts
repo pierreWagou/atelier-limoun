@@ -11,7 +11,8 @@ test('toiles page renders steps and two formules', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Formules' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Détails pratiques' })).toBeVisible();
   const detailsSection = page.getByRole('region', { name: 'Détails pratiques' });
-  await expect(detailsSection.getByRole('heading', { level: 3 }).first()).toBeVisible();
+  // Details render as an accordion (one disclosure per detail), mirroring Steps.
+  await expect(detailsSection.locator('summary').first()).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Découvrez leurs histoires' })).toBeVisible();
   expect(pageErrors).toEqual([]);
 });

@@ -16,9 +16,9 @@ describe('buildWallpaperTile', () => {
     expect(svg.match(/<image [^>]*href="http/) ?? []).toHaveLength(0);
   });
 
-  it('ships a balanced four-lemon quincunx by default', () => {
+  it('ships a balanced nine-lemon motif by default', () => {
     const tile = buildWallpaperTile('data:image/png;base64,AAA');
     const svg = decodeURIComponent(tile.slice('url("data:image/svg+xml,'.length, -2));
-    expect(svg.match(/<image /g)).toHaveLength(4);
+    expect(svg.match(/<image /g)).toHaveLength(9);
   });
 });

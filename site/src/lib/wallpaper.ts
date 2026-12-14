@@ -8,16 +8,20 @@ export interface TileSpot {
   rotate?: number;
 }
 
-// Staggered quincunx, lemon 130px in a 640×560 cell: two offset pairs
-// with even gutters so the motif reads as one continuous surface —
-// never as a dense band over an empty one.
+// Staggered rows, lemon 60px in a 640×560 cell: nine motifs with generous
+// gutters so the paper feels dressed but still airy.
 const TILE_W = 640;
 const TILE_H = 560;
 const SPOTS: TileSpot[] = [
-  { x: 40, y: 50, w: 130, h: 154, rotate: -6 },
-  { x: 370, y: 50, w: 130, h: 154, rotate: 5 },
-  { x: 200, y: 315, w: 130, h: 154, rotate: 4 },
-  { x: 490, y: 315, w: 130, h: 154, rotate: -4 },
+  { x: 30, y: 50, w: 60, h: 71, rotate: -5 },
+  { x: 250, y: 50, w: 60, h: 71, rotate: 6 },
+  { x: 470, y: 50, w: 60, h: 71, rotate: -4 },
+  { x: 140, y: 220, w: 60, h: 71, rotate: 4 },
+  { x: 360, y: 220, w: 60, h: 71, rotate: -6 },
+  { x: 540, y: 220, w: 60, h: 71, rotate: 5 },
+  { x: 30, y: 390, w: 60, h: 71, rotate: 5 },
+  { x: 250, y: 390, w: 60, h: 71, rotate: -4 },
+  { x: 470, y: 390, w: 60, h: 71, rotate: 6 },
 ];
 
 // Compose a self-contained SVG tile: the raster lemon is base64-embedded

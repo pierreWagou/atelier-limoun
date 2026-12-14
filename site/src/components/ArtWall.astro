@@ -54,7 +54,14 @@ const unitImages: WallImage[] =
 const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
 ---
 
-<section class="artwall-stage" data-artwall aria-label={title}>
+<div id="mur"></div>
+<div class="artwall-scroll">
+  <!-- biome-ignore lint/a11y/noNoninteractiveTabindex: named region deliberately focusable — arrow keys pan the explorer, Tab always leaves freely -->
+  <section class="artwall-stage" data-artwall aria-label={title} tabindex="0">
+    <p class="sr-only">
+      Mur de peintures explorable : faites glisser pour vous déplacer dans
+      toutes les directions, ou utilisez les flèches du clavier.
+    </p>
   <div class="artwall-viewport" data-artwall-viewport>
     <div class="artwall-track" data-artwall-track aria-hidden="true">
       {
@@ -96,7 +103,8 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
       <polyline points="6 9 12 15 18 9" />
     </svg>
   </a>
-</section>
+  </section>
+</div>
 
 <script>
   const stage = document.querySelector('[data-artwall]');
@@ -104,52 +112,57 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
     const track = stage.querySelector('[data-artwall-track]');
     const viewport = stage.querySelector('[data-artwall-viewport]');
     const measure = stage.querySelector('[data-artwall-unit="measure"]');
-    const arrow = stage.querySelector('[data-artwall-arrow]');
     if (track instanceof HTMLElement && viewport instanceof HTMLElement) {
       const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-      // A refresh restores the pre-reload scroll offset, but the landing
-      // only exists at scroll 0: with the lock re-applied the restored
-      // offset points past the clipped body (blank viewport). Every load
-      // starts pinned on the wall instead — unless it carries the content
-      // hash (logo / Accueil link to /#contenu): then the landing is
-      // skipped and the page starts at the content, unlocked.
-      const entryTarget =
-        arrow instanceof HTMLAnchorElement
-          ? (arrow.getAttribute('href') ?? '#contenu')
-          : '#contenu';
-      const skipLanding =
-        window.location.hash !== '' && window.location.hash === entryTarget;
-      if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-      if (!skipLanding) {
-        window.scrollTo(0, 0);
-        document.documentElement.classList.add('artwall-locked');
-      }
       let unitW = 0;
       let unitH = 0;
       let ox = 0;
       let oy = 0;
+      // Exit offset, folded into render() so drag panning and the
+      // time-driven exit compose on the same wrapping track.
+      let scrollOy = 0;
       let raf = 0;
       let vx = 0;
       let vy = 0;
-      let unlocked = false;
-      let flying = false;
       const wrap = (v: number, m: number) => (m === 0 ? 0 : ((v % m) + m) % m);
       const render = () => {
-        track.style.transform = `translate3d(${-unitW + wrap(ox, unitW)}px, ${-unitH + wrap(oy, unitH)}px, 0)`;
+        track.style.transform = `translate3d(${-unitW + wrap(ox, unitW)}px, ${-unitH + wrap(oy + scrollOy, unitH)}px, 0)`;
       };
+      // Guided exit, driven by time — never by scroll position. The wall
+      // is an infinite explorer: p = 0 is rest, p = 1 the wall gone.
+      // Everything moves at constant speed (deliberately linear): the copy
+      // rises a viewport and fades while the tiles rush two units, over one
+      // second. Reduced motion collapses instantly instead.
+      const chrome = [
+        stage.querySelector('.artwall-copy'),
+        stage.querySelector('.artwall-scrim'),
+        stage.querySelector('[data-artwall-arrow]'),
+      ].filter((el): el is HTMLElement => el instanceof HTMLElement);
+      const applyProgress = (e: number) => {
+        const m = stage.clientHeight || 1;
+        scrollOy = -unitH * 2 * e;
+        render();
+        for (const el of chrome) el.style.translate = `0 ${-m * e}px`;
+        for (const el of chrome) el.style.opacity = String(1 - e);
+      };
+      // Hoisted: measureAll (run at init) must not stomp a running exit.
+      let exitRaf = 0;
+      const exitRunning = () => exitRaf !== 0;
       const measureAll = () => {
         if (measure instanceof HTMLElement) {
           unitW = measure.offsetWidth;
           unitH = measure.offsetHeight;
         }
         render();
+        // Never stomp a running exit (e.g. resize mid-exit).
+        if (!exitRunning()) applyProgress(0);
       };
       measureAll();
       addEventListener('resize', measureAll);
 
       // Decode every tile right after first paint: the wrapped track
-      // teleports unloaded tiles into view during pans and the flight —
-      // without this they flash blank mid-scroll.
+      // teleports unloaded tiles into view during pans and the exit —
+      // without this they flash blank mid-pan.
       const preload = () => {
         for (const img of track.querySelectorAll('img')) {
           if (img instanceof HTMLImageElement) {
@@ -165,10 +178,14 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
       let lastX = 0;
       let lastY = 0;
       let lastT = 0;
+      // Single-pointer drag: the first finger (or mouse) owns the gesture;
+      // extra pointers are ignored so interleaved multi-touch positions
+      // can never poison the deltas or the release velocity.
+      let activePointer: number | null = null;
       // Idle drift: fresh loads stroll diagonally toward the bottom-right
       // straight away; later idles wait out 30s. Any touch stops it. No
-      // drift for reduced motion, mid-flight, or while the wall is
-      // off-screen. Declared after the drag/flight state above (TDZ).
+      // drift for reduced motion, mid-exit, or while the wall is
+      // off-screen. Declared after the drag state above (TDZ).
       let driftRaf = 0;
       let driftIdleTimer = 0;
       let lastDriftT = 0;
@@ -179,7 +196,7 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
         stage.classList.remove('is-drifting');
       };
       const driftTick = (now: number) => {
-        if (reduce || dragging || flying || !wallVisible) {
+        if (reduce || dragging || !wallVisible) {
           driftRaf = 0;
           stage.classList.remove('is-drifting');
           return;
@@ -192,7 +209,7 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
         driftRaf = requestAnimationFrame(driftTick);
       };
       const startDrift = () => {
-        if (reduce || dragging || flying || !wallVisible) return;
+        if (reduce || dragging || !wallVisible) return;
         lastDriftT = 0;
         stage.classList.add('is-drifting');
         driftRaf = requestAnimationFrame(driftTick);
@@ -206,7 +223,7 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
           return;
         }
         driftIdleTimer = window.setTimeout(() => {
-          if (dragging || flying || !wallVisible) return;
+          if (dragging || !wallVisible) return;
           startDrift();
         }, 30000);
       };
@@ -222,7 +239,9 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
       }
       scheduleDrift(true);
       viewport.addEventListener('pointerdown', (e) => {
-        if (flying) return;
+        // A second finger mid-drag is a passenger, never a driver.
+        if (activePointer !== null) return;
+        activePointer = e.pointerId;
         stopDrift();
         dragging = true;
         moved = 0;
@@ -238,7 +257,7 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
         }
       });
       viewport.addEventListener('pointermove', (e) => {
-        if (!dragging) return;
+        if (!dragging || e.pointerId !== activePointer) return;
         const dx = e.clientX - lastX;
         const dy = e.clientY - lastY;
         const now = performance.now();
@@ -262,10 +281,18 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
         render();
         raf = requestAnimationFrame(momentum);
       };
-      const endDrag = () => {
-        if (!dragging) return;
+      const endDrag = (e: PointerEvent) => {
+        // A lifting passenger finger changes nothing: only the driver
+        // ends the drag.
+        if (!dragging || e.pointerId !== activePointer) return;
+        activePointer = null;
         dragging = false;
         stage.classList.remove('is-dragging');
+        // Clamped: even a genuine fast flick stays well under this, so only
+        // a poisoned spike can ever hit the ceiling — and then it stops
+        // mattering instead of slingshotting the wall.
+        vx = Math.max(-80, Math.min(80, vx));
+        vy = Math.max(-80, Math.min(80, vy));
         if (!reduce && (Math.abs(vx) > 0.5 || Math.abs(vy) > 0.5)) momentum();
         scheduleDrift();
       };
@@ -287,19 +314,34 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
         },
         true,
       );
-      // While the wall owns the viewport, wheel/trackpad pans it like a
-      // page: wheel down looks further down the wall. After the arrow
-      // unlocks the page, wheel scrolls normally and drag still pans.
-      stage.addEventListener(
+      // Keyboard explorers: arrow keys pan the wall while it has focus
+      // (the map-widget convention). Tab, Enter, Escape and Space are
+      // never intercepted, so focus always leaves freely — no trap.
+      stage.addEventListener('keydown', (e) => {
+        const step = 120;
+        if (e.key === 'ArrowLeft') ox += step;
+        else if (e.key === 'ArrowRight') ox -= step;
+        else if (e.key === 'ArrowUp') oy += step;
+        else if (e.key === 'ArrowDown') oy -= step;
+        else return;
+        e.preventDefault();
+        stopDrift();
+        render();
+        scheduleDrift();
+      });
+      // The wheel belongs to the wall, not the page: while the wall is
+      // present every wheel pans the paintings infinitely — panning is the
+      // only thing wheels do now, on desktop and phone alike. The document
+      // itself cannot scroll (body.wall-up), so there is no exit path to
+      // guard here and no viewport to measure: flings, URL-bar resizes and
+      // overlay scrollbars have nowhere to go. Window-level so wheels aimed
+      // beside the stage are still exploration, not silence.
+      addEventListener(
         'wheel',
         (e) => {
-          if (flying) {
-            e.preventDefault();
-            return;
-          }
-          if (unlocked) return;
+          if (e.deltaX === 0 && e.deltaY === 0) return;
+          if (isPast()) return;
           e.preventDefault();
-          cancelAnimationFrame(raf);
           stopDrift();
           ox -= e.deltaX;
           oy -= e.deltaY;
@@ -308,171 +350,143 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
         },
         { passive: false },
       );
-      if (arrow instanceof HTMLAnchorElement) {
-        const target = document.querySelector(arrow.getAttribute('href') ?? '#contenu');
-        if (target instanceof HTMLElement) {
-          // Deep link straight to the content (logo / Accueil point at
-          // /#contenu): start unlocked and positioned there — no lock,
-          // no flight. Manual scroll restoration already suppressed the
-          // browser's own anchor jump, so place it on the next frame.
-          if (skipLanding) {
-            unlocked = true;
-            stage.classList.add('is-open');
-            requestAnimationFrame(() => window.scrollTo(0, target.offsetTop));
+      // One-way trip: while the wall is up the document is locked, so the
+      // landing leaves the document only through the guided exit — then
+      // the scrollbar maps the content alone. The logo (/#mur) restores
+      // the wall and re-locks, so it remains the only way back. Page-scroll
+      // keys trigger the same exit (the hatch); everything else pan-only.
+      // No scroll listener, no floor, no barrier: with nowhere to scroll,
+      // there is nothing to clamp.
+      const isPast = () => document.body.classList.contains('is-past');
+      const lock = () => document.body.classList.add('wall-up');
+      const unlock = () => document.body.classList.remove('wall-up');
+      // The whole sheet moves as one rigid plane during the travel phase:
+      // the wall plus header, main and footer, so the exit reads exactly
+      // like a page scroll although scrollY never moves.
+      const sheet = () =>
+        [stage, ...Array.from(document.querySelectorAll('header, main, footer'))].filter(
+          (el): el is HTMLElement => el instanceof HTMLElement,
+        );
+      const collapse = () => {
+        if (isPast()) return;
+        if (stage.contains(document.activeElement) && document.activeElement instanceof HTMLElement)
+          document.activeElement.blur();
+        stopDrift();
+        if (exitRaf) cancelAnimationFrame(exitRaf);
+        exitRaf = 0;
+        // Defensive: a collapse landing mid-travel (manual hash jump)
+        // must not strand the sheet offset for the next visit.
+        for (const el of sheet()) el.style.translate = '';
+        document.body.classList.add('is-past');
+        // Already at the top (the lock never let the page leave it), so
+        // hiding the wall puts the header exactly in view — no compensation.
+        unlock();
+      };
+      const expand = () => {
+        if (!isPast()) return;
+        document.body.classList.remove('is-past');
+        window.scrollTo({ top: 0, behavior: 'instant' });
+        applyProgress(0);
+        lock();
+        // Fresh landing, fresh drift: the wall is visible again, so stroll
+        // straight away like on load instead of waiting out the idle timer.
+        wallVisible = true;
+        scheduleDrift(true);
+      };
+      // The guided exit: one linear second from rest to gone, then the
+      // sheet travels up as one rigid plane — the wall rides off the top
+      // with the site's top edge following right behind it, exactly like
+      // a page scroll although nothing scrolls. A progressive arrival,
+      // never a hard cut. Deliberately not interruptible: a fixed ~1.6s
+      // with no scroll to fight and nothing to hand back to.
+      const exit = () => {
+        if (isPast() || exitRunning()) return;
+        stopDrift();
+        // Reflect the destination in the URL without navigating: same entry,
+        // so Back leaves the page instead of trapping the visitor.
+        history.replaceState(null, '', '#contenu');
+        if (reduce) {
+          collapse();
+          return;
+        }
+        const t0 = performance.now();
+        const stepExit = (now: number) => {
+          const p = Math.min(1, (now - t0) / 1000);
+          applyProgress(p);
+          if (p < 1) exitRaf = requestAnimationFrame(stepExit);
+          else {
+            exitRaf = 0;
+            travel();
           }
-          const lock = () => {
-            unlocked = false;
-            document.documentElement.classList.add('artwall-locked');
-            stage.classList.remove('is-open');
-            // The landing comes back alive: drift resumes straight away.
-            scheduleDrift(true);
-          };
-          // One-second flight out: tiles rush by, then the viewport glides
-          // onto the content below while the copy scrolls away with the
-          // wall. Sine easing, whole-second travel: the previous ease-in peaked
-          // ~10k px/s right at the end — faster than the compositor can
-          // raster incoming tiles, which flashed blank patches. Reduced-motion
-          // skips straight to the landing position.
-          const fly = () => {
-            const endY = target.offsetTop;
-            if (reduce) {
-              unlocked = true;
-              document.documentElement.classList.remove('artwall-locked');
-              stage.classList.add('is-open');
-              window.scrollTo(0, endY);
-              return;
-            }
-            cancelAnimationFrame(raf);
-            flying = true;
-            stopDrift();
-            stage.classList.add('is-flying');
-            document.documentElement.classList.remove('artwall-locked');
-            stage.classList.add('is-open');
-            const startOy = oy;
-            const tiles = unitH * 2;
-            // The landing chrome exits with the rush — a full viewport up
-            // over the first 40% — so it is gone before the page starts
-            // gliding and never travels with the viewer.
-            const chrome = [stage.querySelector('.artwall-copy'), stage.querySelector('.artwall-scrim')].filter(
-              (el): el is HTMLElement => el instanceof HTMLElement,
-            );
-            const lift = (x: number) => -stage.clientHeight * x;
-            // Sine on both motions: each ramps from rest and decelerates to
-            // zero, so their speeds never stack at the glide handover — a
-            // combined spike there outruns compositor raster (blank flashes).
-            const easeSine = (x: number) => -(Math.cos(Math.PI * x) - 1) / 2;
-            const t0 = performance.now();
-            const step = (now: number) => {
-              const p = Math.min(1, (now - t0) / 1000);
-              oy = startOy - tiles * easeSine(p);
-              render();
-              const gone = easeSine(Math.min(1, p / 0.4));
-              for (const el of chrome) el.style.transform = `translate3d(0, ${lift(gone)}px, 0)`;
-              window.scrollTo(0, endY * easeSine(Math.max(0, (p - 0.6) / 0.4)));
-              if (p < 1) {
-                raf = requestAnimationFrame(step);
-                return;
-              }
-              flying = false;
-              unlocked = true;
-              stage.classList.remove('is-flying');
-              for (const el of chrome) el.style.transform = '';
-              window.scrollTo(0, endY);
-              scheduleDrift();
-            };
-            raf = requestAnimationFrame(step);
-          };
-          // Hard floor under the landing: once flown out, no upward
-          // scroll — wheel, touch, keyboard or scrollbar — may cross back
-          // above the navigation. The only way home is the brand logo.
-          const barrierY = () => target.offsetTop;
-          const holdFloor = () => {
-            if (flying || !unlocked) return;
-            const barrier = barrierY();
-            if (window.scrollY < barrier - 1) window.scrollTo(0, barrier);
-          };
-          let pinning = false;
-          addEventListener(
-            'scroll',
-            () => {
-              if (pinning || flying || !unlocked) return;
-              const barrier = barrierY();
-              if (window.scrollY < barrier - 1) {
-                pinning = true;
-                window.scrollTo(0, barrier);
-                requestAnimationFrame(() => {
-                  pinning = false;
-                });
-              }
-            },
-            { passive: true },
-          );
-          addEventListener(
-            'wheel',
-            (e) => {
-              if (flying || !unlocked) return;
-              if (e.deltaY < 0 && window.scrollY <= barrierY() + 2) {
-                e.preventDefault();
-                window.scrollTo(0, barrierY());
-              }
-            },
-            { passive: false },
-          );
-          let touchY = 0;
-          document.addEventListener('touchstart', (e) => {
-            touchY = e.touches[0]?.clientY ?? 0;
-          });
-          document.addEventListener(
-            'touchmove',
-            (e) => {
-              if (flying || !unlocked) return;
-              const y = e.touches[0]?.clientY ?? 0;
-              const dy = y - touchY;
-              touchY = y;
-              // Finger down = pushing up into the wall.
-              if (dy > 0 && window.scrollY <= barrierY() + 2) {
-                e.preventDefault();
-                window.scrollTo(0, barrierY());
-              }
-            },
-            { passive: false },
-          );
-          addEventListener('keydown', (e) => {
-            if (flying || !unlocked) return;
-            const up =
-              e.key === 'ArrowUp' ||
-              e.key === 'PageUp' ||
-              e.key === 'Home' ||
-              (e.key === ' ' && e.shiftKey);
-            if (up && window.scrollY <= barrierY() + 2) e.preventDefault();
-          });
-          // The brand logo is the only way back: same-document clicks would
-          // otherwise do nothing, so glide home and re-arm the landing.
-          for (const home of document.querySelectorAll('header a[href="/"], footer a[href="/"]')) {
-            if (!(home instanceof HTMLAnchorElement)) continue;
-            home.addEventListener('click', (e) => {
-              if (flying || !unlocked) return;
-              e.preventDefault();
-              holdFloor();
-              window.scrollTo(0, 0);
-              lock();
-            });
+        };
+        exitRaf = requestAnimationFrame(stepExit);
+      };
+      const travel = () => {
+        // Fake scroll: the sheet travels up as one rigid plane — wall
+        // remnant on top shrinking, site top rising from the bottom —
+        // although scrollY never moves, so no browser can override it.
+        // Pixel-identical at handoff (nothing has moved yet) and at
+        // arrival the layout matches the collapsed page exactly, so both
+        // swaps are invisible.
+        const h = stage.clientHeight || 1;
+        const t1 = performance.now();
+        const stepTravel = (now: number) => {
+          // Linear travel: constant speed, same motion language as the rush.
+          const q = Math.min(1, (now - t1) / 600);
+          for (const el of sheet()) el.style.translate = `0 ${-h * q}px`;
+          if (q < 1) exitRaf = requestAnimationFrame(stepTravel);
+          else {
+            exitRaf = 0;
+            collapse();
           }
-          arrow.addEventListener('click', (e) => {
+        };
+        exitRaf = requestAnimationFrame(stepTravel);
+      };
+      // Keyboard hatch: page-scroll keys leave through the guided exit, so
+      // keyboard users are never stuck behind the lock. Arrows keep panning
+      // (stage handler above); Tab, Enter and Escape are never touched.
+      // Skipped inside form fields and on the stage itself, where native
+      // behavior (typing, arrow-pan) must win.
+      document.addEventListener('keydown', (e) => {
+        if (isPast() || exitRunning()) return;
+        if (e.key !== ' ' && e.key !== 'PageDown' && e.key !== 'End') return;
+        const t = e.target;
+        if (t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement || t instanceof HTMLSelectElement) return;
+        if (t instanceof HTMLElement && (t.isContentEditable || t === stage)) return;
+        e.preventDefault();
+        exit();
+      });
+      // The arrow is the guided way down: one linear second, then gone.
+      // Instant under reduced motion. The href stays a real fragment so
+      // no-JS (never locked) still jumps straight to the content.
+      const arrowEl = stage.querySelector('[data-artwall-arrow]');
+      if (arrowEl instanceof HTMLAnchorElement) {
+        arrowEl.addEventListener('click', (e) => {
+          e.preventDefault();
+          exit();
+        });
+      }
+      // The logo is the only way back: restore the wall before jumping.
+      for (const logo of document.querySelectorAll('a[href="/#mur"]')) {
+        if (logo instanceof HTMLAnchorElement) {
+          logo.addEventListener('click', (e) => {
+            if (!isPast()) return;
             e.preventDefault();
-            if (flying || unlocked) return;
-            fly();
-          });
-          // Same-document jumps to the content hash (Accueil while already
-          // home) don't reload the page, so the load-time skip
-          // never runs: delegate them to the arrow's flight instead. When
-          // already unlocked the native anchor jump does the job.
-          addEventListener('hashchange', () => {
-            if (flying || unlocked) return;
-            if (window.location.hash === entryTarget) arrow.click();
+            history.replaceState(null, '', '/#mur');
+            expand();
           });
         }
       }
+      addEventListener('hashchange', () => {
+        if (window.location.hash === '#mur') expand();
+        else if (window.location.hash === '#contenu' && !isPast()) collapse();
+      });
+      // Deep link straight at the content starts collapsed: no wall visit
+      // to protect, no animation, no jump. Otherwise the document locks
+      // behind the wall from the first paint — set from script so no-JS
+      // never locks and the content stays reachable.
+      if (window.location.hash === '#contenu') collapse();
+      else lock();
     }
   }
 </script>

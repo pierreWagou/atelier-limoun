@@ -59,7 +59,7 @@ const hasPaintings = sections.some((section) => section.paintings.length > 0);
 
 {
   hasPaintings ? (
-    <section class="museum band -mt-8" data-museum aria-label="Salle d'exposition">
+    <section class="museum band" data-museum aria-label="Salle d'exposition">
       <section
         class="museum-viewport"
         data-museum-viewport
@@ -122,10 +122,27 @@ const hasPaintings = sections.some((section) => section.paintings.length > 0);
             </>
           ))}
         </ul>
-        <div class="museum-toolbar">
-          <button type="button" data-museum-reset>Recentrer</button>
-        </div>
       </section>
+      <div class="museum-toolbar">
+        <button type="button" data-museum-reset aria-label="Recentrer" title="Recentrer">
+          <svg
+            viewBox="0 0 24 24"
+            width="20"
+            height="20"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M4 9V6a1 1 0 0 1 1-1h3" />
+            <path d="M20 9V6a1 1 0 0 0-1-1h-3" />
+            <path d="M4 15v3a1 1 0 0 0 1 1h3" />
+            <path d="M20 15v3a1 1 0 0 1-1 1h-3" />
+          </svg>
+        </button>
+      </div>
     </section>
   ) : (
     <p>La galerie s'accroche — revenez bientôt.</p>
@@ -138,7 +155,6 @@ const hasPaintings = sections.some((section) => section.paintings.length > 0);
     if (!(museum instanceof HTMLElement)) continue;
     const viewport = museum.querySelector('[data-museum-viewport]');
     const track = museum.querySelector('[data-museum-track]');
-    const toolbar = museum.querySelector('.museum-toolbar');
     if (!(viewport instanceof HTMLElement) || !(track instanceof HTMLElement)) {
       continue;
     }
@@ -160,16 +176,39 @@ const hasPaintings = sections.some((section) => section.paintings.length > 0);
 
     const clampZoom = (value: number) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, value));
 
-    // Height of the floating bars: the strips the wall rests clear of.
-    // Cached on refit (never per-frame) so flights stay jank-free.
+    // Fixed overlay insets, measured relative to the wall viewport. Cached
+    // on refit (never per-frame) so flights stay jank-free.
     let zoneTop = 0;
     let zoneBottom = 0;
     const measureChrome = () => {
-      zoneTop = document.querySelector('header')?.getBoundingClientRect().height ?? 0;
-      zoneBottom = document.querySelector('footer')?.getBoundingClientRect().height ?? 0;
-      if (toolbar instanceof HTMLElement) {
-        toolbar.style.bottom = `${Math.ceil(zoneBottom) + 12}px`;
+      const viewportRect = viewport.getBoundingClientRect();
+      const header = document.querySelector('header')?.getBoundingClientRect();
+      const footer = document.querySelector('footer')?.getBoundingClientRect();
+      zoneTop = header ? header.bottom - viewportRect.top : 0;
+      zoneBottom = footer ? viewportRect.bottom - footer.top : 0;
+    };
+
+    // Keep a small, equal gap between the viewport edge and the travel area.
+    const RIM = 16;
+
+    // Hang span in track coordinates (frames + cartels, not track
+    // padding). Walked up the same offset chain as focusPainting so the
+    // clamp and the flights agree on track coordinates.
+    const spanBox = () => {
+      let top = Infinity;
+      let bottom = -Infinity;
+      for (const piece of pieces) {
+        if (!(piece instanceof HTMLElement)) continue;
+        let y = 0;
+        let el: HTMLElement | null = piece;
+        while (el && el !== track) {
+          y += el.offsetTop;
+          el = el.offsetParent as HTMLElement | null;
+        }
+        top = Math.min(top, y);
+        bottom = Math.max(bottom, y + piece.offsetHeight);
       }
+      return { top, bottom };
     };
 
     // Content box measured from the children: track.scrollWidth is
@@ -189,12 +228,12 @@ const hasPaintings = sections.some((section) => section.paintings.length > 0);
       return { w: w + padR, h: h + padB };
     };
 
-    // Keep the wall under the viewport with a half-screen leash: the hang
-    // floats on an infinite wallpaper, so ending a flight (or a stroll)
-    // past the last frame only reveals more lemons — never a void. Native
-    // scroll stays pinned at zero (a focus/tab scrollIntoView would
-    // otherwise shift the wall under the transform's feet); the camera
-    // owns positioning exclusively.
+    // Keep the wall under the viewport: sideways the hang floats on an
+    // infinite wallpaper, so a half-screen leash lets a stroll past the last
+    // frame reveal more lemons — never a void. Vertically the hang stays
+    // inside one small, symmetric viewport rim. Native scroll stays pinned
+    // at zero (a focus/tab scrollIntoView would otherwise shift the wall
+    // under the transform's feet); the camera owns positioning exclusively.
     const apply = () => {
       viewport.scrollLeft = 0;
       viewport.scrollTop = 0;
@@ -204,12 +243,21 @@ const hasPaintings = sections.some((section) => section.paintings.length > 0);
       const sw = w * scale;
       const sh = h * scale;
       const lx = vw / 2;
-      const ly = vh / 2;
-      tx = sw <= vw ? (vw - sw) / 2 : Math.min(lx, Math.max(vw - sw - lx, tx));
-      // Small hangs rest between the floating bars, not the middle of the
-      // wall — the viewport's edges belong to the chrome.
-      const freeH = vh - zoneTop - zoneBottom;
-      ty = sh <= freeH ? zoneTop + (freeH - sh) / 2 : Math.min(ly, Math.max(vh - sh - ly, ty));
+      // The leash alone bounds the camera: explicit centering belongs to
+      // overview/reset/flights, never to the per-frame clamp — otherwise a
+      // stroll that fits its zone would feel nailed down.
+      tx = Math.min(lx, Math.max(vw - sw - lx, tx));
+      // When the span fits, keep its edges equally inset from the viewport.
+      // Taller hangs/deep zoom keep the content-box leash so a void never
+      // shows.
+      const { top: spanTop, bottom: spanBottom } = spanBox();
+      if (spanTop <= spanBottom && (spanBottom - spanTop) * scale + RIM * 2 <= vh) {
+        ty = Math.min(vh - RIM - spanBottom * scale, Math.max(RIM - spanTop * scale, ty));
+      } else {
+        // Span overflows the viewport: contain the content box so no
+        // void ever shows.
+        ty = Math.min(0, Math.max(vh - sh, ty));
+      }
       track.style.transform = `translate3d(${tx}px, ${ty}px, 0) scale(${scale})`;
     };
 
@@ -260,25 +308,32 @@ const hasPaintings = sections.some((section) => section.paintings.length > 0);
       const vw = viewport.clientWidth;
       const vh = viewport.clientHeight;
       const { w, h } = contentSize();
-      // Home lives between the floating bars — never behind them. Short
-      // hangs center in the free zone; taller ones pin their top under the
-      // nav (the rest is a pan away). Panning can still slide works beneath
-      // either transparent bar. The middle work anchors the horizontal middle.
-      const edge = zoneTop + 16;
+      const { top: spanTop, bottom: spanBottom } = spanBox();
+      const spanH = spanBottom - spanTop;
+      // Home rests the hang in the free zone between the fixed bars —
+      // never parked behind them. Short hangs center; taller ones pin
+      // their top to the zone rim (the rest is a pan away). The middle
+      // work anchors the horizontal middle.
+      const edge = zoneTop + RIM;
       const freeH = vh - zoneTop - zoneBottom;
+      // Fit a tall hang into a short free zone (small screens): shrink
+      // just enough that the rim still holds everywhere. Wide hangs
+      // keep scale 1 — the sideways stroll is the point.
+      const s =
+        Number.isFinite(spanH) && spanH > 0 ? Math.min(1, (freeH - RIM * 2) / spanH) : 1;
       let top = Infinity;
       for (const piece of pieces) {
         if (piece instanceof HTMLElement) top = Math.min(top, piece.offsetTop);
       }
       if (!Number.isFinite(top)) top = 0;
-      if (w <= vw && h <= freeH)
-        return { scale: 1, tx: (vw - w) / 2, ty: edge + (freeH - 16 - h) / 2 };
+      if (w * s <= vw && h * s <= freeH)
+        return { scale: s, tx: (vw - w * s) / 2, ty: edge + (freeH - edge - h * s) / 2 };
       const mid = pieces[Math.floor(count / 2)];
       if (mid instanceof HTMLElement) {
         const cx = mid.offsetLeft + mid.offsetWidth / 2;
-        return { scale: 1, tx: vw / 2 - cx, ty: edge - top };
+        return { scale: s, tx: vw / 2 - cx * s, ty: edge - top * s };
       }
-      return { scale: 1, tx: (vw - w) / 2, ty: edge - top };
+      return { scale: s, tx: (vw - w * s) / 2, ty: edge - top * s };
     };
 
     // Spotlight: dim the rest of the hang around the approached work.
@@ -300,11 +355,10 @@ const hasPaintings = sections.some((section) => section.paintings.length > 0);
       }
     };
 
-    // Fly the camera onto the work: frame and cartel land together inside
-    // the free zone between the floating bars — near-fullscreen, centered,
-    // never sliding under header or footer. Geometry is walked up the
-    // offset chain (never the transformed rect), so the target stays exact
-    // at any pan or zoom.
+    // Fly the camera onto the work: frame and cartel land together,
+    // near-fullscreen and centered in the free zone between the fixed
+    // bars. Geometry is walked up the offset chain (never the transformed
+    // rect), so the target stays exact at any pan or zoom.
     const FOCUS_FILL = 0.85;
     const FOCUS_MAX = 4;
     const focusPainting = (raw: number, dur = 800) => {
@@ -355,6 +409,10 @@ const hasPaintings = sections.some((section) => section.paintings.length > 0);
     viewport.addEventListener('pointerdown', (e) => {
       cancelFlight();
       touched = true;
+      (window as unknown as { __dbg?: unknown }).__dbg = {
+        down: e.pointerId,
+        sizeBefore: pointers.size,
+      };
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (pointers.size === 1) moved = 0;
       if (pointers.size === 2) {
@@ -393,6 +451,14 @@ const hasPaintings = sections.some((section) => section.paintings.length > 0);
         tx += dx;
         ty += dy;
         apply();
+        (window as unknown as { __dbg?: unknown }).__dbg = {
+          move: e.pointerId,
+          dx: Math.round(dx * 10) / 10,
+          dy: Math.round(dy * 10) / 10,
+          tx: Math.round(tx * 10) / 10,
+          ty: Math.round(ty * 10) / 10,
+          style: track.style.transform,
+        };
       } else if (pointers.size === 2) {
         const [a, b] = [...pointers.values()];
         if (!a || !b) return;
@@ -500,12 +566,13 @@ const hasPaintings = sections.some((section) => section.paintings.length > 0);
 
     // Spawn in the middle of the hang and stay there through early layout
     // shifts — until the first gesture owns the camera. Sizing is pure
-    // CSS (the wall flexes between the transparent bars): nothing to
-    // measure, just re-anchor.
+    // CSS (the wall fills beneath the fixed bars): nothing to measure
+    // except the bars themselves, just re-anchor.
     const refit = () => {
       measureChrome();
       if (!touched && focused === null) {
         const home = overview();
+        scale = home.scale;
         tx = home.tx;
         ty = home.ty;
       }
@@ -524,8 +591,8 @@ const hasPaintings = sections.some((section) => section.paintings.length > 0);
       };
       const ro = new ResizeObserver(queueRefit);
       ro.observe(document.body);
-      // The bars float above the page flow: their wraps never resize the
-      // body, so watch them directly to keep zones and pill docked.
+      // Wraps (nav rows, footer stacking) resize the fixed bars without
+      // resizing the body — watch them directly so zones stay exact.
       const chrome = document.querySelector('header');
       if (chrome instanceof HTMLElement) ro.observe(chrome);
       const colophon = document.querySelector('footer');

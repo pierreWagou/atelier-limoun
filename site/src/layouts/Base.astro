@@ -129,7 +129,7 @@ const fullTitle = isHome
       id={hasWall ? 'contenu' : undefined}
       class="flex flex-col items-center gap-10 max-w-shell mx-auto px-5 pt-[30px] pb-5"
     >
-      <a href="/" class="inline-block text-[1.6rem] no-underline text-ink font-display">
+      <a href="/#mur" class="inline-block text-[1.6rem] no-underline text-ink font-display">
         {logo ? (
           <img src={logo} alt={siteName} width="180" height="60" class="block max-h-[3.5rem] w-auto" />
         ) : (
@@ -158,24 +158,22 @@ const fullTitle = isHome
     </header>
     <main
       class:list={[
-        'px-5 pt-8 [&_>section+section]:mt-16 md:[&_>section+section]:mt-20',
-        // Wallpaper pages (galerie) break out of the shell: the wall is
-        // full-bleed, so the shell width + auto margins must not apply —
-        // as a body flex item they would also size main to its content.
-        // The footer floats too, so main needs no bottom padding either.
+        '[&_>section+section]:mt-16 md:[&_>section+section]:mt-20',
+        // Galerie breaks out of the content shell and fills the viewport;
+        // ordinary pages keep the standard in-flow header and footer.
         wallpaper
-          ? ['mx-0', 'max-w-none', 'pb-0']
-          : ['max-w-shell', 'mx-auto', 'pb-16'],
+          ? ['mx-0', 'max-w-none', 'px-0', 'pt-0', 'pb-0']
+          : ['max-w-shell', 'mx-auto', 'px-5', 'pt-8', 'pb-16'],
       ]}
     >
       <slot />
     </main>
-    <footer class="px-5 py-8 text-taupe text-[0.9rem]">
+    <footer class="px-5 py-4 text-taupe text-[0.9rem]">
       <div class="max-w-shell mx-auto flex items-end justify-between gap-4 max-[32rem]:flex-col max-[32rem]:items-center max-[32rem]:text-center">
         <p class="m-0 flex-1 text-left max-[32rem]:text-center">{siteName}</p>
-        <div class="flex flex-col items-center gap-4">
+        <div class="flex flex-col items-center gap-2">
           {logo && (
-            <a href="/" aria-label={siteName}>
+            <a href="/#mur" aria-label={siteName}>
               <img src={logo} alt="" width="140" height="47" loading="lazy" class="block max-h-[2.25rem] w-auto" />
             </a>
           )}

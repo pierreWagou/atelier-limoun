@@ -1,14 +1,39 @@
 ---
-import { type FolderFile, mediaUrl, type StrapiTestimonial } from '../lib/strapi';
+import type { Painting } from '../lib/galerie';
+import { type FolderFile, mediaUrl, type StrapiImage, type StrapiTestimonial } from '../lib/strapi';
 
 interface Props {
   testimonials: StrapiTestimonial[];
   title: string;
   coverFront?: FolderFile | null;
   coverBack?: FolderFile | null;
+  /** Galerie fallback when a testimonial has no photo of its own. */
+  fallbackPaintings?: Painting[];
 }
 
-const { testimonials, title, coverFront, coverBack } = Astro.props;
+const { testimonials, title, coverFront, coverBack, fallbackPaintings = [] } = Astro.props;
+
+// Photo for a sheet: the testimonial's own image, else a galerie fallback
+// cycled by position so every spread hangs something.
+const photoFor = (image: StrapiImage | null | undefined, i: number) => {
+  const direct = image ? mediaUrl(image) : undefined;
+  if (direct) return { src: direct, alt: image?.alternativeText ?? '' };
+  const fb = fallbackPaintings.length > 0 ? fallbackPaintings[i % fallbackPaintings.length] : undefined;
+  if (fb) return { src: fb.src, alt: fb.title };
+  return null;
+};
+
+// Scrapbook variation, deterministic per position so spreads differ yet
+// each sheet keeps its look across loads and CMS re-seeds. Tilts stay
+// small (±2.5° max) so corners never clip; tape sits on diagonally
+// opposed corners, alternating which diagonal per spread.
+const TILTS = ['-2.5deg', '2deg', '-1.5deg', '2.5deg', '-2deg', '1.5deg'];
+const tiltFor = (i: number) => TILTS[i % TILTS.length];
+const TAPE_PAIRS = [
+  ['livreor-tape-tl', 'livreor-tape-br'],
+  ['livreor-tape-tr', 'livreor-tape-bl'],
+];
+const tapesFor = (i: number) => TAPE_PAIRS[i % TAPE_PAIRS.length];
 
 // The design sets the title as "Les mots d'❤︎ de nos mariés" — the heart
 // stands in for the word "amour". The CMS keeps the plain word; the
@@ -100,15 +125,19 @@ const lenClass = (quote: string | undefined) => {
                   <div class="livreor-face livreor-back">
                     <div class="livreor-page livreor-photo">
                       {(() => {
-                        const cover = mediaUrl(testimonials[0].image);
-                        return cover ? (
-                          <img
-                            src={cover}
-                            alt={testimonials[0].image?.alternativeText ?? ''}
-                            class="block w-full h-full aspect-[4/3] object-cover rounded-none"
-                            loading="lazy"
-                            draggable="false"
-                          />
+                        const photo = photoFor(testimonials[0].image, 0);
+                        return photo ? (
+                          <figure class="livreor-print" style={`--tilt:${tiltFor(0)}`}>
+                            <img
+                              src={photo.src}
+                              alt={photo.alt}
+                              loading="lazy"
+                              draggable="false"
+                            />
+                            {tapesFor(0).map((tape) => (
+                              <span class={`livreor-tape ${tape}`} aria-hidden="true" />
+                            ))}
+                          </figure>
                         ) : (
                           <span class="livreor-photo-empty" aria-hidden="true"><span class="livreor-photo-frame" /></span>
                         );
@@ -146,15 +175,19 @@ const lenClass = (quote: string | undefined) => {
                       <div class="livreor-face livreor-back">
                         <div class="livreor-page livreor-photo">
                           {(() => {
-                            const cover = mediaUrl(testimonials[i + 1].image);
-                            return cover ? (
-                              <img
-                                src={cover}
-                                alt={testimonials[i + 1].image?.alternativeText ?? ''}
-                                class="block w-full h-full aspect-[4/3] object-cover rounded-none"
-                                loading="lazy"
-                                draggable="false"
-                              />
+                            const photo = photoFor(testimonials[i + 1].image, i + 1);
+                            return photo ? (
+                              <figure class="livreor-print" style={`--tilt:${tiltFor(i + 1)}`}>
+                                <img
+                                  src={photo.src}
+                                  alt={photo.alt}
+                                  loading="lazy"
+                                  draggable="false"
+                                />
+                                {tapesFor(i + 1).map((tape) => (
+                                  <span class={`livreor-tape ${tape}`} aria-hidden="true" />
+                                ))}
+                              </figure>
                             ) : (
                               <span class="livreor-photo-empty" aria-hidden="true"><span class="livreor-photo-frame" /></span>
                             );

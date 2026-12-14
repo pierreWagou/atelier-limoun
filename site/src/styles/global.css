@@ -110,6 +110,86 @@
 }
 
 /* CMS-rendered richtext: element selectors are the only hook. */
+
+/* Galerie chrome floats above the wall: the paintings pass behind the
+   transparent bars while every ordinary page keeps its header and footer
+   in normal document flow. */
+body[data-wallpaper] > header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 30;
+  pointer-events: none;
+  background: transparent;
+}
+
+body[data-wallpaper] > footer {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 30;
+  pointer-events: none;
+  background: transparent;
+}
+
+body[data-wallpaper] > header a,
+body[data-wallpaper] > footer a {
+  pointer-events: auto;
+}
+
+/* Frost hugs each written element, never the full bars. One pill per
+   nav link and per footer text line; the icons row stays unfrosted so
+   each icon gets its own badge instead. */
+body[data-wallpaper] > header nav a,
+body[data-wallpaper] > footer p:not(:has(> a)) {
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-cream) 25%, transparent);
+  -webkit-backdrop-filter: blur(8px) saturate(1.25);
+  backdrop-filter: blur(8px) saturate(1.25);
+}
+
+body[data-wallpaper] > header nav a {
+  padding: 0.35rem 0.85rem;
+}
+
+body[data-wallpaper] > footer p {
+  padding: 0.4rem 1rem;
+}
+
+/* Footer logo and icon links: one frosted badge each. */
+body[data-wallpaper] > footer a:has(> img) {
+  display: inline-block;
+  border: 0;
+  border-radius: 14px;
+  padding: 0.5rem 0.9rem;
+  background: color-mix(in srgb, var(--color-cream) 25%, transparent);
+  -webkit-backdrop-filter: blur(8px) saturate(1.25);
+  backdrop-filter: blur(8px) saturate(1.25);
+}
+
+body[data-wallpaper] > footer a:not(:has(> img)) {
+  border: 0;
+  border-radius: 50%;
+  padding: 0.45rem;
+  background: color-mix(in srgb, var(--color-cream) 25%, transparent);
+  -webkit-backdrop-filter: blur(8px) saturate(1.25);
+  backdrop-filter: blur(8px) saturate(1.25);
+}
+
+/* Header brand mark: same frosted badge so it survives anything sliding
+   underneath. The link is already inline-block, so no display needed. */
+body[data-wallpaper] > header a:has(> img) {
+  border: 0;
+  border-radius: 14px;
+  padding: 0.5rem 0.9rem;
+  background: color-mix(in srgb, var(--color-cream) 25%, transparent);
+  -webkit-backdrop-filter: blur(8px) saturate(1.25);
+  backdrop-filter: blur(8px) saturate(1.25);
+}
+
 @layer components {
   .content img {
     margin: 1.5rem 0;
@@ -922,40 +1002,11 @@
     background-size: 180px 180px;
   }
 
-  /* Lift the page chrome above the fixed wallpaper layers. Chrome stays
+  /* Lift the page body above the fixed wallpaper layers. Chrome stays
      transparent: the wallpaper shows through header and footer alike. */
-  body[data-wallpaper] > header,
-  body[data-wallpaper] > main,
-  body[data-wallpaper] > footer {
+  body[data-wallpaper] > main {
     position: relative;
     background: transparent;
-  }
-
-  /* Galerie chrome floats over the wall: header pinned top, footer
-     pinned bottom, both transparent — the hang slides beneath either bar
-     while neither ever moves. Links stay clickable; everywhere else the
-     drag strolls straight through. */
-  body[data-wallpaper] > header {
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    z-index: 30;
-    pointer-events: none;
-  }
-
-  body[data-wallpaper] > footer {
-    position: fixed;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    z-index: 30;
-    pointer-events: none;
-  }
-
-  body[data-wallpaper] > header a,
-  body[data-wallpaper] > footer a {
-    pointer-events: auto;
   }
 
   /* Museum wall (galerie page): one long salon hang. The viewport clips
@@ -967,28 +1018,29 @@
     color: var(--color-ink);
   }
 
-  /* Floating Recentrer pill pinned to the bottom of the wall. */
+  /* Recenter control: a small circular icon button floating at the
+     wall's right edge, clear of nav, hang and footer alike. */
   .museum-toolbar {
     position: absolute;
-    left: 50%;
-    bottom: 0.5rem;
+    right: 1rem;
+    top: 50%;
     z-index: 2;
     margin: 0;
-    transform: translateX(-50%);
+    transform: translateY(-50%);
   }
 
   .museum-toolbar button {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
     border: 1px solid var(--color-hairline);
-    border-radius: 999px;
+    border-radius: 50%;
     background: color-mix(in srgb, var(--color-cream) 88%, transparent);
     -webkit-backdrop-filter: blur(10px);
     backdrop-filter: blur(10px);
     box-shadow: 0 12px 30px -18px rgb(0 0 0 / 0.5);
     color: var(--color-ink);
-    font: inherit;
-    font-size: 0.875rem;
-    line-height: 1;
-    padding: 0.55rem 1rem;
     cursor: pointer;
   }
 
@@ -1009,12 +1061,28 @@
     min-height: 20rem;
     cursor: grab;
     touch-action: none;
+    /* Cut paintings melt into the wallpaper instead of slicing at the
+       rim — the fade reads as depth, and invites the stroll. The recenter
+       button lives outside the viewport so the mask never dims it. */
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent 0,
+      black 80px,
+      black calc(100% - 80px),
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to right,
+      transparent 0,
+      black 80px,
+      black calc(100% - 80px),
+      transparent 100%
+    );
   }
 
-  /* Single-screen galerie: nav, wall and footer share exactly one
-     viewport — no page scroll. The fixed header floats above; main and
-     footer stack in a body flex column, the wall flexing between them
-     while the wallpaper shows through both transparent bars. */
+  /* Single-screen galerie: the wall takes exactly one viewport — no page
+     scroll. Header and footer float above as fixed overlays; main flexes
+     to the full height so the hang fills the space beneath both bars. */
   body[data-wallpaper] {
     overflow: hidden;
     height: 100vh;
@@ -1140,20 +1208,22 @@
     border-radius: 2px;
   }
 
-  /* Wall label: a real cartel is tiny and quiet — title over a couple of
-     meta lines, hung beside the work. Illegible from the middle of the
-     room by design; the flight toward the work brings it to reading
-     distance. */
+  /* Wall label: one uniform card for every work — title over a couple of
+     meta lines, hung beside the work. The box never sizes to its text, so
+     the hang keeps an even rhythm; long copy is clamped with an ellipsis.
+     Illegible from the middle of the room by design; the flight toward
+     the work brings it to reading distance. */
   .museum-cartel {
     display: block;
     flex: none;
-    width: auto;
-    max-width: 4.5rem;
+    overflow: hidden;
+    width: 6.5rem;
+    height: 2.5rem;
     border: 1px solid var(--color-hairline);
     border-radius: 3px;
     background: var(--color-cream);
     color: var(--color-ink);
-    padding: 0.3rem 0.4rem 0.35rem;
+    padding: 0.25rem 0.45rem;
     text-align: left;
     cursor: zoom-in;
     box-shadow: 0 8px 20px -14px rgb(0 0 0 / 0.6);
@@ -1161,19 +1231,22 @@
 
   .museum-cartel-title {
     display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     font-family: var(--font-display);
-    font-size: 0.5625rem;
-    line-height: 1.25;
+    font-size: 0.5rem;
+    line-height: 1.2;
   }
 
   .museum-cartel-text {
     display: -webkit-box;
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: 4;
+    -webkit-line-clamp: 2;
     overflow: hidden;
     margin-top: 0.1rem;
     color: var(--color-taupe);
-    font-size: 0.4375rem;
+    font-size: 0.375rem;
     line-height: 1.35;
   }
 
@@ -1222,6 +1295,20 @@
   @media (max-width: 47.9375rem) {
     .museum-viewport.is-live {
       min-height: 22rem;
+      -webkit-mask-image: linear-gradient(
+        to right,
+        transparent 0,
+        black 40px,
+        black calc(100% - 40px),
+        transparent 100%
+      );
+      mask-image: linear-gradient(
+        to right,
+        transparent 0,
+        black 40px,
+        black calc(100% - 40px),
+        transparent 100%
+      );
     }
 
     .museum-room {
@@ -1231,6 +1318,23 @@
     .museum-room-title {
       font-size: 1.5rem;
     }
+
+    /* Same card for every work, one step down so side cartels don't crowd
+       narrow screens. Type steps with the box to preserve the fit. */
+    .museum-cartel {
+      width: 5.5rem;
+      height: 2.25rem;
+      padding: 0.2rem 0.4rem;
+    }
+
+    .museum-cartel-title {
+      font-size: 0.4375rem;
+    }
+
+    .museum-cartel-text {
+      margin-top: 0.1rem;
+      font-size: 0.375rem;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -1238,4 +1342,13 @@
       animation: none;
     }
   }
+}
+
+/* Unlayered galerie scope, on purpose: these must beat same-property
+   Tailwind utilities, which always win from their later layer. The footer
+   paragraphs carry flex-1 — without this they would stretch full-width
+   instead of shrink-wrapping their frosted pills. */
+body[data-wallpaper] > footer p {
+  flex: none;
+  align-self: center;
 }

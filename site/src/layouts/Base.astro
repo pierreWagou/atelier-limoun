@@ -158,14 +158,12 @@ const fullTitle = isHome
     </header>
     <main
       class:list={[
-        'px-5 pt-8 [&_>section+section]:mt-16 md:[&_>section+section]:mt-20',
-        // Wallpaper pages (galerie) break out of the shell: the wall is
-        // full-bleed, so the shell width + auto margins must not apply —
-        // as a body flex item they would also size main to its content.
-        // The footer floats too, so main needs no bottom padding either.
+        '[&_>section+section]:mt-16 md:[&_>section+section]:mt-20',
+        // Galerie breaks out of the content shell and fills the viewport;
+        // ordinary pages keep the standard in-flow header and footer.
         wallpaper
-          ? ['mx-0', 'max-w-none', 'pb-0']
-          : ['max-w-shell', 'mx-auto', 'pb-16'],
+          ? ['mx-0', 'max-w-none', 'px-0', 'pt-0', 'pb-0']
+          : ['max-w-shell', 'mx-auto', 'px-5', 'pt-8', 'pb-16'],
       ]}
     >
       <slot />

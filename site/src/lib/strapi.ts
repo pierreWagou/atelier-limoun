@@ -77,7 +77,7 @@ async function strapiFetch<T>(path: string, opts?: StrapiFetchOpts): Promise<T> 
   return res.json() as Promise<T>;
 }
 
-export function mediaUrl(image?: StrapiImage | null): string | undefined {
+export function mediaUrl(image?: { url?: string | null } | null): string | undefined {
   if (!image?.url) return undefined;
   return image.url.startsWith('http') ? image.url : `${STRAPI_URL}${image.url}`;
 }
@@ -101,6 +101,39 @@ export async function getUploadFile(name: string, opts?: StrapiFetchOpts) {
 
 export async function getUploadFileUrl(name: string, opts?: StrapiFetchOpts) {
   return mediaUrl(await getUploadFile(name, opts));
+}
+
+// Book covers by asset name: the owner hangs exactly two files named
+// `front` and `back` (any folder). Exact case-insensitive match —
+// newest upload wins when several share the name. Nulls when missing
+// so callers fall back to the designed covers.
+export async function getCoverImages(opts?: StrapiFetchOpts) {
+  const files = await strapiFetch<FolderFile[]>(
+    '/upload/files?filters[name][$in][0]=front&filters[name][$in][1]=back&fields=name,url,width,height,alternativeText&sort=createdAt:desc',
+    opts,
+  ).catch(() => []);
+  const byName = (n: string) => files.find((f) => f.name?.toLowerCase() === n) ?? null;
+  return { front: byName('front'), back: byName('back') };
+}
+
+export interface FolderFile {
+  url: string;
+  name?: string;
+  alternativeText?: string | null;
+  caption?: string | null;
+  width?: number | null;
+  height?: number | null;
+}
+
+// Public read-only folder listing (granted in CMS bootstrap): every image
+// in a media-library folder, oldest upload first. Empty when the folder
+// is missing so pages keep rendering off their galerie entries instead.
+export async function getFolderFiles(folder: string, opts?: StrapiFetchOpts) {
+  const { data } = await strapiFetch<{ data: FolderFile[] }>(
+    `/folder-media?folder=${encodeURIComponent(folder)}`,
+    opts,
+  );
+  return data ?? [];
 }
 
 export async function getGlobal(opts?: StrapiFetchOpts) {

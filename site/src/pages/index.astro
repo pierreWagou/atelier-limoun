@@ -6,7 +6,7 @@ import PrestationCard from '../components/PrestationCard.astro';
 import Base from '../layouts/Base.astro';
 import { renderCmsContent } from '../lib/markdown';
 import { excerptOf } from '../lib/seo';
-import { getGaleries, getGlobal, getHome, getPrestations, getTestimonials, mediaUrl } from '../lib/strapi';
+import { getCoverImages, getGaleries, getGlobal, getHome, getPrestations, getTestimonials, mediaUrl } from '../lib/strapi';
 
 const home = await getHome();
 const prestations = await getPrestations().catch(() => []);
@@ -22,6 +22,13 @@ const intro = home.intro;
 const prestationsTitle = home.prestationsTitle ?? 'Prestations';
 const testimonialsTitle = global?.testimonialsTitle ?? "Les mots d'amour de nos mariés";
 const testimonials = await getTestimonials().catch(() => []);
+// Book covers live in the media library as the two files named
+// exactly `front` and `back`. Missing on fresh DBs and seeded CI —
+// LivreOr falls back to its designed covers there.
+const { front: coverFront, back: coverBack } = await getCoverImages().catch(() => ({
+  front: null,
+  back: null,
+}));
 const ctaTitle = global?.ctaTitle ?? 'Une question ?';
 const ctaSubtitle = global?.ctaSubtitle;
 const ctaButtonLabel = global?.ctaButtonLabel ?? 'Parlons de votre projet';
@@ -114,7 +121,7 @@ const stageImages =
     )
   }
 
-  <LivreOr testimonials={testimonials} title={testimonialsTitle} />
+  <LivreOr testimonials={testimonials} title={testimonialsTitle} coverFront={coverFront} coverBack={coverBack} />
 
   <CtaContact title={ctaTitle} subtitle={ctaSubtitle} buttonLabel={ctaButtonLabel} buttonHref="/contact" />
 </Base>

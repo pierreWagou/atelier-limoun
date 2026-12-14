@@ -22,6 +22,9 @@ const PUBLIC_READ_ACTIONS = [
   // artwork motifs by file name at build time. Uploads stay admin-only.
   'plugin::upload.content-api.find',
   'plugin::upload.content-api.findOne',
+  // Folder listing for folder-driven carousels (read-only metadata,
+  // same shape as the upload reads above).
+  'api::folder-media.folder-media.list',
 ];
 
 // The submit route is the only public write on the whole API. The

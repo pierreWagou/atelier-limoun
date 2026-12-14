@@ -1,10 +1,11 @@
 ---
 import Base from '../layouts/Base.astro';
+import { type Painting, paintingsFromFiles, roomsFromGaleries } from '../lib/galerie';
 import { renderCmsContent } from '../lib/markdown';
 import { excerptOf } from '../lib/seo';
-import { mediaUrl, type StrapiEntity, type StrapiPrestation } from '../lib/strapi';
+import { getFolderFiles, mediaUrl, type StrapiEntity, type StrapiPrestation } from '../lib/strapi';
+import Carousel from './Carousel.astro';
 import CtaContact from './CtaContact.astro';
-import GalerieCarousel from './GalerieCarousel.astro';
 import Offres from './Offres.astro';
 import Steps from './Steps.astro';
 
@@ -48,6 +49,16 @@ const {
 } = Astro.props;
 const hero = mediaUrl(prestation.heroImage);
 const seoDescription = prestation.excerpt ?? excerptOf(prestation.intro);
+// Folder-driven carousel: each prestation hangs its own media-library
+// folder. Falls back to the shared galerie entries when the folder is
+// missing or empty, so seeded CMS builds without folders keep rendering.
+const FOLDER_BY_SLUG: Record<string, string> = { toiles: 'toiles', papeterie: 'papeterie' };
+const folder = prestation.slug ? FOLDER_BY_SLUG[prestation.slug] : undefined;
+let paintings: Painting[] = roomsFromGaleries(galeries).flatMap((room) => room.paintings);
+if (folder) {
+  const files = await getFolderFiles(folder).catch(() => []);
+  if (files.length > 0) paintings = paintingsFromFiles(files, prestation.title);
+}
 ---
 
 <Base
@@ -88,8 +99,8 @@ const seoDescription = prestation.excerpt ?? excerptOf(prestation.intro);
     details={prestation.details ?? []}
     detailsTitle={detailsTitle}
   />
-  <GalerieCarousel
-    galeries={galeries}
+  <Carousel
+    paintings={paintings}
     title={storiesTitle}
     linkLabel={storiesLinkLabel}
     linkHref="/galerie"

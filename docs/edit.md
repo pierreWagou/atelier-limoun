@@ -97,6 +97,10 @@ Le haut de la page d'accueil vient de **Home** (menu de gauche) : titre, sous-ti
 
 Le logo qui apparaît en haut de chaque page se choisit dans **Content** → **Global settings** → champ `logo` (le fichier est déjà dans la médiathèque). Cliquez **Save** puis **Publish**.
 
+## La couverture du livre d'or
+
+Les deux couvertures du livre viennent de la **médiathèque**, dossier `livre` : le fichier nommé exactement `front` habille le devant, celui nommé `back` le dos. Pour les changer, téléversez la nouvelle image dans ce dossier et donnez-lui exactement ce nom (clic droit sur le fichier → *Rename* si besoin) ; l'ancienne peut ensuite être supprimée. Ne renommez jamais autrement : le site ne reconnaît que ces deux noms.
+
 ## Les réseaux sociaux
 
 Les icônes du pied de page se gèrent aussi dans **Content** → **Global settings** → **socialLinks** : choisissez le réseau (`instagram`, `facebook`, `pinterest`, `other`) et collez l'URL du profil. Cliquez **Save** puis **Publish**.

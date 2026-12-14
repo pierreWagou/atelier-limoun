@@ -1,0 +1,164 @@
+---
+import type { Painting } from '../lib/galerie';
+
+interface Props {
+  paintings: Painting[];
+  title: string;
+  linkLabel: string;
+  linkHref: string;
+}
+
+const { paintings, title, linkLabel, linkHref } = Astro.props;
+// One card per painting. Titles/captions come ready-made from the caller
+// (roomsFromGaleries for galeries, matching the museum wall).
+const cards = paintings
+  .map((painting) => ({
+    cover: painting.src,
+    title: painting.title,
+    description: painting.description,
+  }))
+  .slice(0, 6);
+---
+
+{
+  cards.length > 0 && (
+    <section aria-label={title}>
+      <h2 class="section-title mb-10 text-[3rem] leading-[1.05]">{title}</h2>
+      <div class="flex items-center gap-5" data-carousel>
+        <button class="flex-none w-9 h-9 border border-sage rounded-full bg-transparent text-ink text-[1.25rem] leading-none cursor-pointer" type="button" data-scroll="prev" aria-label="Précédent">
+          ‹
+        </button>
+        <div class="overflow-x-auto flex-1 min-w-0" data-carousel-viewport>
+          {/* Stepped loop: the set is hung twice and the script advances one
+              card at a time, wrapping by half the track (invisible, both
+              halves identical) — unlike a CSS translate, every rest shows
+              whole paintings. Pauses on hover, focus and touch; reduced
+              motion disables it, buttons still scroll. */}
+          <ul
+            class="gallery-marquee flex overflow-x-auto snap-x list-none m-0 p-0 pb-4"
+            data-carousel-list
+          >
+            {cards.map(({ cover, title: cardTitle, description }) => {
+              return (
+                <li class="flex-none snap-center w-[18rem]">
+                  <img src={cover} alt={cardTitle ?? ''} loading="lazy" class="block w-full aspect-[4/3] object-cover rounded" />
+                  <h3 class="mt-4 text-[1.1875rem] leading-[1.05]">{cardTitle}</h3>
+                  {description && <p class="mt-2 mb-0 text-[0.9375rem] leading-[1.6]">{description}</p>}
+                </li>
+              );
+            })}
+            {cards.map(({ cover, title: cardTitle, description }) => {
+              return (
+                <li aria-hidden="true" class="flex-none snap-center w-[18rem]">
+                  <img src={cover} alt="" loading="lazy" class="block w-full aspect-[4/3] object-cover rounded" />
+                  <h3 class="mt-4 text-[1.1875rem] leading-[1.05]">{cardTitle}</h3>
+                  {description && <p class="mt-2 mb-0 text-[0.9375rem] leading-[1.6]">{description}</p>}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+        <button class="flex-none w-9 h-9 border border-sage rounded-full bg-transparent text-ink text-[1.25rem] leading-none cursor-pointer" type="button" data-scroll="next" aria-label="Suivant">
+          ›
+        </button>
+      </div>
+      {/* Gold pill button, mirroring the Penpot Galerie Button. */}
+      <p class="text-center mt-8">
+        <a
+          href={linkHref}
+          class="inline-block rounded-full bg-gold px-[1.875rem] py-[0.625rem] text-ink text-[1rem] font-semibold uppercase leading-none"
+        >
+          {linkLabel}
+        </a>
+      </p>
+    </section>
+  )
+}
+
+<script>
+  for (const wrap of document.querySelectorAll('[data-carousel]')) {
+    if (!(wrap instanceof HTMLElement)) continue;
+    const viewport = wrap.querySelector('[data-carousel-viewport]');
+    const list = wrap.querySelector('[data-carousel-list]');
+    if (!(viewport instanceof HTMLElement) || !(list instanceof HTMLElement)) continue;
+    const marquee = list.classList.contains('gallery-marquee');
+    // Stepped auto-advance (one painting per beat) with an invisible wrap:
+    // the set is hung twice, so jumping back by half the track shows the
+    // same content — unlike a CSS translate, every rest shows whole
+    // paintings. Hover, focus and touch suspend it; it resumes after a
+    // quiet spell. Reduced motion: no auto-advance, buttons still scroll.
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // One painting per step: first card width plus the trailing gap.
+    const step = () => {
+      const card = list.querySelector(':scope > li');
+      if (card instanceof HTMLElement) return card.getBoundingClientRect().width + GAP;
+      return viewport.clientWidth * 0.8;
+    };
+    let poke = () => {};
+    // Whole paintings only: size cards so an exact count fits the viewport
+    // (3 / 2 / 1 by width). Applied always — static rests look intentional
+    // with or without the auto-advance.
+    const GAP = 20;
+    const sizeCards = () => {
+      const vpW = viewport.clientWidth;
+      const K = vpW >= 800 ? 3 : vpW >= 500 ? 2 : 1;
+      const w = Math.max(140, Math.floor((vpW - (K - 1) * GAP) / K));
+      list.querySelectorAll(':scope > li').forEach((li) => {
+        if (li instanceof HTMLElement) li.style.width = `${w}px`;
+      });
+    };
+    sizeCards();
+    let rzT = 0;
+    window.addEventListener('resize', () => {
+      clearTimeout(rzT);
+      rzT = window.setTimeout(() => {
+        sizeCards();
+        const first = list.querySelector(':scope > li');
+        const pitch =
+          (first instanceof HTMLElement ? first.getBoundingClientRect().width : 0) + GAP;
+        if (pitch > 0)
+          list.scrollTo({ left: Math.round(list.scrollLeft / pitch) * pitch, behavior: 'auto' });
+      }, 200);
+    });
+    if (marquee && !reduce) {
+      const BEAT = 4000;
+      let timer = 0;
+      const tick = () => {
+        clearTimeout(timer);
+        if (!document.hidden) {
+          const half = list.scrollWidth / 2;
+          const max = list.scrollWidth - list.clientWidth;
+          if (list.scrollLeft + step() >= max - 8) {
+            list.scrollTo({ left: Math.max(0, list.scrollLeft - half), behavior: 'auto' });
+          }
+          list.scrollBy({ left: step(), behavior: 'smooth' });
+        }
+        timer = window.setTimeout(tick, BEAT);
+      };
+      poke = () => {
+        clearTimeout(timer);
+        timer = window.setTimeout(tick, BEAT);
+      };
+      viewport.addEventListener('mouseenter', () => clearTimeout(timer));
+      viewport.addEventListener('mouseleave', poke);
+      viewport.addEventListener('focusin', () => clearTimeout(timer));
+      viewport.addEventListener('focusout', poke);
+      viewport.addEventListener('pointerdown', poke);
+      viewport.addEventListener('wheel', poke, { passive: true });
+      timer = window.setTimeout(tick, BEAT);
+    }
+    for (const btn of wrap.querySelectorAll('[data-scroll]')) {
+      btn.addEventListener('click', () => {
+        // The list itself is the scroller (it overflows the viewport).
+        // Backward from the start wraps around the half-track first, so
+        // both directions loop instead of hitting a wall.
+        const dir = (btn as HTMLElement).dataset.scroll === 'prev' ? -1 : 1;
+        if (dir < 0 && list.scrollLeft <= step() / 2) {
+          list.scrollTo({ left: list.scrollLeft + Math.max(list.scrollWidth / 2, step()), behavior: 'auto' });
+        }
+        list.scrollBy({ left: dir * step(), behavior: 'smooth' });
+        poke();
+      });
+    }
+  }
+</script>

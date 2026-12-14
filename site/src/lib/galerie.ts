@@ -15,6 +15,16 @@ export interface Room {
   paintings: Painting[];
 }
 
+// Minimal file shape shared by CMS images and folder-listing files.
+export interface FileLike {
+  url?: string | null;
+  name?: string | null;
+  alternativeText?: string | null;
+  caption?: string | null;
+  width?: number | null;
+  height?: number | null;
+}
+
 // Media library filenames carry Strapi's hash suffix
 // ("Toile_Thommy_Julie_d68e3a40b3_feae981160.png"): strip the extension,
 // drop trailing hex chunks, humanize the rest — a readable fallback until
@@ -30,7 +40,7 @@ function prettyName(name?: string | null): string | undefined {
 }
 
 function paintingFromImage(
-  image: StrapiImage | null | undefined,
+  image: StrapiImage | FileLike | null | undefined,
   fallbackTitle?: string | null,
 ): Painting | null {
   const src = mediaUrl(image);
@@ -43,8 +53,8 @@ function paintingFromImage(
     alt: image?.alternativeText?.trim() || title,
     title,
     description: image?.caption?.trim() || null,
-    width: image?.width,
-    height: image?.height,
+    width: image?.width ?? undefined,
+    height: image?.height ?? undefined,
   };
 }
 
@@ -58,4 +68,15 @@ export function roomsFromGaleries(galeries: StrapiEntity[]): Room[] {
     if (paintings.length === 0) return [];
     return [{ title: galerie.title, description: galerie.description, paintings }];
   });
+}
+
+// Paintings straight from a media-library folder listing (cover-less by
+// nature): same title/caption rules as the museum wall.
+export function paintingsFromFiles(
+  files: Array<FileLike | null | undefined>,
+  fallbackTitle?: string | null,
+): Painting[] {
+  return files
+    .map((file) => paintingFromImage(file, fallbackTitle))
+    .filter((painting): painting is Painting => painting !== null);
 }

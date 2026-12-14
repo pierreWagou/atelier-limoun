@@ -352,6 +352,72 @@ body[data-wallpaper] > header a:has(> img) {
     background: color-mix(in srgb, var(--color-ink) 5%, transparent);
   }
 
+  /* Scrapbook print: margined, slightly tilted, taped at two corners —
+     a kept memory, not a catalog plate. The page flex-centers the print
+     both ways; tilt stays small so corners never poke past the page
+     (the book clips) and the flip is untouched. Per-photo tilt comes
+     from --tilt so spreads vary without extra rules. */
+  .livreor-page.livreor-photo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .livreor-print {
+    position: relative;
+    width: calc(100% - 3rem);
+    margin: 0;
+    padding: 0.5rem;
+    background: #fff;
+    box-shadow: 0 12px 24px -14px rgb(0 0 0 / 0.5);
+    transform: rotate(var(--tilt, -2deg));
+  }
+
+  .livreor-print > img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+  }
+
+  .livreor-print > .livreor-photo-frame {
+    margin-inline: auto;
+  }
+
+  .livreor-tape {
+    position: absolute;
+    top: -0.75rem;
+    width: 5.5rem;
+    height: 1.5rem;
+    background: color-mix(in srgb, var(--color-taupe) 30%, #fff);
+    opacity: 0.85;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
+  }
+
+  .livreor-tape-tl {
+    left: -1.75rem;
+    transform: rotate(-45deg);
+  }
+
+  .livreor-tape-tr {
+    right: -1.75rem;
+    transform: rotate(45deg);
+  }
+
+  .livreor-tape-bl {
+    left: -1.75rem;
+    bottom: -0.75rem;
+    top: auto;
+    transform: rotate(45deg);
+  }
+
+  .livreor-tape-br {
+    right: -1.75rem;
+    bottom: -0.75rem;
+    top: auto;
+    transform: rotate(-45deg);
+  }
+
   /* Without JS the sheets stack as a readable list. Higher specificity
      keeps these above the geometry rules without relying on source
      order. */

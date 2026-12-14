@@ -4,6 +4,7 @@ import CtaContact from '../components/CtaContact.astro';
 import LivreOr from '../components/LivreOr.astro';
 import PrestationCard from '../components/PrestationCard.astro';
 import Base from '../layouts/Base.astro';
+import { roomsFromGaleries } from '../lib/galerie';
 import { renderCmsContent } from '../lib/markdown';
 import { excerptOf } from '../lib/seo';
 import { getCoverImages, getGaleries, getGlobal, getHome, getPrestations, getTestimonials, mediaUrl } from '../lib/strapi';
@@ -22,6 +23,9 @@ const intro = home.intro;
 const prestationsTitle = home.prestationsTitle ?? 'Prestations';
 const testimonialsTitle = global?.testimonialsTitle ?? "Les mots d'amour de nos mariés";
 const testimonials = await getTestimonials().catch(() => []);
+// Book photo pages fall back to galerie photos when a testimonial has
+// none of its own (same hang as the museum wall).
+const fallbackPaintings = roomsFromGaleries(galeries).flatMap((room) => room.paintings);
 // Book covers live in the media library as the two files named
 // exactly `front` and `back`. Missing on fresh DBs and seeded CI —
 // LivreOr falls back to its designed covers there.
@@ -121,7 +125,7 @@ const stageImages =
     )
   }
 
-  <LivreOr testimonials={testimonials} title={testimonialsTitle} coverFront={coverFront} coverBack={coverBack} />
+  <LivreOr testimonials={testimonials} title={testimonialsTitle} coverFront={coverFront} coverBack={coverBack} fallbackPaintings={fallbackPaintings} />
 
   <CtaContact title={ctaTitle} subtitle={ctaSubtitle} buttonLabel={ctaButtonLabel} buttonHref="/contact" />
 </Base>

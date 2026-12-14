@@ -190,7 +190,7 @@ const pageHero = page ? (mediaUrl(page.heroImage) ?? undefined) : undefined;
           </div>
         </section>
       )}
-      <LivreOr testimonials={homeTestimonials} title={previewGlobal?.testimonialsTitle ?? "Les mots d'amour de nos mariés"} />
+      <LivreOr testimonials={homeTestimonials} title={previewGlobal?.testimonialsTitle ?? "Les mots d'amour de nos mariés"} fallbackPaintings={roomsFromGaleries(homeGaleries).flatMap((room) => room.paintings)} />
       <CtaContact
         title={previewGlobal?.ctaTitle ?? 'Une question ?'}
         subtitle={previewGlobal?.ctaSubtitle}

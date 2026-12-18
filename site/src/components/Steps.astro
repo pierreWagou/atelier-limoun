@@ -21,7 +21,18 @@ const trail = steps.length === 4;
   steps.length > 0 && (
     <section aria-label={title} data-prestation={prestationSlug}>
       {trail ? (
-        <div class="steps-trail" data-steps-trail>
+        <>
+          <script is:inline>
+            document.documentElement.dataset.trailWaiting = 'true';
+          </script>
+          <noscript>
+            <style>
+              html[data-trail-waiting] .steps-trail {
+                visibility: visible !important;
+              }
+            </style>
+          </noscript>
+          <div class="steps-trail" data-steps-trail>
           <div class="steps-track">
             <div class="steps-stage band">
             <h2 class="section-title steps-title text-[2.25rem] md:text-[3rem] leading-[1.05]">{title}</h2>
@@ -43,7 +54,8 @@ const trail = steps.length === 4;
               </p>
             </div>
           </div>
-        </div>
+          </div>
+        </>
       ) : (
         <>
           <h2 class="section-title mb-10 text-[2.25rem] md:text-[3rem] leading-[1.05]">{title}</h2>

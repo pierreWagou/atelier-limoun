@@ -1435,6 +1435,24 @@ body[data-wallpaper] > footer p {
   height: 320svh;
 }
 
+/* Hide-until-armed: the section server-renders fully drawn (the no-JS/RM
+   fallback), and the island snaps it to the scroll state when it boots — on
+   slow connections that flash of finished drawing was visible. An inline
+   script flags <html> before first paint; the island clears the flag after
+   applying its initial state. Noscript overrides to visible instantly, and
+   the fail-open animation reveals the static fallback after 2s if the island
+   never boots. */
+html[data-trail-waiting] .steps-trail {
+  visibility: hidden;
+  animation: steps-failopen 0s linear 2s forwards;
+}
+
+@keyframes steps-failopen {
+  to {
+    visibility: visible;
+  }
+}
+
 .steps-stage {
   position: sticky;
   top: 0;

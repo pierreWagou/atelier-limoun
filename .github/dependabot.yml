@@ -57,3 +57,8 @@ updates:
         patterns:
           - "*"
     open-pull-requests-limit: 5
+    ignore:
+      # vitepress-plugin-mermaid (latest 2.0.17) peers mermaid 10 || 11 — a
+      # 12 major makes `npm ci` fail with ERESOLVE. Revisit when the plugin adopts 12.
+      - dependency-name: "mermaid"
+        update-types: ["version-update:semver-major"]

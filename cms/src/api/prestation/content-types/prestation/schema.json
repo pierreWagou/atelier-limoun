@@ -54,12 +54,6 @@
       "component": "prestation.formule",
       "description": "Cartes de prix, dans l'ordre d'affichage."
     },
-    "testimonials": {
-      "type": "component",
-      "repeatable": true,
-      "component": "prestation.testimonial",
-      "description": "Témoignages affichés en bas de la page."
-    },
     "details": {
       "type": "component",
       "repeatable": true,

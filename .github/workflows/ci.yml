@@ -12,6 +12,7 @@ jobs:
     outputs:
       site: ${{ steps.filter.outputs.site }}
       cms: ${{ steps.filter.outputs.cms }}
+      docs: ${{ steps.filter.outputs.docs }}
       shared: ${{ steps.filter.outputs.shared }}
       infra: ${{ steps.filter.outputs.infra }}
     steps:
@@ -33,6 +34,8 @@ jobs:
               - 'site/.node-version'
               - 'cms/.node-version'
               - '.github/workflows/ci.yml'
+            docs:
+              - 'docs/**'
             infra:
               - 'ansible/**'
 
@@ -99,6 +102,29 @@ jobs:
 
       - name: Typecheck cms
         run: mise run check:cms
+
+  checks-docs:
+    name: Docs checks
+    needs: changes
+    if: needs.changes.outputs.docs == 'true' || needs.changes.outputs.shared == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+          cache-dependency-path: docs/package-lock.json
+
+      - uses: jdx/mise-action@v2
+
+      - name: Install docs dependencies
+        run: npm ci
+        working-directory: docs
+
+      - name: Build docs site
+        run: mise run docs:build
 
   ansible:
     name: Ansible checks

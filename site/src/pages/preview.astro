@@ -94,8 +94,7 @@ const previewGlobal = opts ? await getGlobal(opts).catch(() => null) : null;
 const previewPages = opts ? await getPages(opts).catch(() => []) : [];
 const previewPrestations = opts ? await getPrestations(opts).catch(() => []) : [];
 
-const homeView = opts && (view.kind === 'home' || view.kind === 'slug') ? await getHome(opts).catch(() => null) : null;
-const home = homeView;
+const home = opts && (view.kind === 'home' || view.kind === 'slug') ? await getHome(opts).catch(() => null) : null;
 const homePrestations = opts && view.kind === 'home' ? await getPrestations(opts).catch(() => []) : [];
 const homeGaleries = opts && (view.kind === 'home' || view.kind === 'galerie') ? await getGaleries(opts).catch(() => []) : [];
 const homeTestimonials = opts && view.kind === 'home' ? await getTestimonials(opts).catch(() => []) : [];
@@ -262,7 +261,7 @@ const pageHero = page ? (mediaUrl(page.heroImage) ?? undefined) : undefined;
       const target = event.target instanceof Element ? event.target.closest('a[href]') : null;
       if (!(target instanceof HTMLAnchorElement)) return;
       const href = target.getAttribute('href');
-      if (!href || !href.startsWith('/') || href.startsWith('//')) return;
+      if (!href?.startsWith('/') || href.startsWith('//')) return;
       const url = new URL(href, location.origin);
       event.preventDefault();
       location.href = toPreview(url.pathname) + url.hash;

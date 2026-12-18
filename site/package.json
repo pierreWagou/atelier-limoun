@@ -8,8 +8,6 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
-    "preview": "astro preview",
-    "astro": "astro",
     "check": "astro check",
     "check:design": "node scripts/check-design-tokens.mjs",
     "test:unit": "vitest run",

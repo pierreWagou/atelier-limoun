@@ -87,21 +87,21 @@ describe('strapiFetch', () => {
 });
 
 describe('upload files', () => {
-  it('resolves a motif URL by file name, newest first', async () => {
+  it('resolves a motif file by name, newest first', async () => {
     mockFetchOnce([{ url: '/uploads/Picto_Noir_78916b57a9.png', name: 'citron-noir.png' }]);
-    const { getUploadFileUrl } = await loadClient();
-    const url = await getUploadFileUrl('citron-noir');
+    const { getUploadFile } = await loadClient();
+    const file = await getUploadFile('citron-noir');
     expect(fetch).toHaveBeenCalledWith(
       `${STRAPI}/api/upload/files?filters[name][$containsi]=citron-noir&fields=name,url,width,height&sort=createdAt:desc`,
       { headers: {} },
     );
-    expect(url).toBe(`${STRAPI}/uploads/Picto_Noir_78916b57a9.png`);
+    expect(file?.url).toBe('/uploads/Picto_Noir_78916b57a9.png');
   });
 
   it('returns undefined when no file matches', async () => {
     mockFetchOnce([]);
-    const { getUploadFileUrl } = await loadClient();
-    await expect(getUploadFileUrl('introuvable')).resolves.toBeUndefined();
+    const { getUploadFile } = await loadClient();
+    await expect(getUploadFile('introuvable')).resolves.toBeUndefined();
   });
 });
 

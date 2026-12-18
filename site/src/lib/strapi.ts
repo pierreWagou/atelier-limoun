@@ -1,7 +1,7 @@
 export const STRAPI_URL = import.meta.env.STRAPI_URL ?? 'http://localhost:1337';
 const STRAPI_TOKEN = import.meta.env.STRAPI_TOKEN;
 
-export type StrapiStatus = 'draft' | 'published';
+type StrapiStatus = 'draft' | 'published';
 
 export interface StrapiFetchOpts {
   status?: StrapiStatus;
@@ -17,7 +17,7 @@ export interface StrapiImage {
   height?: number;
 }
 
-export interface StrapiResponse<T> {
+interface StrapiResponse<T> {
   data: T;
 }
 
@@ -84,7 +84,7 @@ export function mediaUrl(image?: { url?: string | null } | null): string | undef
 
 // Public media metadata (granted in CMS bootstrap): resolve a wallpaper or
 // motif by file name. Newest upload wins when several share the name.
-export interface StrapiUploadFile {
+interface StrapiUploadFile {
   url: string;
   name?: string;
   width?: number;
@@ -97,10 +97,6 @@ export async function getUploadFile(name: string, opts?: StrapiFetchOpts) {
     opts,
   );
   return files[0];
-}
-
-export async function getUploadFileUrl(name: string, opts?: StrapiFetchOpts) {
-  return mediaUrl(await getUploadFile(name, opts));
 }
 
 // Book covers by asset name: the owner hangs exactly two files named
@@ -216,7 +212,7 @@ export interface StrapiContactField {
   options?: string;
 }
 
-export interface StrapiContact {
+interface StrapiContact {
   title?: string;
   intro?: string;
   fields?: StrapiContactField[];

@@ -16,7 +16,7 @@ export interface Room {
 }
 
 // Minimal file shape shared by CMS images and folder-listing files.
-export interface FileLike {
+interface FileLike {
   url?: string | null;
   name?: string | null;
   alternativeText?: string | null;

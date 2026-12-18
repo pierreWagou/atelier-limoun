@@ -1,6 +1,6 @@
 import { getUploadFile, STRAPI_URL, type StrapiFetchOpts } from './strapi';
 
-export interface TileSpot {
+interface TileSpot {
   x: number;
   y: number;
   w: number;

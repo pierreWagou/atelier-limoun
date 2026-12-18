@@ -16,7 +16,7 @@ import { type AnimationPlaybackControls, animate, motionValue, scroll, transform
 // Leaf clusters inside the path.svg viewBox (2439x815): x/y drives the reveal
 // timing. Card placement is pure CSS (--card-x/--card-y in global.css) because
 // desktop and mobile use different coordinate frames (rotated artwork).
-export const ANCHORS = [
+const ANCHORS = [
   { x: 391, y: 223 },
   { x: 704, y: 531 },
   { x: 1119, y: 393 },

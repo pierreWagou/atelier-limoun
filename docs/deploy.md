@@ -21,7 +21,7 @@ deploy.atelierlimoun.fr     → Dokploy dashboard
 | Purpose | schema + design work | review code against real content | the live site |
 | Branch | — | `staging` (auto-deploy on push) | `main` (auto-deploy on push) |
 
-The rule: **code lands on `staging` first (auto-deploys), then merges to `main` for prod (manual deploy); content lives in prod and is pulled down, never pushed up** (except the empty-DB seed). Open PRs against `staging`, never directly against `main` — `main` is protected (no force-pushes, no deletions, CI must pass). The friend edits prod directly and never sees staging. To work locally against her content: `CMS_TRANSFER_TOKEN=<transfer-token> mise run cms:setup` (see the `cms` skill) — after deploying current code to the source CMS, since transfer requires matching schemas.
+The rule: **code lands on `staging` first (auto-deploys), then merges to `main` for prod (also auto-deploys on push); content lives in prod and is pulled down, never pushed up** (except the empty-DB seed). Open PRs against `staging`, never directly against `main` — `main` is protected (no force-pushes, no deletions, CI must pass). The friend edits prod directly and never sees staging. To work locally against her content: `CMS_TRANSFER_TOKEN=<transfer-token> mise run cms:setup` (see the `cms` skill) — after deploying current code to the source CMS, since transfer requires matching schemas.
 
 ## How code ships
 
@@ -40,9 +40,10 @@ graph TD
 
 | Job | When | What |
 |---|---|---|
-| `checks-site` | `site/**` changed | Biome, design tokens (`check:design`), `astro check`, Vitest |
-| `checks-cms` | `cms/**` changed | Biome, `tsc --noEmit` |
-| `ansible` | `ansible/**` changed | `ansible-lint` |
+| `checks-site` | `site/**` or shared config changed | Biome, design tokens (`check:design`), `astro check`, Vitest |
+| `checks-cms` | `cms/**` or shared config changed | Biome, `tsc --noEmit` |
+| `checks-docs` | `docs/**` or shared config changed | `npm ci` + `docs:build` (VitePress) |
+| `ansible` | `ansible/**` or shared config changed | `ansible-lint` |
 | `e2e` | site, cms, or shared changed | Seeded SQLite Strapi + `astro build` + Playwright smoke |
 
 `build-site.yml` / `build-cms.yml` push to GHCR, then curl that lane's Dokploy hook (a missing hook skips the redeploy with a log line instead of failing):
@@ -68,7 +69,7 @@ installed on your laptop via mise, the VPS only needs SSH + Python (Ubuntu
 26.04 ships both).
 
 ::: tip Why swap is in the baseline
-The box has 3.8 GB RAM and Nixpacks builds run on it. An OOM-killed build
+The box has 3.8 GB RAM and ran Nixpacks builds on it at the time. An OOM-killed build
 on 2026-10-19 (no swap at the time) spiked load to 35, starved the
 tunnel's QUIC connections (instant edge 530s) and flapped the Dokploy
 swarm service. The `swap` role (4 GB, swappiness 10) turns build spikes
@@ -241,7 +242,7 @@ are the boundary). Cloudflare SSL/TLS mode → **Full (strict)**.
 | `www.atelierlimoun.fr` | site alias |
 | `cms.atelierlimoun.fr` | Strapi admin (prod) |
 | `staging-cms.atelierlimoun.fr` | Strapi admin (staging — own throwaway DB, never prod's) |
-| `staging.atelierlimoun.fr` | staging site (tracks `main`, builds against staging CMS content — nightly prod copy, so it stays representative) |
+| `staging.atelierlimoun.fr` | staging site (tracks `staging`, builds against staging CMS content — nightly prod copy, so it stays representative) |
 | `deploy.atelierlimoun.fr` | Dokploy dashboard |
 
 Naming rule (decided 2026-10-19): environment first, service second,
@@ -378,8 +379,8 @@ spiked load (Oct OOM → edge 530s) and pinned a stale Node (22.14 vs the
 `>=22.22.0` floor — Nov staging outage). The Dockerfiles are the new deployer
 contract: `site/Dockerfile` (node build → standalone Node serves `dist/server` on 80) and
 `cms/Dockerfile` (`strapi build` → `npm start` on 1337). Runtime env still
-lives in Dokploy; `STRAPI_URL` is the one build-arg (baked into the site
-image, derived from the branch unless overridden). Draft preview secrets
+lives in Dokploy; `STRAPI_URL` is the only lane-dependent build-arg (baked into the site
+image, derived from the branch unless overridden; `REBUILD_ID`/`BUILD_SHA` are cache-bust/announce inputs — see §4). Draft preview secrets
 (`PREVIEW_SECRET` on both apps, `STRAPI_PREVIEW_TOKEN` on the site) are
 runtime-only and never baked.
 
@@ -412,7 +413,7 @@ Env (secrets never committed — `.env.example` holds placeholders only):
 | `DATABASE_HOST/PORT/NAME/USERNAME/PASSWORD` | from the `postgres` service |
 | `APP_KEYS`, `JWT_SECRET` | fresh `openssl rand -hex 16` (APP_KEYS: two comma-separated) |
 | `API_TOKEN_SALT`, `ADMIN_JWT_SECRET`, `TRANSFER_TOKEN_SALT` | fresh `openssl rand -hex 16` each |
-| `SITE_REBUILD_URL` (+ `SITE_REBUILD_TOKEN`, or `GITHUB_APP_*` — see §4) | the site app's Dokploy deploy hook — see §4 |
+| `SITE_REBUILD_URL` (+ `SITE_REBUILD_TOKEN`, or `GITHUB_APP_*` — see §4) | GitHub `workflow_dispatch` API URL for `build-site.yml` — see §4 |
 | `CLIENT_URL` | frontend opened by the admin Preview button: `https://staging.atelierlimoun.fr` on staging CMS, `https://atelierlimoun.fr` on prod CMS |
 | `PREVIEW_SECRET` | shared with the site `PREVIEW_SECRET` — signed into preview URLs (`/preview?url=…&secret=…&status=…`). Unset = Preview button disabled |
 | `INDEXNOW_KEY` | push-on-publish key (Bing et al, not Google — prod only, staging stays dormant). Doubles as the `<key>.txt` key-file name served at the site root. Verify live: `curl -s -o /dev/null -w '%{http_code}' https://atelierlimoun.fr/<key>.txt` (from `.env.example`, never committed with a value) |
@@ -432,7 +433,7 @@ Two traps:
   `cms/src/index.ts`, idempotent, nothing to do by hand). Add a read-only
   token later only if a real need appears.
 
-### `site` (Astro 7 static, GHCR image + nginx)
+### `site` (Astro 7 static, GHCR image — standalone Node)
 
 | Setting | Value |
 |---|---|
@@ -490,8 +491,8 @@ The staging CMS stays representative on its own via a Dokploy **Scheduled Job**
 
 - **Command:** `npm run refresh` (committed script in `cms/package.json` — runs `strapi transfer --only content,files` in-process, no port bind: refreshes entities, links and media binaries, and leaves the destination's config — roles, tokens, admin users — intact; the live server picks the new content up with no restart).
 - **Env (Dokploy → staging-cms → Environment, never in git):** `REFRESH_ENABLED=true` (footgun guard — the script refuses to run without it, so it can never wipe prod even if mis-targeted), `CMS_TRANSFER_TOKEN` (long-lived **pull-only** Transfer token created once in *prod* admin → Transfer tokens), `CMS_REFRESH_FROM` optional (defaults to `https://cms.atelierlimoun.fr/admin`).
-- **Logs:** each execution lands in the job's log tab in Dokploy. A red run almost always means schema drift (staging auto-deploys `staging`, prod is manual — transfer validates schemas and fails loudly); promote prod, and the next night goes green on its own.
-- **DB precondition:** the job shares the staging DB with the live server. Fine on Postgres; if `staging-cms` is still on the sqlite env override, move it to its own Postgres service first (one-time Dokploy UI change, also better prod parity).
+- **Logs:** each execution lands in the job's log tab in Dokploy. A red run almost always means schema drift (staging auto-deploys `staging`, prod merges are deliberate — transfer validates schemas and fails loudly); promote prod, and the next night goes green on its own.
+- **DB precondition:** the job shares the staging DB with the live server. Staging currently runs **SQLite** (`/app/.tmp/data.db`, verified on the container 2026-12-18) — the refresh works against it; only prod has a Dokploy Postgres service. A dedicated staging Postgres would be closer to prod parity if ever needed.
 
 One direction only (prod → staging, never back), media included, friend untouched. The staging *site* rebuilds against that same copy on the next image build.
 
@@ -526,8 +527,8 @@ app's Deployments tab in Dokploy, otherwise that lane's redeploy is skipped
 with a log line, not failed).
 Dokploy pulls the image, no build on the VPS. The GitHub app integration
 webhook (`.../api/webhook/github/<token>`) stays connected but no longer
-triggers Nixpacks builds on migrated apps — provider is `docker` on staging
-(site + cms flipped 2026-11-30); prod flips deliberately, per app.
+triggers Nixpacks builds — provider is `docker` on all four apps: staging
+flipped 2026-11-30, prod verified on the Docker provider 2026-12-18.
 
 ::: tip No setup wizard? Unknown admin row
 If `http://localhost:3000` shows a login page instead of registration on a
@@ -547,9 +548,8 @@ unrecognized sessions before re-registering.
 Two triggers, same dispatch — both originate in Strapi, so the pipeline is
 event-driven instead of polled:
 
-- **Content publish** (chosen 2026-10, versioned in git): the Strapi lifecycle
-  code (`cms/src/api/*/content-types/*/lifecycle.ts` → `cms/src/api/shared/rebuild.ts`)
-  POSTs to `SITE_REBUILD_URL` on every Page/Galerie publish.
+- **Content publish** (chosen 2026-10, versioned in git; subscriber since 2026-12): the central `entry.publish`/create/update eventHub subscriber `subscribePublishRebuild` (`cms/src/index.ts` → `cms/src/api/shared/rebuild.ts`)
+  POSTs to `SITE_REBUILD_URL` on every publish except `contact-message` (machine-written).
   Saving a **draft** never rebuilds (the subscriber in `cms/src/index.ts`
   skips entries without `publishedAt`) — Publish alone ships.
 - **Fresh CMS code deployed** (2026-12, same mechanism): `announceBuild` in

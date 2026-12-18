@@ -9,14 +9,14 @@ Showcase website for a craft atelier (`atelierlimoun.fr`): a **static Astro site
 | Edge | Cloudflare (free plan) | DNS, TLS termination, WAF; origin IP never exposed |
 | Ingress | Cloudflare Tunnel (`cloudflared`) | Outbound-only tunnel VPS → edge; no open 80/443 on the VPS |
 | Reverse proxy | Traefik (Dokploy-managed) | Routes hostnames to apps on loopback |
-| Site | Astro 7 static + nginx | Pre-rendered HTML; zero Node runtime in production |
+| Site | Astro 7 static, standalone Node (`@astrojs/node`) | Pre-rendered HTML served by a small Node server + the one SSR `/preview` route |
 | CMS | Strapi 5 + SQLite (local/staging) / Postgres (prod) | Admin UI + read-only content API |
 | Database | Dokploy-managed Postgres (prod only) | CMS persistence; internal Docker network, no public route |
 | Images | GHCR (`ghcr.io/pierrewagou/atelier-limoun-*`) | CI-built, pulled by Dokploy (no builds on the VPS) |
 | CI | GitHub Actions | Lint, typecheck, unit, E2E, image builds |
 | Docs | VitePress → GitHub Pages | This site, including the [owner's editing guide](/edit) |
 
-Pinned versions: Node `22.22.3` per app (`<app>/.node-version`), Tailwind v4, Biome, Playwright, Vitest — see `mise.toml` and each `package.json`. `mise` is the command registry: every workflow (local, hooks, CI) calls `mise run <task>`, never a re-spelled command.
+Pinned versions: Node `22.24.0` (root `.node-version`, `docs/` overrides `22.22.3`), Tailwind v4, Biome, Playwright, Vitest — see `mise.toml` and each `package.json`. `mise` is the command registry: every workflow (local, hooks, CI) calls `mise run <task>`, never a re-spelled command.
 
 ## Request path
 
@@ -25,7 +25,7 @@ graph TD
     V[visitor] --> CF[Cloudflare edge]
     CF --> CD[cloudflared on VPS]
     CD --> T[Traefik]
-    T --> S[site nginx static]
+    T --> S[site static + node /preview]
     T --> C[cms Strapi]
     T --> D[deploy panel]
     C --> P[Postgres internal]
@@ -46,7 +46,7 @@ graph TD
     G --> K[Dokploy pulls and redeploys]
 ```
 
-- Publishing fires a Strapi lifecycle hook (`POST SITE_REBUILD_URL`); a fresh CMS deploy announces its `BUILD_SHA` the same way. Both dispatch `build-site.yml` via `workflow_dispatch` with the matching `ref`.
+- Publishing fires the CMS publish-event subscriber (`POST SITE_REBUILD_URL`); a fresh CMS deploy announces its `BUILD_SHA` the same way. Both dispatch `build-site.yml` via `workflow_dispatch` with the matching `ref`.
 - The build bakes the **live** CMS, so schema changes ship in two waves: CMS live first (new types + public grants), verify the endpoint, then rebuild the site.
 - Local dev runs both live: Strapi on `:1337`, Astro dev on `:4321` (`mise run dev` → mprocs panes `cms`, `site`, `tests`, `types-site`, `types-cms`, `docs`).
 

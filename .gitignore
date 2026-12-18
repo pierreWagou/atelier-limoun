@@ -9,6 +9,7 @@ dist/
 *.log
 .DS_Store
 cms/.tmp/
+/test-results/
 site/test-results/
 site/playwright-report/
 site/blob-report/

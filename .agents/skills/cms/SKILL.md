@@ -13,7 +13,8 @@ The CMS owns **content**, `site/` owns **design**. Editorial copy, images, price
 |---|---|---|
 | **Global settings** (singleton) | site name, tagline, contact, `logo` (single media), `socialLinks`, footer text, `galleryTitle`, CTA (`ctaTitle`, `ctaButtonLabel`), labels (`moreLabel`, `stepsTitle`, `formulesTitle`, `detailsTitle`, `testimonialsTitle`, `pricePrefix`, `includesLabel`) | header, nav, footer, CTA band, section titles on every route |
 | **Home** (singleton) | title, subtitle, `heroImage`, intro, `heroBaseline`, `prestationsTitle`, `storiesTitle`, `storiesLinkLabel` | `/` hero, prestations band, gallery carousel |
-| **Prestation** (collection) | title, slug, `intro`, `heroImage`, `excerpt` (card text), `kicker` (brown card kicker), `steps`, `formules` (name/description/price), `testimonials`, `details` (title/text/image) | `/toiles`, `/papeterie` detail template; cards on `/` |
+| **Prestation** (collection) | title, slug, `intro`, `heroImage`, `excerpt` (card text), `kicker` (brown card kicker), `steps`, `formules` (name/description/price/optional `image`), `testimonials` (legacy embedded — backfill source only, the collection below is the live surface), `details` (title/text/image) | `/toiles`, `/papeterie` detail template; cards on `/` |
+| **Testimonial** (collection) | `quote`, `author`, `image` (optional), `order` | `/` livre d'or (single source of truth; seeded once from embedded prestation testimonials) |
 | **Galerie** (collection) | title, slug, description, cover + gallery, `order` | `/galerie` mosaic, detail pages, home carousel |
 | **Page** (draft & publish) | title, slug, richtext `content`, `heroImage` | generic `/[slug]` routes (`a-propos`, `mentions-legales`, …) — never `contact` (contact single type owns `/contact`) or `accueil` (hero is 100% Home singleton; `Accueil` nav label is hardcoded) |
 | **Contact form** (singleton) + **Message de contact** (collection, admin-only) | form def as before; messages hold one entry per submission (columns + `extra` JSON) | `/contact` form posts to `POST /api/contact/submit` (custom public route: validates, honeypots, throttles, saves, emails owner). Public role holds only that route; CRUD stays admin-only |
@@ -23,12 +24,11 @@ Site structure rules (agents must respect these):
 - `/contact` is driven by the Contact singleton — a Page with slug `contact` would collide at build time, so never create one.
 - A new Prestation entry needs a matching static route (`site/src/pages/<slug>.astro`); the nav links `/${slug}` directly.
 
-Conventions: `~~double-tilde~~` segments in richtext are author notes — stripped at render, never shown. `excerpt` is the short card text. French editorial copy stays French; never "fix" it into English.
+Conventions: `~~double-tilde~~` segments in richtext are author notes — stripped at render, never shown. `excerpt` is the short card text. French editorial copy stays French; never "fix" it into English. Media-by-name slots: the livre d'or covers resolve exactly two files named `front`/`back` via `/upload/files`, and the home stories band lists a media-library folder via `/folder-media` (read-only public grants — see `docs/deploy.md`).
 
 ## Working with content (via `strapi-local`, `strapi-staging`, `strapi-prod`)
 
 The repo `.opencode/opencode.json` defines one MCP server per CMS tier (`oauth: false`, `Authorization: Bearer {file:./.secrets/strapi-<tier>-token}`). Writes are allowed on local only — staging and prod write tools are denied in `opencode.json` permissions, so those tiers are read-only for agents. Check `opencode mcp list`.
-
 - **local** (`http://localhost:1337/mcp`): dev token seeded by bootstrap (`local-mcp`, full admin permissions), stored in gitignored `.secrets/strapi-local-token`. Full read/write.
 - **staging** (`https://staging-cms.atelierlimoun.fr/mcp`): token created manually in the staging admin (Settings → API Tokens), pasted into `.secrets/strapi-staging-token`. Reads only.
 - **prod** (`https://cms.atelierlimoun.fr/mcp`): token created manually in the prod admin (Settings → API Tokens), pasted into `.secrets/strapi-prod-token`. Reads only. The CMS may sit behind a tunnel — if `mcp list` shows it unconnected, that is expected off-tunnel.
@@ -58,7 +58,7 @@ Bootstrap (`cms/src/index.ts`) runs on every start and is idempotent: public rea
 | Site builds against | local CMS (or prod URL override in `site/.env`) | staging CMS content (nightly prod copy) | prod CMS |
 | Purpose | schema + design work | review code against real content | the live site |
 
-Rule: **code lands on `staging` first (auto-deploy), then merges to `main` for prod (manual deploy); content lives in prod and is pulled down, never pushed up** (except the empty-DB seed). Full topology, deploy, and backups: `docs/deploy.md`.
+Rule: **code lands on `staging` first (auto-deploy), then merges to `main` for prod (auto-deploy on push); content lives in prod and is pulled down, never pushed up** (except the empty-DB seed). Full topology, deploy, and backups: `docs/deploy.md`.
 
 ## The owner
 

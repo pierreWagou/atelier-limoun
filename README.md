@@ -5,7 +5,7 @@
 [![CI](https://github.com/pierreWagou/atelier-limoun/actions/workflows/ci.yml/badge.svg)](https://github.com/pierreWagou/atelier-limoun/actions/workflows/ci.yml)
 ![Astro](https://img.shields.io/badge/Astro-FF5D01?logo=astro&logoColor=white)
 ![Strapi](https://img.shields.io/badge/Strapi-4945FF?logo=strapi&logoColor=white)
-![Node.js](https://img.shields.io/badge/Node-22.22-339933?logo=node.js&logoColor=white)
+![Node.js](https://img.shields.io/badge/Node-22.24-339933?logo=node.js&logoColor=white)
 ![Dokploy](https://img.shields.io/badge/Dokploy-self--hosted-1a1a2e?logo=docker&logoColor=white)
 ![Cloudflare](https://img.shields.io/badge/Cloudflare-F38020?logo=cloudflare&logoColor=white)
 [![Docs](https://img.shields.io/badge/docs-GitHub%20Pages-blue)](https://pierreWagou.github.io/atelier-limoun/)
@@ -51,7 +51,7 @@ mise run dev                     # full environment (mprocs: cms, site, tests, t
 
 In the mprocs TUI: `Tab`/`n`/`p` move between panes, `r` restarts the focused pane, `q` kills it, `Q` quits everything. CMS on `:1337`, site on `:4321`, docs on `:5176`.
 
-Without mise: install Node matching each app's `.node-version` (all `22.22.3` today, independently bumpable), then `npm ci` in `site/`, `cms/`, and `docs/`, copy each app's `.env.example` to `.env`, install biome + lefthook manually, and run the per-app npm scripts directly (see `mise.toml` for the equivalent commands).
+Without mise: install Node matching the root `.node-version` (`22.24.0`; `docs/` overrides with `22.22.3`), then `npm ci` in `site/`, `cms/`, and `docs/`, copy each app's `.env.example` to `.env`, install biome + lefthook manually, and run the per-app npm scripts directly (see `mise.toml` for the equivalent commands).
 
 ### Working against real content
 
@@ -94,7 +94,7 @@ Run them with `mise run lint`, `mise run lint:ansible`, `mise run check`, `mise 
                         │   └── staging.* → review lane          │
                         │   Strapi ──► Postgres (internal only)  │
                         └────────────────────────────────────────┘
-         publish webhook ──► rebuild site from content API
+         publish ──► CI workflow_dispatch ──► Dokploy pulls rebuild
 ```
 
 ## Structure
@@ -104,7 +104,7 @@ atelier-limoun/
 ├── site/               # Astro — static build, fetches Strapi at build time
 │   ├── e2e/            # Playwright smoke specs (plumbing, not content)
 │   └── src/lib/strapi.ts  # CMS client — the API contract
-├── cms/                # Strapi 5 — Global, Home, Prestation, Galerie, Page, Contact types
+├── cms/                # Strapi 5 — Global, Home, Prestation, Galerie, Page, Contact, Testimonial, Contact-message types
 │   └── src/index.ts    # bootstrap: demo seed + public read permissions
 ├── docs/               # VitePress docs site (GitHub Pages)
 │   ├── edit.md         # French editing guide — the page to hand the atelier owner

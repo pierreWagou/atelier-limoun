@@ -65,8 +65,8 @@ penpotUtils.tokenOverview()
 |---|---|
 | Header / nav / footer | `site/src/layouts/Base.astro` (+ `SocialLinks.astro`) — shared by every page, so chrome changes need full-route captures |
 | Hero split / gold hero band | `site/src/pages/*.astro` + `PrestationPage.astro` |
-| Steps / Formules / Testimonials | `site/src/components/{Steps,Formules,Testimonials}.astro` |
-| Gallery carousel | `site/src/components/GalerieCarousel.astro` |
+| Steps / offres (formules+détails) / livre d'or | `site/src/components/{Steps,Offres,LivreOr}.astro` |
+| Gallery views | `site/src/components/{MuseumWall,ArtWall,Carousel}.astro` |
 | CTA band | `site/src/components/CtaContact.astro` |
 | Contact form + date picker | `contact.astro` + `DatePicker.astro` (JS-built cells styled in `global.css`) |
 | Gallery mosaic / detail | `galerie/index.astro`, `galerie/[slug].astro` |

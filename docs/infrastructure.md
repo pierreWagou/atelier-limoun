@@ -9,7 +9,7 @@ graph TD
     V[visitor] --> CF[Cloudflare edge]
     CF --> CD[cloudflared on VPS]
     CD --> T[Traefik]
-    T --> S[site nginx static]
+    T --> S[site static + node /preview]
     T --> C[cms Strapi]
     T --> D[Dokploy panel]
     C --> P[Postgres internal]

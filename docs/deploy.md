@@ -576,6 +576,16 @@ method/auth/body vs `rebuild.ts`'s POST + optional Bearer — adapt
 `rebuild.ts` if they mismatch (CMS-contract rule: keep seed/E2E and the
 client in the same change).
 
+Cache-bust contract (added 2026-12, after a prod incident): the dispatch
+alone did **not** refresh content — `astro build` bakes the live CMS inside a
+Docker layer whose cache key only sees `site/**` + build-args, so with no
+code change every rebuild restored the stale layer in seconds (`CACHED`,
+identical `:release` image). `site/Dockerfile` therefore takes a
+`REBUILD_ID` build-arg (CI passes `github.run_id`) on the build step, so
+that step always re-runs while `npm ci`/`COPY` layers stay cached. Any new
+build path must pass a per-run `REBUILD_ID` or content publishes will
+silently no-op again.
+
 Alternative (UI-only, no env): Strapi admin → Settings → Webhooks → create a
 `site-rebuild` webhook, same URL/body, events Create & Update for Page + Galerie.
 

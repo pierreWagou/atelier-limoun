@@ -1,5 +1,17 @@
 version: 2
 updates:
+  # Action majors age silently (e.g. the Node 20 runtime deprecation) —
+  # weekly is fine here: one grouped PR, low volume, security-relevant.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    groups:
+      github-actions:
+        patterns:
+          - "*"
+    open-pull-requests-limit: 5
+
   # Monthly grouped bumps: one PR per app instead of the default weekly
   # per-dependency firehose (which also spams CI on every PR).
   - package-ecosystem: "npm"

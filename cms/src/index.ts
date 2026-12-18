@@ -271,7 +271,7 @@ async function seedDemoContent({ strapi }: { strapi: Core.Strapi }) {
     if (await seedContactForm({ strapi })) seeded = true;
     await backfillPrestationKickers({ strapi });
     await backfillPrestationDetails({ strapi });
-    await seedPrestations({ strapi });
+    if (await seedPrestations({ strapi })) seeded = true;
     if (await seedTestimonials({ strapi })) seeded = true;
 
     if (seeded) strapi.log.info('Demo content seeded');
@@ -547,6 +547,7 @@ async function seedPrestations({ strapi }: { strapi: Core.Strapi }) {
     },
   ];
 
+  let seeded = false;
   for (const data of seeds) {
     const existing = await strapi.documents('api::prestation.prestation').findMany({
       filters: { slug: data.slug },
@@ -556,7 +557,9 @@ async function seedPrestations({ strapi }: { strapi: Core.Strapi }) {
     await strapi.documents('api::prestation.prestation').publish({
       documentId: entry.documentId,
     });
+    seeded = true;
   }
+  return seeded;
 }
 
 // Single source of truth for the livre d'or: one `testimonial` collection

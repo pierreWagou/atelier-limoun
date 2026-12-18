@@ -1,5 +1,3 @@
-import type { StrapiApp } from '@strapi/strapi/admin';
-
 export default {
   config: {
     // Hide tutorial videos: the admin is edited by a non-technical owner,
@@ -10,5 +8,4 @@ export default {
       releases: false,
     },
   },
-  bootstrap(_app: StrapiApp) {},
 };

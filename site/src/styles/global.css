@@ -190,6 +190,49 @@ body[data-wallpaper] > header a:has(> img) {
   backdrop-filter: blur(8px) saturate(1.25);
 }
 
+/* Fit-viewport pages (404): the document never scrolls — body is exactly
+   one viewport tall (svh, so mobile browser bars never resize it) and the
+   chrome keeps its natural height while main takes the rest. Main is a
+   size container: page content sizes itself in cqh units against the
+   space actually left, and margin auto centers it when it is shorter. */
+body[data-fit] {
+  height: 100vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+@supports (height: 100svh) {
+  body[data-fit] {
+    height: 100svh;
+  }
+}
+
+body[data-fit] > header,
+body[data-fit] > footer {
+  flex: none;
+}
+
+body[data-fit] > main {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  container-type: size;
+  overflow: hidden;
+  /* mx-auto would shrink-wrap the flex item (size containment ignores
+     contents); pin a definite centered width instead — max-w-shell caps it. */
+  align-self: center;
+  width: 100%;
+  margin-inline: 0;
+  padding-top: 1rem;
+  padding-bottom: 1rem;
+}
+
+body[data-fit] > main > section {
+  margin-block: auto;
+}
+
 @layer components {
   .content img {
     margin: 1.5rem 0;

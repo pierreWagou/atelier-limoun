@@ -47,3 +47,13 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: "@types/react-dom"
         update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: "npm"
+    directory: "/docs"
+    schedule:
+      interval: "monthly"
+    groups:
+      docs-deps:
+        patterns:
+          - "*"
+    open-pull-requests-limit: 5

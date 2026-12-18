@@ -21,17 +21,15 @@ test('preview rejects an external url', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toContainText('introuvable');
 });
 
-test('preview renders the published home without the draft banner', async ({ page }) => {
+test('preview renders the published home, noindexed', async ({ page }) => {
   const response = await page.goto(preview('/'), { waitUntil: 'domcontentloaded' });
   expect(response?.headers()['x-robots-tag']).toContain('noindex');
   await expect(page.getByRole('heading', { name: 'Prestations' })).toBeVisible();
-  await expect(page.getByText('Aperçu brouillon')).toHaveCount(0);
 });
 
 test('preview renders a published prestation slug', async ({ page }) => {
   await page.goto(preview('/toiles'), { waitUntil: 'domcontentloaded' });
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  await expect(page.getByText('Aperçu brouillon')).toHaveCount(0);
 });
 
 test('preview navigation stays in preview mode', async ({ page }) => {

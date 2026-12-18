@@ -6,15 +6,11 @@
   "scripts": {
     "build": "strapi build",
     "check": "tsc --noEmit",
-    "console": "strapi console",
-    "deploy": "strapi deploy",
     "transfer": "strapi transfer",
     "refresh": "./scripts/refresh.sh",
     "push": "./scripts/push.sh",
-    "dev": "strapi develop",
     "develop": "strapi develop",
     "start": "strapi start",
-    "strapi": "strapi",
     "upgrade": "npx @strapi/upgrade latest",
     "upgrade:dry": "npx @strapi/upgrade latest --dry"
   },

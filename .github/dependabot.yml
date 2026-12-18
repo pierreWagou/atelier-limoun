@@ -31,3 +31,13 @@ updates:
       # emit a lock file that `npm ci` rejects as out of sync.
       - dependency-name: "typescript"
         update-types: ["version-update:semver-major"]
+      # @strapi/admin 5.66 peers react ^18 — a React 19 major makes `npm ci`
+      # fail with ERESOLVE. Revisit when Strapi adopts React 19.
+      - dependency-name: "react"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "react-dom"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@types/react"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@types/react-dom"
+        update-types: ["version-update:semver-major"]

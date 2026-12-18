@@ -271,7 +271,7 @@ async function seedDemoContent({ strapi }: { strapi: Core.Strapi }) {
     if (await seedContactForm({ strapi })) seeded = true;
     await backfillPrestationKickers({ strapi });
     await backfillPrestationDetails({ strapi });
-    await seedPrestations({ strapi });
+    if (await seedPrestations({ strapi })) seeded = true;
     if (await seedTestimonials({ strapi })) seeded = true;
 
     if (seeded) strapi.log.info('Demo content seeded');
@@ -547,6 +547,7 @@ async function seedPrestations({ strapi }: { strapi: Core.Strapi }) {
     },
   ];
 
+  let seeded = false;
   for (const data of seeds) {
     const existing = await strapi.documents('api::prestation.prestation').findMany({
       filters: { slug: data.slug },
@@ -556,7 +557,9 @@ async function seedPrestations({ strapi }: { strapi: Core.Strapi }) {
     await strapi.documents('api::prestation.prestation').publish({
       documentId: entry.documentId,
     });
+    seeded = true;
   }
+  return seeded;
 }
 
 // Single source of truth for the livre d'or: one `testimonial` collection
@@ -572,41 +575,22 @@ async function seedTestimonials({ strapi }: { strapi: Core.Strapi }) {
   const existing = await strapi.documents('api::testimonial.testimonial').findMany({ limit: 1 });
   if (existing.length > 0) return false;
 
-  const moved: { quote: string; author?: string; image?: number }[] = [];
-  const prestations = (await strapi.documents('api::prestation.prestation').findMany({
-    populate: { testimonials: { populate: { image: true } } },
-  })) as unknown as {
-    documentId: string;
-    testimonials?: { quote?: string; author?: string; image?: { id?: number } | null }[];
-  }[];
-  for (const prestation of prestations) {
-    for (const t of prestation.testimonials ?? []) {
-      if (!t.quote) continue;
-      moved.push({
-        quote: t.quote,
-        author: t.author,
-        image: t.image?.id,
-      });
-    }
-  }
-
-  const demo =
-    moved.length > 0
-      ? moved
-      : [
-          { quote: 'Une toile magnifique, merci !', author: 'Marie' },
-          { quote: 'Un moment inoubliable pendant notre mariage.', author: 'Sophie' },
-          { quote: 'Nous la regardons chaque jour avec bonheur.', author: 'Camille' },
-          { quote: 'Une papeterie à notre image, merci !', author: 'Léa' },
-          { quote: 'Des détails que nos invités ont adorés.', author: 'Emma' },
-          { quote: 'Tout était parfait, du début à la fin.', author: 'Chloé' },
-        ];
+  // Demo entries on a fresh database only — the collection is the single
+  // source of truth since the embedded prestation component was removed
+  // (its one-time migration shipped 2026-12 and is gone with it).
+  const demo = [
+    { quote: 'Une toile magnifique, merci !', author: 'Marie' },
+    { quote: 'Un moment inoubliable pendant notre mariage.', author: 'Sophie' },
+    { quote: 'Nous la regardons chaque jour avec bonheur.', author: 'Camille' },
+    { quote: 'Une papeterie à notre image, merci !', author: 'Léa' },
+    { quote: 'Des détails que nos invités ont adorés.', author: 'Emma' },
+    { quote: 'Tout était parfait, du début à la fin.', author: 'Chloé' },
+  ];
 
   let order = 0;
   for (const data of demo) {
-    const { image, ...rest } = data;
     const entry = await strapi.documents('api::testimonial.testimonial').create({
-      data: { ...rest, order: order++, ...(image ? { image } : {}) },
+      data: { ...data, order: order++ },
     });
     await strapi.documents('api::testimonial.testimonial').publish({
       documentId: entry.documentId,

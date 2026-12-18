@@ -20,7 +20,7 @@ export function halfDirFor(x01: number): TurnDir {
  * fold-progress motion value, so drags scrub the identical animation
  * buttons play.
  */
-export function initLivreOr(root: HTMLElement): void {
+function initLivreOr(root: HTMLElement): void {
   const bookEl = root.querySelector('[data-book]');
   const sheets = [...root.querySelectorAll('[data-sheet]')];
   const glowEl = root.querySelector('.livreor-glow');

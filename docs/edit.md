@@ -79,8 +79,7 @@ Les pages **Toiles** et **Papeterie** se modifient dans **Content** → **Presta
 - **intro** — le texte de présentation sous le titre
 - **heroImage** — l'image d'ouverture
 - **steps** — les étapes du fonctionnement, dans l'ordre (cliquez **+** pour ajouter, glissez pour réordonner)
-- **formules** — les cartes de prix : **name**, **description** (le texte et la liste du contenu), **price** (ex : « À partir de 120 € »)
-- **testimonials** — les mots d'amour des mariés : **quote** (le texte) et **author** (le prénom)
+- **formules** — les cartes de prix : **name**, **description** (le texte et la liste du contenu), **price** (ex : « À partir de 120 € »), et une **image** facultative par formule
 - **details** — les points pratiques sous les formules : un **titre** + un **texte** + une **image** facultative par point, dans l'ordre (cliquez **+** pour ajouter, glissez pour réordonner)
 
 Cliquez **Save** puis **Publish** pour mettre le site à jour.
@@ -96,6 +95,10 @@ Le haut de la page d'accueil vient de **Home** (menu de gauche) : titre, sous-ti
 ## Le logo du site
 
 Le logo qui apparaît en haut de chaque page se choisit dans **Content** → **Global settings** → champ `logo` (le fichier est déjà dans la médiathèque). Cliquez **Save** puis **Publish**.
+
+## Les témoignages du livre d'or
+
+Les mots d'amour affichés sur le site viennent de **Content** → **Testimonials** (un par entrée) : **quote** (le texte), **author** (les prénoms + date, ex : « Julie et Thomas — décembre 2026 »), une **image** facultative (la photo du couple) et un champ **order** pour contrôler l'affichage. Cliquez **Save** puis **Publish** pour mettre le site à jour.
 
 ## La couverture du livre d'or
 
@@ -129,5 +132,6 @@ Si après 5 minutes rien n'a changé, contactez Pierre.
 | Ajouter une entrée galerie | **Content** → **Galeries** → Create new entry | Publish |
 | Cacher une entrée galerie | **Content** → **Galeries** → l'entrée | Unpublish |
 | Modifier une page | **Content** → **Pages** → la page | Save (brouillon) puis Publish |
+| Ajouter un témoignage | **Content** → **Testimonials** → Create new entry | Save puis Publish |
 | Voir une page telle qu'elle est en ligne | le contenu (brouillon ou publié) → bouton **Preview** | (lecture seule, rien n'est publié) |
 | Lire un message du formulaire | **Content Manager** → **Message de contact** → l'entrée | (lecture seule, rien à publier) |

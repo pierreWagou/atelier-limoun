@@ -4,7 +4,9 @@ import { contentPathname, docSlug } from './frontend-urls';
 // engines the moment a page is published instead of waiting for recrawl.
 // Dormant unless INDEXNOW_KEY is set (prod only — staging is noindexed, so
 // submitting its URLs would be noise). The key doubles as the key-file name:
-// <key>.txt must be served at the site root (see site/public/).
+// <key>.txt must be served at the site root: the file lives at
+// site/public/<key>.txt (tracked — deleting it breaks IndexNow key
+// verification) and must match INDEXNOW_KEY exactly.
 // Never throws: indexing must never break publishing.
 export async function triggerIndexNow(uid: string, document: unknown, siteUrl: string | undefined) {
   const key = process.env.INDEXNOW_KEY;

@@ -57,11 +57,6 @@ const COLUMN_FIELDS: Record<string, string> = {
   message: 'message',
 };
 
-function isNonEmpty(value: unknown): boolean {
-  if (Array.isArray(value)) return value.length > 0;
-  return typeof value === 'string' && value.trim() !== '';
-}
-
 export default factories.createCoreController(
   'api::contact-message.contact-message',
   ({ strapi }: { strapi: Core.Strapi }) => ({

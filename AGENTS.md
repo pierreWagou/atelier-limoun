@@ -16,7 +16,7 @@ Astro 7 static site (`site/`) + Strapi 5 headless CMS (`cms/`) on a single VPS b
 
 ### Commands & gates
 
-- `mise.toml` tasks are **the command registry** (`lint`, `lint:fix`, `lint:ansible`, `lint:ansible:fix`, `check`, `check:site`, `check:cms`, `test`, `test:e2e`, `secret-scan`, `setup`, `cms:setup`, `cms:refresh`, `cms:admin`, `docs:dev`, `docs:build`, `ops:*`). lefthook, CI and contributors must call these tasks, never re-spell the underlying commands. Exception: pre-commit jobs in `lefthook.yml` keep raw tool invocations (`biome … {staged_files}`, `gitleaks …`) — hook plumbing, not a portable primitive. Per-app work stays in each app's own `package.json` scripts and is invoked directly (`npm run dev --prefix site`).
+- `mise.toml` tasks are **the command registry** (`dev`, `lint`, `lint:fix`, `lint:site`, `lint:cms`, `lint:ansible`, `lint:ansible:fix`, `check`, `check:site`, `check:cms`, `test`, `test:e2e`, `secret-scan`, `setup`, `cms:setup`, `cms:refresh`, `cms:admin`, `cms:push`, `docs:dev`, `docs:build`, `ops:*`). lefthook, CI and contributors must call these tasks, never re-spell the underlying commands. Exception: pre-commit jobs in `lefthook.yml` keep raw tool invocations (`biome … {staged_files}`, `gitleaks …`) — hook plumbing, not a portable primitive. Per-app work stays in each app's own `package.json` scripts and is invoked directly (`npm run build --prefix site`).
 - Before finishing any task, keep the gates green: `mise run lint`, `mise run lint:ansible`, `mise run check`, `mise run test`. CI additionally runs the Playwright smoke against a seeded CMS.
 
 ### Stack fit
@@ -30,10 +30,10 @@ Astro 7 static site (`site/`) + Strapi 5 headless CMS (`cms/`) on a single VPS b
 
 ### CMS contract
 
-- The site reads `/api/global`, `/api/home`, `/api/pages`, `/api/galeries`, and `/api/prestations` through `site/src/lib/strapi.ts` (see the `cms` skill for the full content model).
+- The site reads `/api/global`, `/api/home`, `/api/pages`, `/api/galeries`, `/api/prestations`, `/api/testimonials`, `/api/contact`, `/folder-media`, and `/upload/files` through `site/src/lib/strapi.ts` — that client is the contract (see the `cms` skill for the full content model).
 - Any content-type schema change must update, in the same change: that client, the bootstrap seed (`cms/src/index.ts`), and the E2E specs if they touch the affected content. Deploy in waves: CMS live first (new types + public grants), verify the endpoints, then rebuild the site — the build bakes the live CMS, so build order alone can't guarantee compatibility.
 - Public API permissions are read-only (granted in bootstrap) — never grant write access to the public role.
-- E2E specs assert plumbing against the demo seed content ("Exemple de projet", "a-propos"); keep them independent of editorial content the owner changes weekly.
+- E2E specs assert plumbing against the demo seed content ("Exemple de galerie", "a-propos"); keep them independent of editorial content the owner changes weekly.
 
 ### Deployment
 
@@ -55,6 +55,6 @@ Astro 7 static site (`site/`) + Strapi 5 headless CMS (`cms/`) on a single VPS b
 
 ### Node
 
-- Each app pins its own Node in `<app>/.node-version` (nearest file wins for fnm/mise); root `.node-version` is the repo-wide default. Bump per app — they are independent.
-- `engines.node` in each `package.json` is the deployer-visible floor (enforced by npm at install; the Docker base image pins the exact version). Keep it honest: it must satisfy the strictest dep requirement.
+- The root `.node-version` is the repo-wide default (nearest file wins for fnm/mise); only `docs/` currently overrides it. Bump per app deliberately — add an app-level file when one must differ.
+- `engines.node` in an app's `package.json` is the deployer-visible floor (enforced by npm at install; the Docker base image pins the exact version). Keep it honest: it must satisfy the strictest dep requirement. Apps without a Docker deploy (docs/) may omit it.
 - `engine-strict` is on in each app's `.npmrc`; do not bypass it.

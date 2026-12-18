@@ -59,19 +59,6 @@ export interface PrestationStep extends Struct.ComponentSchema {
   };
 }
 
-export interface PrestationTestimonial extends Struct.ComponentSchema {
-  collectionName: 'components_prestation_testimonials';
-  info: {
-    displayName: 'Testimonial';
-    icon: 'quote';
-  };
-  attributes: {
-    author: Schema.Attribute.String;
-    image: Schema.Attribute.Media<'images'>;
-    quote: Schema.Attribute.Text & Schema.Attribute.Required;
-  };
-}
-
 export interface SharedSocialLink extends Struct.ComponentSchema {
   collectionName: 'components_shared_social_links';
   info: {
@@ -94,7 +81,6 @@ declare module '@strapi/strapi' {
       'prestation.detail': PrestationDetail;
       'prestation.formule': PrestationFormule;
       'prestation.step': PrestationStep;
-      'prestation.testimonial': PrestationTestimonial;
       'shared.social-link': SharedSocialLink;
     }
   }

@@ -45,6 +45,7 @@ jobs:
             ${{ env.REGISTRY }}/atelier-limoun-site:${{ github.ref_name == 'main' && 'release' || 'latest' }}
           build-args: |
             STRAPI_URL=${{ inputs.strapi_url || (github.ref_name == 'main' && 'https://cms.atelierlimoun.fr' || 'https://staging-cms.atelierlimoun.fr') }}
+            REBUILD_ID=${{ github.run_id }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
       - name: Trigger Dokploy redeploy

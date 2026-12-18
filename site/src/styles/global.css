@@ -1418,3 +1418,483 @@ body[data-wallpaper] > footer p {
   flex: none;
   align-self: center;
 }
+
+/* --------------------------------------------------------------------------
+   Scroll-drawn "Fonctionnement" thread (Steps.astro). The single pen stroke of
+   assets/path.svg is inlined with pathLength=1; the section server-renders
+   fully drawn (--p defaults to 1) and the Motion island scrubs --p by scroll
+   position within the pinned track, driving the dash reveal and the card
+   appearances from that one custom property. No-JS and reduced-motion
+   visitors keep the static full drawing.
+-------------------------------------------------------------------------- */
+/* The track is the scroll range the drawing scrubs through: 320svh tall with
+   the stage sticky inside, so the animation is part of the page's own scroll
+   journey (scrollbar included) instead of an input hijack. */
+.steps-track {
+  position: relative;
+  height: 320svh;
+}
+
+.steps-stage {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  /* lvh (largest viewport) never changes during a session, so the stage does
+     not resize when mobile browser bars collapse/expand mid-scroll — dvh would
+     track them and make every % positioned card and the thread drift against
+     the text. lvh >= the visible viewport always, so neighbors can never peek
+     past the edges either (the bars-shown strip just sits behind the chrome).
+     svh stays as the fallback for engines without lvh. */
+  height: 100svh;
+
+  @supports (height: 100lvh) {
+    height: 100lvh;
+  }
+
+  overflow: clip;
+  /* Headroom above the pinned title, cancelled by an equal negative margin so
+     the flow gap to the previous section stays the standard section rhythm
+     (mt-16/20 in Base.astro) — the stage band is the same cream, invisible. */
+  --steps-pin-top: clamp(1.5rem, 5vh, 3rem);
+  /* Gap reserved under the pinned title; on mobile the artwork box is sized
+     against it so the thread can never bleed past the stage bottom. */
+  --steps-title-gap: clamp(2rem, 7vh, 3.5rem);
+  margin-top: calc(var(--steps-pin-top) * -1);
+  padding-top: var(--steps-pin-top);
+  /* The auto-centered scene holds the artwork box; the card layout itself is
+     ink-free and roughly symmetrical above and below it, so only a slight
+     downward bias is needed for the visual mass to read optically centered. */
+  padding-bottom: clamp(0rem, 4vh, 3rem);
+}
+
+/* The heading pins with the drawing: title + thread fill exactly one viewport,
+   no scroll-past gap. */
+.steps-title {
+  margin: 0;
+  text-align: center;
+}
+
+@media (max-width: 47.9375rem) {
+  /* Cards start at scene y 0 on mobile, so the title needs its own air. */
+  .steps-title {
+    margin-bottom: var(--steps-title-gap);
+  }
+}
+
+.steps-scene {
+  position: relative;
+  width: min(94vw, 80rem);
+  margin: auto;
+}
+
+.steps-svg {
+  display: block;
+  width: 100%;
+}
+
+.steps-svg svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* The inlined path.svg carries pathLength=1, so dash lengths are fractions of
+   the whole stroke: --p (draw progress) reveals exactly that much of the
+   thread. The artist's stroke starts at the right edge, so the engine marks
+   data-reveal="end" to draw from the other tip (left to right, the story
+   order). Default --p = 1: fully drawn without JS or under reduced motion. */
+.steps-thread path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: calc((1 - var(--p, 1)) * 1px);
+}
+
+[data-reveal="end"] .steps-thread path {
+  stroke-dashoffset: calc((var(--p, 1) - 1) * 1px);
+}
+
+.steps-card-num {
+  font-size: 0.6875rem;
+  letter-spacing: 0.2em;
+  color: var(--color-gold);
+  font-variant-numeric: tabular-nums;
+}
+
+.steps-card strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 400;
+  line-height: 1.15;
+}
+
+.steps-trail .steps-card p {
+  margin: 0.25rem 0 0;
+  color: var(--color-taupe);
+  font-size: 0.75rem;
+  line-height: 1.45;
+}
+
+/* Desktop: the cards float over the artwork, next to their leaf node.
+   Positions avoid the ink entirely (raster-searched against path.svg);
+   re-verify both breakpoints if the artwork is replaced. */
+.steps-cards {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.steps-float {
+  display: none;
+}
+
+.steps-card {
+  position: absolute;
+  left: var(--card-x);
+  top: var(--card-y);
+  width: 16rem;
+  max-width: 34%;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.75rem;
+  background: color-mix(in oklab, var(--color-cream) 90%, transparent);
+  /* --t is the ink threshold, set by the island; unset (no-JS) reveals all. */
+  opacity: clamp(0, calc((var(--p, 1) - var(--t, -99) - 0.01) * 14), 1);
+  translate: 0 calc((1 - clamp(0, calc((var(--p, 1) - var(--t, -99) - 0.01) * 14), 1)) * 1.25rem);
+}
+
+/* Until the island reports the webfonts settled, hold card text hidden so it
+   never re-wraps mid-reveal when the real faces swap in (see steps-trail.ts).
+   The thread itself is metric-independent and draws immediately. */
+.steps-trail[data-fonts="pending"] .steps-card {
+  visibility: hidden;
+}
+
+.steps-card:nth-child(1) {
+  --card-x: 0%;
+  --card-y: 54%;
+}
+
+.steps-card:nth-child(2) {
+  --card-x: 21%;
+  --card-y: -16%;
+}
+
+.steps-card:nth-child(3) {
+  --card-x: 57%;
+  --card-y: -16%;
+}
+
+.steps-card:nth-child(4) {
+  --card-x: 75%;
+  --card-y: 59%;
+}
+
+.steps-hint {
+  position: absolute;
+  bottom: 1.25rem;
+  left: 50%;
+  translate: -50%;
+  margin: 0;
+  font-size: 0.6875rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--color-taupe);
+  opacity: clamp(0, calc((0.06 - var(--p, 1)) * 30), 1);
+}
+
+.steps-hint-arrow {
+  display: inline-block;
+  animation: steps-nudge 1.6s ease-in-out infinite;
+}
+
+@keyframes steps-nudge {
+  50% {
+    translate: 0 0.3rem;
+  }
+}
+
+/* Mobile: the same composition turned vertical. A square box rotated 90 degrees
+   fills the scene with the top-to-bottom thread; the artwork's dense lower half
+   (rotated to the left side) leaves usable pockets mid-right and bottom-left,
+   so cards dock there alternating sides — and only one (briefly two, mid
+   crossfade) is on screen: each fades out as the next step reveals, keeping the
+   tight gutters readable. Positions/densities raster-searched against the
+   rotated stroke at 375px — re-verify at 320/430 if artwork or typography
+   changes. */
+@media (max-width: 47.9375rem) {
+  .steps-scene {
+    position: relative;
+    flex: 1;
+    width: 100%;
+    min-height: 0;
+    margin: 0;
+  }
+
+  .steps-svg {
+    position: absolute;
+    top: 50%;
+    left: calc(50% - 4%);
+    /* Sized to the slot below the title, not a vh percentage: a 88svh square
+       centered in a shorter scene overflows both ends and the stage clips the
+       thread's tail flat. The 714px cap keeps tall screens from over-scaling;
+       subtracting the title line and stage bottom padding leaves ~2px inset.
+       lvh (not dvh) so the square matches the stage's fixed session height
+       instead of rescaling when mobile browser bars collapse mid-gesture. */
+    width: min(calc(100svh - var(--steps-pin-top) - var(--steps-title-gap) - 4rem), 714px);
+
+    @supports (height: 100lvh) {
+      width: min(calc(100lvh - var(--steps-pin-top) - var(--steps-title-gap) - 4rem), 714px);
+    }
+    aspect-ratio: 1;
+    translate: -50% -50%;
+    rotate: 90deg;
+  }
+
+  .steps-svg svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Shaped text areas: no box — the card is transparent and a floated
+     shape-outside spacer, traced to the thread's intrusion outline in that
+     zone (raster profiles), pushes the lines around the stem, so each step's
+     text occupies the pocket beside the drawing. Wrapper top+bottom pairs
+     give the height the float percentages resolve against. */
+  .steps-card {
+    width: auto;
+    max-width: none;
+    padding: 0.3rem 0.5rem;
+    background: transparent;
+  }
+
+  .steps-float {
+    display: block;
+    height: 100%;
+    shape-margin: 9px;
+  }
+
+  .steps-card strong {
+    font-size: 1.0625rem;
+  }
+
+  .steps-trail .steps-card p {
+    font-size: 0.6875rem;
+    line-height: 1.45;
+  }
+
+  .steps-card:nth-child(1) {
+    --card-x: 1%;
+    --card-y: 0%;
+    bottom: 50%;
+    width: 56%;
+  }
+
+  /* Papeterie only: its step-1 copy sits a touch higher in the pocket. */
+  [data-prestation="papeterie"] .steps-card:nth-child(1) {
+    --card-y: -4%;
+  }
+
+  .steps-card:nth-child(1) .steps-float {
+    float: right;
+    width: 64%;
+    shape-outside: polygon(
+      100% 0,
+      100% 33%,
+      69% 42%,
+      53% 50%,
+      8% 56%,
+      8% 68%,
+      45% 76%,
+      55% 84%,
+      67% 92%,
+      100% 100%
+    );
+  }
+
+  .steps-card:nth-child(2) {
+    --card-x: auto;
+    --card-y: 9%;
+    right: 0.25rem;
+    bottom: 47%;
+    width: 56%;
+  }
+
+  .steps-card:nth-child(2) .steps-float {
+    float: left;
+    width: 54%;
+    shape-outside: polygon(
+      0 0,
+      100% 0,
+      100% 16%,
+      82% 24%,
+      45% 33%,
+      0 42%,
+      0 73%,
+      37% 82%,
+      40% 91%,
+      0 100%
+    );
+  }
+
+  .steps-card:nth-child(3) {
+    --card-x: auto;
+    --card-y: 53%;
+    right: 0.25rem;
+    bottom: 0;
+    width: 56%;
+  }
+
+  .steps-card:nth-child(3) .steps-float {
+    float: left;
+    width: 38%;
+    shape-outside: polygon(
+      0 0,
+      100% 0,
+      100% 12%,
+      0 16%,
+      0 41%,
+      14% 49%,
+      29% 57%,
+      43% 65%,
+      57% 73%,
+      71% 80%,
+      81% 88%,
+      81% 96%,
+      0 100%
+    );
+  }
+
+  .steps-card:nth-child(4) {
+    --card-x: 1%;
+    --card-y: 68%;
+    bottom: 0;
+    width: 60%;
+  }
+
+  .steps-card:nth-child(4) .steps-float {
+    float: right;
+    width: 75%;
+    shape-outside: polygon(
+      100% 0,
+      46% 1%,
+      48% 8%,
+      52% 15%,
+      58% 22%,
+      68% 30%,
+      73% 38%,
+      80% 55%,
+      87% 65%,
+      93% 75%,
+      100% 85%,
+      100% 100%
+    );
+  }
+}
+
+/* Short phones: the scene is too shallow for the standard card type — the
+   column sums (L: c1+c4, R: c2+c3) would spill past the stage bottom. Smaller
+   type keeps every card inside, positions re-packed for the shallower scene.
+   Keyed on [data-compact] (measured once at init by the island), NOT a live
+   height media query: mobile bars collapsing mid-scroll would flip the type
+   sizes under the reader. */
+@media (max-width: 47.9375rem) {
+  [data-compact] .steps-card strong {
+    font-size: 0.8125rem;
+  }
+
+  [data-compact] .steps-card p {
+    font-size: 0.5rem;
+    line-height: 1.3;
+  }
+
+  [data-compact] .steps-card:nth-child(1) {
+    --card-y: 0%;
+  }
+
+  [data-compact][data-prestation="papeterie"] .steps-card:nth-child(1) {
+    --card-y: -3%;
+  }
+
+  [data-compact] .steps-card:nth-child(2) {
+    --card-y: 10%;
+  }
+
+  [data-compact] .steps-card:nth-child(3) {
+    --card-y: 42%;
+  }
+
+  [data-compact] .steps-card:nth-child(4) {
+    /* Top + bottom stay definite so the float's % height still resolves. */
+    --card-y: 66%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* No pin travel to scroll through: the track collapses to the stage height
+     so visitors pass one static screen instead of 320svh of it. */
+  .steps-track {
+    height: auto;
+  }
+
+  .steps-hint {
+    display: none;
+  }
+
+  .steps-float {
+    display: none;
+  }
+
+  .steps-hint-arrow {
+    animation: none;
+  }
+
+  /* Static fallback: full drawing with every card visible... */
+  .steps-card {
+    opacity: 1;
+    translate: none;
+  }
+
+  /* ...and on mobile, where the sequential pockets cannot hold four texts at
+     once, the steps fall back to a compact drawing with a stacked list below,
+     and the section scrolls in normal flow. */
+  @media (max-width: 47.9375rem) {
+    .steps-stage {
+      height: auto;
+      padding-bottom: 4rem;
+    }
+
+    .steps-scene {
+      display: flex;
+      flex: none;
+      flex-direction: column;
+      align-items: center;
+      min-height: 0;
+    }
+
+    .steps-svg {
+      position: relative;
+      top: auto;
+      left: auto;
+      translate: none;
+      width: min(52svh, 420px);
+    }
+
+    .steps-cards {
+      position: relative;
+      display: grid;
+      gap: 0.875rem;
+      width: 100%;
+      max-width: 28rem;
+      margin: 1rem auto 0;
+    }
+
+    .steps-card {
+      position: static;
+      width: auto;
+      max-width: none;
+    }
+  }
+}

@@ -90,7 +90,7 @@ if (folder) {
     </div>
   </section>
 
-  <Steps steps={prestation.steps ?? []} title={stepsTitle} />
+  <Steps steps={prestation.steps ?? []} title={stepsTitle} prestationSlug={prestation.slug} />
   <Offres
     formules={prestation.formules ?? []}
     formulesTitle={formulesTitle}

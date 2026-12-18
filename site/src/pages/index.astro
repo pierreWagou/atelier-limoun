@@ -107,12 +107,6 @@ const stageImages =
       <section aria-label={prestationsTitle}>
         <h2 class="section-title relative z-[1] -mb-[1.4rem] text-[3.5rem] leading-[1.05]">{prestationsTitle}</h2>
         <div class="band bg-sage px-[calc(50vw_-_50%)] pt-12 pb-14">
-          {intro && (
-            <div
-              class="content mx-auto max-w-[60.75rem] mb-8 text-center text-cream text-[1rem] leading-[1.4]"
-              set:html={renderCmsContent(intro)}
-            />
-          )}
           <ul class="grid justify-center items-stretch gap-6 p-0 m-0 list-none grid-cols-[repeat(auto-fit,minmax(min(16rem,100%),20rem))]">
             {prestations.map((prestation) => (
               <li class="h-full">

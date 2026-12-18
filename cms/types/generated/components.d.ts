@@ -80,7 +80,7 @@ export interface SharedSocialLink extends Struct.ComponentSchema {
   };
   attributes: {
     network: Schema.Attribute.Enumeration<
-      ['instagram', 'facebook', 'pinterest', 'other']
+      ['instagram', 'email', 'facebook', 'pinterest', 'mariages', 'other']
     > &
       Schema.Attribute.Required;
     url: Schema.Attribute.String & Schema.Attribute.Required;

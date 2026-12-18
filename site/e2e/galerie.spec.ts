@@ -8,5 +8,5 @@ test('galerie index hangs every photo on the museum wall', async ({ page }) => {
 
 test('legacy galerie detail URLs 404', async ({ page }) => {
   await page.goto('/galerie/exemple-de-galerie');
-  await expect(page.getByRole('heading', { level: 1, name: 'Page introuvable' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: '404' })).toBeVisible();
 });

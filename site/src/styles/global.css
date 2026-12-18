@@ -190,6 +190,49 @@ body[data-wallpaper] > header a:has(> img) {
   backdrop-filter: blur(8px) saturate(1.25);
 }
 
+/* Fit-viewport pages (404): the document never scrolls — body is exactly
+   one viewport tall (svh, so mobile browser bars never resize it) and the
+   chrome keeps its natural height while main takes the rest. Main is a
+   size container: page content sizes itself in cqh units against the
+   space actually left, and margin auto centers it when it is shorter. */
+body[data-fit] {
+  height: 100vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+@supports (height: 100svh) {
+  body[data-fit] {
+    height: 100svh;
+  }
+}
+
+body[data-fit] > header,
+body[data-fit] > footer {
+  flex: none;
+}
+
+body[data-fit] > main {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  container-type: size;
+  overflow: hidden;
+  /* mx-auto would shrink-wrap the flex item (size containment ignores
+     contents); pin a definite centered width instead — max-w-shell caps it. */
+  align-self: center;
+  width: 100%;
+  margin-inline: 0;
+  padding-top: 1rem;
+  padding-bottom: 1rem;
+}
+
+body[data-fit] > main > section {
+  margin-block: auto;
+}
+
 @layer components {
   .content img {
     margin: 1.5rem 0;
@@ -1829,6 +1872,26 @@ body[data-wallpaper] > footer p {
   [data-compact] .steps-card:nth-child(4) {
     /* Top + bottom stay definite so the float's % height still resolves. */
     --card-y: 66%;
+  }
+}
+
+/* Hide-until-armed: the scene (drawing + cards) server-renders fully drawn
+   (the no-JS/RM fallback), and the island snaps it to the scroll state when
+   it boots — on slow connections that flash of finished drawing was visible.
+   The title stays painted (it never changes state). An inline script flags
+   <html> before first paint; the island clears the flag after applying its
+   initial state. Noscript overrides to visible instantly, and the fail-open
+   animation reveals the static fallback after 2s if the island never boots.
+   Kept last in the steps block so its higher specificity descends into no
+   later steps rule. */
+html[data-trail-waiting] .steps-scene {
+  visibility: hidden;
+  animation: steps-failopen 0s linear 2s forwards;
+}
+
+@keyframes steps-failopen {
+  to {
+    visibility: visible;
   }
 }
 

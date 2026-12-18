@@ -158,6 +158,8 @@ export function initStepsTrail() {
   };
 
   if (!reduce.matches) arm();
+  // Initial state is applied (or the static RM state needs none): reveal.
+  delete document.documentElement.dataset.trailWaiting;
   reduce.addEventListener('change', () => (reduce.matches ? disarm() : arm()));
   draw.on('change', render);
   addEventListener('resize', () => {

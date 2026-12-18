@@ -1,4 +1,6 @@
 ---
+import gloockUrl from '@fontsource/gloock/files/gloock-latin-400-normal.woff2?url';
+import manropeUrl from '@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2?url';
 import '../styles/global.css';
 import SocialLinks from '../components/SocialLinks.astro';
 import type { StrapiEntity, StrapiPrestation } from '../lib/strapi';
@@ -92,6 +94,11 @@ const fullTitle = isHome
     <title>{fullTitle}</title>
     {metaDescription && <meta name="description" content={metaDescription} />}
     <link rel="canonical" href={canonical} />
+    <!-- Preload the faces the steps section typesets in: with font-display: swap
+         they would otherwise arrive after first paint on slow mobile networks
+         and visibly re-wrap the shaped cards. -->
+    <link rel="preload" href={gloockUrl} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={manropeUrl} as="font" type="font/woff2" crossorigin />
     <meta property="og:type" content={type} />
     <meta property="og:site_name" content={siteName} />
     <meta property="og:title" content={fullTitle} />

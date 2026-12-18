@@ -157,6 +157,9 @@ const pageHero = page ? (mediaUrl(page.heroImage) ?? undefined) : undefined;
       <section class="text-center">
         <h1 class="mt-0 text-[2.5rem] md:text-[3.5rem] leading-[1.05]">{heroTitle}</h1>
         {home.heroBaseline && <p class="text-[1rem] leading-[1.4]">{home.heroBaseline}</p>}
+        {home.intro && (
+          <div class="content mx-auto max-w-[60.75rem] text-[1rem] leading-[1.6]" set:html={renderCmsContent(home.intro)} />
+        )}
         {hero && (
           <img
             src={hero}
@@ -174,12 +177,6 @@ const pageHero = page ? (mediaUrl(page.heroImage) ?? undefined) : undefined;
         <section aria-label={home.prestationsTitle ?? 'Prestations'}>
           <h2 class="section-title relative z-[1] -mb-[1.4rem] text-[3.5rem] leading-[1.05]">{home.prestationsTitle ?? 'Prestations'}</h2>
           <div class="band bg-sage px-[calc(50vw_-_50%)] pt-12 pb-14">
-            {home.intro && (
-              <div
-                class="content mx-auto max-w-[60.75rem] mb-8 text-center text-cream text-[1rem] leading-[1.4]"
-                set:html={renderCmsContent(home.intro)}
-              />
-            )}
             <ul class="grid justify-center items-stretch gap-6 p-0 m-0 list-none grid-cols-[repeat(auto-fit,minmax(min(16rem,100%),20rem))]">
               {homePrestations.map((entry) => (
                 <li class="h-full">

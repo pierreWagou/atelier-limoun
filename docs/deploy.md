@@ -598,7 +598,21 @@ Alternative (UI-only, no env): Strapi admin → Settings → Webhooks → create
 
 IndexNow (push, no polling): every publish also POSTs the page URL to `https://api.indexnow.org/IndexNow` with `INDEXNOW_KEY` (`cms/src/api/shared/indexnow.ts`, same lifecycle guard as the rebuild). Staging has no key, so it stays silent; prod notifies Bing/Yandex/Naver/Seznam within minutes. No Google — it doesn't participate, Search Console covers that lane.
 
-## 5. CMS security
+## 5. Tagged releases (single lockstep version)
+
+One version for the whole repo — site, CMS, and the schema contract between them ship as one release; `docs/` rides along (its deploy builds from the same tagged commit) but never triggers a bump by itself.
+
+- **Tag**: annotated `vMAJOR.MINOR.PATCH` on a commit already promoted to `main` (the release workflow refuses anything else, annotated reflogs included). Push the tag → `release.yml` builds both images (`:vX.Y.Z` + `:release` + `:<sha>`), redeploys prod via the Dokploy hooks, and publishes one GitHub Release (notes scoped since the previous `v*` tag).
+- **Bump policy** (`mise run release:next` computes it from paths changed since the last tag; `scripts/release-next.sh`):
+  - `cms/src`, `cms/config`, `cms/database` changed → **minor** (schema/code risk floor)
+  - site-only or dependency-only → **patch**
+  - **manual major** — breaking schema removals, framework majors, redesign/launch milestones (`scripts/release-next.sh major`, or pass an explicit `vX.Y.Z`)
+  - docs/CI/ansible-only → no release
+- **package.json `version` fields are not the release version** (private apps, never published; they intentionally drift). The git tag is the only version; images also carry it so prod can later be pinned by `:vX.Y.Z` instead of the moving `:release` alias (rollback = repin the previous version).
+- Never retag or move a published version — a fix ships as the next patch. Legacy lightweight tags `0.0.1`/`0.0.2` (Oct 2026 setup) predate this scheme and are inert.
+- Release flow: promote `staging` → `main`, wait for CI/builds green, then `v=$(mise run --silent release:next)` → `git tag -a "$v" -m "…" && git push origin "$v"`.
+
+## 6. CMS security
 
 `cms.atelierlimoun.fr` is reachable only through the tunnel (no public origin
 IP, no open web ports) and protected by the Strapi login. Additionally:
@@ -609,7 +623,7 @@ IP, no open web ports) and protected by the Strapi login. Additionally:
   bot traffic becomes a problem,
 - The CMS public permissions only allow **reading** published content (no writes).
 
-## 6. Backups
+## 7. Backups
 
 - Weekly Postgres dump: `docker exec <postgres-container> pg_dump -U <user> <db> | gzip > backup-$(date +%F).sql.gz` (user/db from the Dokploy `postgres` service's env)
 - Strapi uploads (`cms/public/uploads`) live on the app's volume — include them in the backup.

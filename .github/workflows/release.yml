@@ -1,0 +1,86 @@
+name: "Release"
+
+# One lockstep release for the whole repo: pushing an annotated vX.Y.Z tag
+# on a main commit builds both images with that version tag, deploys via
+# the prod Dokploy hooks (inside the called workflows), then publishes a
+# single GitHub Release. Bump policy: mise run release:next (deploy.md §5).
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: write
+  packages: write
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: verify tag
+    runs-on: ubuntu-latest
+    outputs:
+      previous_tag: ${{ steps.prev.outputs.previous_tag }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Tag must be annotated, semver, and on main
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          if ! printf '%s' "$TAG" | grep -Eq '^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'; then
+            echo "::error::tag '$TAG' is not vMAJOR.MINOR.PATCH"
+            exit 1
+          fi
+          type="$(git cat-file -t "refs/tags/${TAG}")"
+          if [ "$type" != "tag" ]; then
+            echo "::error::tag '$TAG' is lightweight ($type); cut releases with git tag -a"
+            exit 1
+          fi
+          git fetch origin '+refs/heads/main:refs/remotes/origin/main'
+          if ! git merge-base --is-ancestor "${GITHUB_SHA}" origin/main; then
+            echo "::error::tagged commit ${GITHUB_SHA} is not on main — promote first, then tag"
+            exit 1
+          fi
+      - name: Previous release tag (for release notes)
+        id: prev
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          prev="$(git tag --list 'v*.*.*' --sort=-v:refname | grep -vx "$TAG" | head -n1 || true)"
+          echo "previous_tag=${prev}" >> "$GITHUB_OUTPUT"
+
+  build-site:
+    name: package site
+    needs: verify
+    uses: ./.github/workflows/build-site.yml
+    with:
+      release_tag: ${{ github.ref_name }}
+      strapi_url: https://cms.atelierlimoun.fr
+    secrets: inherit
+
+  build-cms:
+    name: package cms
+    needs: verify
+    uses: ./.github/workflows/build-cms.yml
+    with:
+      release_tag: ${{ github.ref_name }}
+    secrets: inherit
+
+  release:
+    name: github release
+    needs: [verify, build-site, build-cms]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          PREVIOUS_TAG: ${{ needs.verify.outputs.previous_tag }}
+        run: |
+          args=(--repo "$GITHUB_REPOSITORY" --title "$TAG" --generate-notes --verify-tag)
+          if [ -n "$PREVIOUS_TAG" ]; then args+=(--notes-start-tag "$PREVIOUS_TAG"); fi
+          gh release create "$TAG" "${args[@]}"

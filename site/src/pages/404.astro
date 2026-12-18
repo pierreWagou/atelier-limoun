@@ -1,13 +1,52 @@
 ---
 import Base from '../layouts/Base.astro';
+import { getUploadFile, mediaUrl } from '../lib/strapi';
+
+// Lemon illustration between the two 4s, resolved by exact media name
+// (same build-time named-asset pattern as the citron-noir wallpaper):
+// missing in the CMS simply leaves the bare "44".
+const lemonFile = await getUploadFile('404').catch(() => undefined);
+const lemonUrl = lemonFile?.name?.toLowerCase() === '404' ? mediaUrl(lemonFile) : undefined;
 ---
 
-<Base title="Page introuvable">
-  <section>
-    <h1 class="mt-0 text-[2.5rem] leading-[1.05]">Page introuvable</h1>
-    <p>Cette page n'existe pas ou plus.</p>
-    <p>
-      <a href="/">Retour à l'accueil</a> · <a href="/galerie">Voir la galerie</a>
-    </p>
+<Base title="Page introuvable" fitViewport>
+  <section class="flex flex-col items-center text-center">
+    {/* Penpot 404: giant 4s straddling the lemon. The uploaded PNG is a wide
+        transparent frame, so the lemon is shown zoom-cropped like in Penpot
+        (240% wide, centered on its own bbox) inside the 420/357 slot. Sizes
+        cap by width (Penpot 375/1440 specs) and by the fit-viewport main
+        container height (cqh), so the composition always fits the screen. */}
+    <h1
+      aria-label="404"
+      class="m-0 flex items-center justify-center font-display leading-[1.6] text-ink text-[clamp(3.5rem,min(24vw,42cqh),15.625rem)]"
+    >
+      <span aria-hidden="true">4</span>
+      {lemonUrl && (
+        <span
+          aria-hidden="true"
+          class="relative -mx-2 block aspect-[420/357] w-[clamp(6rem,min(44vw,78cqh),26.25rem)] shrink-0 translate-y-3 overflow-hidden md:-mx-5 md:translate-y-8"
+        >
+          <img
+            src={lemonUrl}
+            alt=""
+            width="2240"
+            height="1264"
+            class="absolute top-1/2 left-1/2 h-auto w-[240%] max-w-none -translate-x-1/2 -translate-y-1/2 rounded-none"
+          />
+        </span>
+      )}
+      <span aria-hidden="true">4</span>
+    </h1>
+    <div class="flex flex-col items-center gap-[clamp(0.625rem,7cqh,1.25rem)]">
+      <p class="m-0 text-[clamp(0.75rem,min(4.267vw,7cqh),1.5rem)] leading-[1.6] text-balance text-ink">
+        Oups.. la page que vous recherchez n'existe pas
+      </p>
+      <a
+        href="/"
+        class="inline-flex items-center justify-center rounded-full bg-taupe px-[1.875rem] py-[0.625rem] text-[0.875rem] leading-[1.2] tracking-[0.04em] text-cream uppercase no-underline"
+      >
+        Retour à l'atelier
+      </a>
+    </div>
   </section>
 </Base>

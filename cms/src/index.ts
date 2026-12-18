@@ -94,8 +94,11 @@ async function seedDemoContent({ strapi }: { strapi: Core.Strapi }) {
           siteName: 'Atelier Limoun',
           tagline: 'Créations artisanales',
           contactEmail: 'contact@atelierlimoun.fr',
-          footerText: 'Atelier Limoun — tous droits réservés',
-          socialLinks: [{ network: 'instagram', url: 'https://instagram.com/atelier.limoun' }],
+          footerText: 'Tous droits réservés',
+          socialLinks: [
+            { network: 'instagram', url: 'https://instagram.com/atelier.limoun' },
+            { network: 'email', url: 'contact@atelierlimoun.fr' },
+          ],
           galleryTitle: 'Galerie',
           ctaTitle: 'Une question ?',
           ctaSubtitle:

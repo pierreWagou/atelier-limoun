@@ -8,7 +8,7 @@
     "network": {
       "type": "enumeration",
       "required": true,
-      "enum": ["instagram", "facebook", "pinterest", "other"],
+      "enum": ["instagram", "email", "facebook", "pinterest", "mariages", "other"],
       "description": "Réseau : choisit l'icône affichée."
     },
     "url": {

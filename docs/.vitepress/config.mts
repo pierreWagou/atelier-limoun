@@ -32,9 +32,8 @@ export default withMermaid(
         'link',
         {
           rel: 'icon',
-          type: 'image/png',
-          sizes: '32x32',
-          href: `${process.env.VITEPRESS_BASE ?? '/'}favicon-32x32.png`,
+          type: 'image/x-icon',
+          href: `${process.env.VITEPRESS_BASE ?? '/'}favicon.ico`,
         },
       ],
     ],

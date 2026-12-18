@@ -412,7 +412,7 @@ Env (secrets never committed — `.env.example` holds placeholders only):
 | `DATABASE_HOST/PORT/NAME/USERNAME/PASSWORD` | from the `postgres` service |
 | `APP_KEYS`, `JWT_SECRET` | fresh `openssl rand -hex 16` (APP_KEYS: two comma-separated) |
 | `API_TOKEN_SALT`, `ADMIN_JWT_SECRET`, `TRANSFER_TOKEN_SALT` | fresh `openssl rand -hex 16` each |
-| `SITE_REBUILD_URL` (+ optional `SITE_REBUILD_TOKEN`) | the site app's Dokploy deploy hook — see §4 |
+| `SITE_REBUILD_URL` (+ `SITE_REBUILD_TOKEN`, or `GITHUB_APP_*` — see §4) | the site app's Dokploy deploy hook — see §4 |
 | `CLIENT_URL` | frontend opened by the admin Preview button: `https://staging.atelierlimoun.fr` on staging CMS, `https://atelierlimoun.fr` on prod CMS |
 | `PREVIEW_SECRET` | shared with the site `PREVIEW_SECRET` — signed into preview URLs (`/preview?url=…&secret=…&status=…`). Unset = Preview button disabled |
 | `INDEXNOW_KEY` | push-on-publish key (Bing et al, not Google — prod only, staging stays dormant). Doubles as the `<key>.txt` key-file name served at the site root. Verify live: `curl -s -o /dev/null -w '%{http_code}' https://atelierlimoun.fr/<key>.txt` (from `.env.example`, never committed with a value) |
@@ -568,8 +568,15 @@ on the `cms` app:
 - `SITE_REBUILD_URL` = `https://api.github.com/repos/pierreWagou/atelier-limoun/actions/workflows/build-site.yml/dispatches`
   with body `{"ref":"staging"}` on staging
   (`"ref":"main"` on prod — set `SITE_REBUILD_REF` per CMS accordingly)
-- `SITE_REBUILD_TOKEN` = fine-grained PAT with Actions:read/write on this
-  repo (required Bearer — the dispatches API has no anonymous path)
+- **GitHub App auth** (2026-12): `GITHUB_APP_ID`, `GITHUB_APP_INSTALLATION_ID`,
+  `GITHUB_APP_PRIVATE_KEY` (PEM as one line, literal `\n`). The App
+  (`Atelier Limoun Rebuild`, personal install, this repo only) holds exactly
+  Actions:read/write + Metadata:read, no webhook — dispatches show it as the
+  run's actor instead of a human PAT owner. `rebuild.ts` signs a short RS256
+  JWT (Node `crypto`, no dep) and caches the 1h installation token.
+- `SITE_REBUILD_TOKEN` = fine-grained PAT — **legacy fallback**, used only
+  when App auth is unconfigured or fails (rollout safety + old-image rollback).
+  Delete the env var once both lanes dispatch as the App, then revoke the PAT.
 
 Checkpoint (verify once at first deploy): the hook's accepted
 method/auth/body vs `rebuild.ts`'s POST + optional Bearer — adapt

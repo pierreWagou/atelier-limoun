@@ -729,24 +729,9 @@ async function announceBuild({ strapi }: { strapi: Core.Strapi }) {
   try {
     if ((await store.get()) === buildSha) return;
 
-    const url = process.env.SITE_REBUILD_URL;
-    if (!url) {
-      strapi.log.info('Skipping site rebuild announce: SITE_REBUILD_URL is not set');
-      return;
-    }
-    const token = process.env.SITE_REBUILD_TOKEN;
-    const ref = process.env.SITE_REBUILD_REF ?? 'staging';
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      body: JSON.stringify({ ref }),
-    });
-    if (!res.ok) throw new Error(`dispatch failed: ${res.status} ${res.statusText}`);
+    if (!(await triggerSiteRebuild())) return; // already logs why it skipped/failed
     await store.set({ value: buildSha });
-    strapi.log.info(`Announced build ${buildSha} (ref ${ref}) for site rebuild`);
+    strapi.log.info(`Announced build ${buildSha} for site rebuild`);
   } catch (err) {
     strapi.log.error(`Site rebuild announce failed, will retry on next boot: ${err}`);
   }

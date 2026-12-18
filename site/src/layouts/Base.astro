@@ -59,6 +59,7 @@ const jsonLd = {
 const pages = Astro.props.previewPages ?? (await getPages().catch(() => []));
 const prestations = Astro.props.previewPrestations ?? (await getPrestations().catch(() => []));
 const contactHref = '/contact';
+const footerYear = new Date().getFullYear();
 
 // Labels come from the CMS (page/prestation nav labels, with titles as
 // fallback); order, casing and the fixed `Accueil` entry are presentation.
@@ -180,42 +181,20 @@ const fullTitle = isHome
     >
       <slot />
     </main>
-    <footer class="px-5 py-4 text-taupe text-[0.9rem]">
-      <div class="max-w-shell mx-auto flex items-end justify-between gap-4 max-[32rem]:flex-col max-[32rem]:items-center max-[32rem]:text-center">
-        <p class="m-0 flex-1 text-left max-[32rem]:text-center">{siteName}</p>
-        <div class="flex flex-col items-center gap-2">
-          {logo && (
-            <a href="/#mur" aria-label={siteName}>
-              <img src={logo} alt="" width="140" height="47" loading="lazy" class="block max-h-[2.25rem] w-auto" />
-            </a>
-          )}
-          <p class="m-0 flex gap-[0.9rem] justify-center items-center">
-            <SocialLinks links={global?.socialLinks} />
-            {global?.contactEmail && (
-              <a href={`mailto:${global.contactEmail}`} class="inline-flex items-center gap-[0.4rem] text-taupe hover:text-sage">
-            <svg
-              viewBox="0 0 24 24"
-              width="20"
-              height="20"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
-              <polyline points="22,6 12,13 2,6" />
-            </svg>
-            <span class="sr-only">{global.contactEmail}</span>
+    <footer class="px-2 py-4 text-[9px] text-ink md:px-[5px] md:text-sm">
+      <div class="flex flex-col items-center gap-4">
+        {logo && (
+          <a href="/#mur" aria-label={siteName}>
+            <img src={logo} alt="" width="94" height="36" loading="lazy" class="block h-9 w-auto" />
           </a>
         )}
-      </p>
+        <div class="flex w-full items-center justify-between">
+          <p class="m-0 flex-1 text-left">{siteName} {footerYear}</p>
+          <div class="flex items-center gap-[5px] md:gap-2.5">
+            <SocialLinks links={global?.socialLinks} />
+          </div>
+          <p class="m-0 flex-1 text-right">{global?.footerText ?? 'Tous droits réservés'}</p>
         </div>
-        <p class="m-0 flex-1 text-right max-[32rem]:text-center">
-          {global?.footerText ?? siteName}
-          {global?.contactPhone && <> · {global.contactPhone}</>}
-        </p>
       </div>
     </footer>
   </body>

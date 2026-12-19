@@ -377,6 +377,8 @@ export default factories.createCoreController(
         const intro = contact?.acknowledgementIntro?.trim();
         const outro = contact?.acknowledgementOutro?.trim();
         if (subject && intro && outro) {
+          const reference = entry.id ? String(entry.id) : entry.documentId.slice(-6).toUpperCase();
+          const uniqueSubject = `${subject} #${reference}`;
           const greeting = data.prenom ? `Bonjour ${data.prenom},` : 'Bonjour,';
           const recapText = recapEntries.length
             ? `Voici le récapitulatif de votre message :\n${recapEntries.map((e) => `${e.label} : ${e.value}`).join('\n')}`
@@ -396,7 +398,7 @@ export default factories.createCoreController(
           // the same thread even if the visitor never replies.
           await emailService.sendTemplatedEmail(
             {
-              from: 'Chloé — Atelier Limoun <chloe@atelierlimoun.fr>',
+              from: 'Atelier Limoun — Chloé <chloe@atelierlimoun.fr>',
               to: data.email,
               ...(ownerEmail ? { replyTo: ownerEmail, bcc: ownerEmail } : {}),
             },
@@ -406,7 +408,7 @@ export default factories.createCoreController(
               text: '<%= greeting %>\n\n<%= intro %>\n\n<%= recap %>\n\n<%= outro %>',
             },
             {
-              acknowledgementSubject: subject,
+              acknowledgementSubject: uniqueSubject,
               greeting,
               greetingHtml: escapeHtml(greeting),
               intro,

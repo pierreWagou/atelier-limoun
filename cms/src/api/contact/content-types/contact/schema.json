@@ -36,7 +36,7 @@
     },
     "acknowledgementSubject": {
       "type": "string",
-      "description": "Objet de l'email de confirmation envoyé au visiteur après l'envoi du formulaire ; vide = aucun email."
+      "description": "Objet de l'email de confirmation envoyé au visiteur après l'envoi du formulaire ; vide = aucun email. Le numéro de la demande (#id) est ajouté automatiquement à la fin."
     },
     "acknowledgementIntro": {
       "type": "text",

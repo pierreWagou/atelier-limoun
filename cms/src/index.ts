@@ -362,7 +362,7 @@ async function seedDemoPages({ strapi }: { strapi: Core.Strapi }) {
 // defaults; the submit controller skips the acknowledgement while any of
 // these is empty, which doubles as the owner's off-switch.
 const ACKNOWLEDGEMENT_DEFAULTS = {
-  acknowledgementSubject: 'Merci pour votre message — Atelier Limoun',
+  acknowledgementSubject: 'Atelier Limoun — Demande',
   acknowledgementIntro:
     'Merci pour votre message ! Je l’ai bien reçu — je reviens vers vous sous 2–3 jours ouvrés.',
   acknowledgementOutro:

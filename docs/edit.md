@@ -112,6 +112,8 @@ Les icônes du pied de page se gèrent aussi dans **Content** → **Global setti
 
 Chaque envoi du formulaire de contact arrive dans votre boîte email **et** dans **Content Manager** → **Message de contact** : cliquez une entrée pour lire tous les champs. Ne supprimez que les spams évidents — le reste est votre carnet de prospects.
 
+Le visiteur reçoit aussi un email de confirmation, envoyé à votre nom (`chloe@atelierlimoun.fr`) avec le récapitulatif de son message ; vous en recevez une copie dans votre boîte. Si le visiteur ne répond pas à cette confirmation, répondez à cette copie (**Répondre à tous**, retirez votre propre adresse du champ « À ») : votre réponse partira dans la même conversation. Les emails automatiques (confirmation et votre notification de nouvelle demande, envoyée depuis `notifications@atelierlimoun.fr`) peuvent se filtrer dans un dossier « Demandes du site ». L'objet et les textes de la confirmation se modifient dans **Content** → **Contact form** (champs d'email de confirmation) ; si vous les videz, plus aucun email n'est envoyé au visiteur. Dans la liste des messages, **notifiedAt** rempli signifie que votre email de notification est bien parti (vide = il a échoué, mais le message reste enregistré ici) ; **acknowledgedAt** dit la même chose pour l'email envoyé au visiteur.
+
 ## Prévisualiser une page
 
 Le bouton **Preview** (en haut de la page d'édition) ouvre la page telle qu'elle est en ligne — pratique pour vérifier le résultat. Il fonctionne sur les brouillons comme sur les contenus publiés.

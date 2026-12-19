@@ -109,6 +109,10 @@ run = "npm run dev --prefix docs"
 description = "Build the docs site for GitHub Pages"
 run = "npm run build --prefix docs"
 
+[tasks."release:next"]
+description = "Print the next lockstep release version (site=patch, cms code=minor; override major via ./scripts/release-next.sh major)"
+run = "./scripts/release-next.sh"
+
 [tasks."cms:setup"]
 description = "Fresh clone: wipe local DB, pull prod content, ensure dev admin"
 run = "./scripts/cms-setup.sh"

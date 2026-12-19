@@ -115,7 +115,12 @@ export function initStepsTrail() {
         if (d < nearest[k].d) nearest[k] = { d, f: reveal };
       });
     }
-    stops = nearest.map((n) => Math.max(0.004, n.f));
+    // Thresholds sit a calibrated lead before closest node approach so the
+    // card's perceived pop (mid-fade, ~0.046 of arc after its threshold —
+    // the CSS fade spans [t+0.01, t+0.08]) lands on the node centre itself:
+    // with no lead the card only became noticeable well after the leaf.
+    const ENTRY_LEAD = 0.045;
+    stops = nearest.map((n) => Math.max(0.004, n.f - ENTRY_LEAD));
     map = transform(STOP_KEYS, [0, 0, stops[0], stops[1], stops[2], stops[3], 1, 1], {
       clamp: true,
     });

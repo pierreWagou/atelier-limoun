@@ -42,6 +42,14 @@
     "submittedAt": {
       "type": "datetime",
       "required": true
+    },
+    "notifiedAt": {
+      "type": "datetime",
+      "description": "When the owner notification email was sent; empty if it failed or no recipient is configured"
+    },
+    "acknowledgedAt": {
+      "type": "datetime",
+      "description": "When the visitor acknowledgement email was sent; empty if it failed or acknowledgement copy is not configured"
     }
   }
 }

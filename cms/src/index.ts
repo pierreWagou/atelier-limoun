@@ -269,6 +269,7 @@ async function seedDemoContent({ strapi }: { strapi: Core.Strapi }) {
 
     if (await seedDemoPages({ strapi })) seeded = true;
     if (await seedContactForm({ strapi })) seeded = true;
+    await backfillContactAcknowledgement({ strapi });
     await backfillPrestationKickers({ strapi });
     await backfillPrestationDetails({ strapi });
     if (await seedPrestations({ strapi })) seeded = true;
@@ -356,6 +357,18 @@ async function seedDemoPages({ strapi }: { strapi: Core.Strapi }) {
   return seeded;
 }
 
+// Visitor acknowledgement email copy (contact single type). Shared by the
+// seed and the backfill below so fresh and existing databases get the same
+// defaults; the submit controller skips the acknowledgement while any of
+// these is empty, which doubles as the owner's off-switch.
+const ACKNOWLEDGEMENT_DEFAULTS = {
+  acknowledgementSubject: 'Merci pour votre message — Atelier Limoun',
+  acknowledgementIntro:
+    'Merci pour votre message ! Je l’ai bien reçu — je reviens vers vous sous 2–3 jours ouvrés.',
+  acknowledgementOutro:
+    'Vous pouvez répondre directement à cet email pour ajouter des précisions.\n\nÀ très vite,\nAtelier Limoun',
+};
+
 async function seedContactForm({ strapi }: { strapi: Core.Strapi }) {
   const existing = await strapi.documents('api::contact.contact').findMany({ limit: 1 });
   if (existing.length > 0) return false;
@@ -386,10 +399,39 @@ async function seedContactForm({ strapi }: { strapi: Core.Strapi }) {
       ],
       submitLabel: 'Envoyer',
       successMessage: 'Merci ! Votre message a bien été envoyé — je reviens vers vous très vite.',
+      ...ACKNOWLEDGEMENT_DEFAULTS,
     },
   });
   await strapi.documents('api::contact.contact').publish({ documentId: contact.documentId });
   return true;
+}
+
+// Existing databases predate the acknowledgement fields: fill whichever is
+// still empty with the seed defaults so acks start on deploy, without ever
+// overwriting copy the owner may have edited or cleared on purpose.
+async function backfillContactAcknowledgement({ strapi }: { strapi: Core.Strapi }) {
+  const entries = await strapi.documents('api::contact.contact').findMany({ limit: 1 });
+  const entry = entries[0] as unknown as Record<string, unknown> | undefined;
+  if (!entry) return;
+  const data: {
+    acknowledgementSubject?: string;
+    acknowledgementIntro?: string;
+    acknowledgementOutro?: string;
+  } = {};
+  if (!entry.acknowledgementSubject)
+    data.acknowledgementSubject = ACKNOWLEDGEMENT_DEFAULTS.acknowledgementSubject;
+  if (!entry.acknowledgementIntro)
+    data.acknowledgementIntro = ACKNOWLEDGEMENT_DEFAULTS.acknowledgementIntro;
+  if (!entry.acknowledgementOutro)
+    data.acknowledgementOutro = ACKNOWLEDGEMENT_DEFAULTS.acknowledgementOutro;
+  if (Object.keys(data).length === 0) return;
+  await strapi.documents('api::contact.contact').update({
+    documentId: entry.documentId as string,
+    data,
+  });
+  await strapi.documents('api::contact.contact').publish({
+    documentId: entry.documentId as string,
+  });
 }
 
 async function backfillPrestationKickers({ strapi }: { strapi: Core.Strapi }) {

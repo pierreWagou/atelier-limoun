@@ -13,12 +13,18 @@ interface SubmitContext {
 
 interface ContactField {
   name?: string;
+  label?: string;
   kind?: string;
   required?: boolean;
 }
 
 interface EmailService {
   send(options: Record<string, unknown>): Promise<void>;
+  sendTemplatedEmail(
+    options: Record<string, unknown>,
+    template: Record<string, string>,
+    data: Record<string, unknown>,
+  ): Promise<void>;
 }
 
 const HONEYPOT_FIELD = 'company';
@@ -57,6 +63,27 @@ const COLUMN_FIELDS: Record<string, string> = {
   message: 'message',
 };
 
+const dateFormatter = new Intl.DateTimeFormat('fr-FR', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+
+// ISO day list ("2026-09-12,2026-09-13") → readable French dates for mails.
+function formatDates(raw: string): string {
+  return raw
+    .split(',')
+    .map((day) => day.trim())
+    .filter((day) => DATE_RE.test(day))
+    .map((day) => {
+      const [year, month, date] = day.split('-').map(Number);
+      return dateFormatter.format(new Date(Date.UTC(year, month - 1, date)));
+    })
+    .join(', ');
+}
+
 export default factories.createCoreController(
   'api::contact-message.contact-message',
   ({ strapi }: { strapi: Core.Strapi }) => ({
@@ -92,7 +119,12 @@ export default factories.createCoreController(
 
       const contact = (await strapi
         .documents('api::contact.contact')
-        .findFirst({ populate: '*' })) as unknown as { fields?: ContactField[] } | null;
+        .findFirst({ populate: '*' })) as unknown as {
+        fields?: ContactField[];
+        acknowledgementSubject?: string;
+        acknowledgementIntro?: string;
+        acknowledgementOutro?: string;
+      } | null;
       const defs = contact?.fields ?? [];
       if (defs.length === 0) {
         strapi.log.error('Contact submit rejected: no contact form fields configured');
@@ -184,17 +216,56 @@ export default factories.createCoreController(
         return;
       }
 
-      await strapi.documents('api::contact-message.contact-message').create({
+      const entry = await strapi.documents('api::contact-message.contact-message').create({
         data: { ...data, extra, submittedAt: new Date().toISOString() },
       });
 
+      // Recap for the visitor acknowledgement, labelled with the live CMS
+      // field labels. The visitor's own email is left out (they know it);
+      // dates become readable French dates instead of ISO values.
+      const recapLines: string[] = [];
+      for (const def of defs) {
+        if (!def.name || def.name === HONEYPOT_FIELD) continue;
+        const column = COLUMN_FIELDS[def.name];
+        if (column === 'email') continue;
+        let value: string | undefined;
+        if (column === 'prenom') value = data.prenom;
+        else if (column === 'nom') value = data.nom;
+        else if (column === 'telephone') value = data.telephone;
+        else if (column === 'dates') value = data.dates ? formatDates(data.dates) : undefined;
+        else if (column === 'lieu') value = data.lieu;
+        else if (column === 'message') value = data.message;
+        else if (column === 'projet') value = data.projet?.join(', ');
+        else {
+          const extraValue = extra[def.name];
+          value = Array.isArray(extraValue) ? extraValue.join(', ') : extraValue;
+        }
+        if (value) recapLines.push(`${def.label ?? def.name} : ${value}`);
+      }
+
+      // MAIL_TO (deploy env) wins over the Global contactEmail: ops can
+      // redirect notifications without touching owner-edited content.
+      let ownerEmail: string | undefined;
       try {
         const global = (await strapi.documents('api::global.global').findFirst()) as unknown as {
           contactEmail?: string;
         } | null;
-        const to = global?.contactEmail ?? process.env.MAIL_TO;
-        if (!to) {
-          strapi.log.warn('Contact message saved but no recipient: set contactEmail or MAIL_TO');
+        ownerEmail = process.env.MAIL_TO?.trim() || global?.contactEmail;
+      } catch (err) {
+        strapi.log.warn(`Could not resolve notification recipient: ${err}`);
+      }
+
+      const emailService = (
+        strapi.plugin('email') as unknown as {
+          service(name: string): EmailService;
+        }
+      ).service('email');
+
+      try {
+        if (!ownerEmail) {
+          strapi.log.warn(
+            'Contact message saved but no recipient: set MAIL_TO or Global contactEmail',
+          );
         } else {
           const emailBody: Record<string, string> = {};
           if (data.prenom) emailBody.prenom = data.prenom;
@@ -209,21 +280,58 @@ export default factories.createCoreController(
             emailBody[`extra.${key}`] = typeof value === 'string' ? value : JSON.stringify(value);
           }
           const lines = Object.entries(emailBody).map(([key, value]) => `${key}: ${value}`);
-          const emailService = (
-            strapi.plugin('email') as unknown as {
-              service(name: string): EmailService;
-            }
-          ).service('email');
           await emailService.send({
-            to,
+            to: ownerEmail,
             replyTo: data.email,
             subject: 'Nouveau projet — Atelier Limoun',
             text: lines.join('\n'),
           });
+          try {
+            await strapi.documents('api::contact-message.contact-message').update({
+              documentId: entry.documentId,
+              data: { notifiedAt: new Date().toISOString() },
+            });
+          } catch (err) {
+            strapi.log.warn(`Could not stamp notifiedAt: ${err}`);
+          }
         }
       } catch (err) {
         // The entry is already saved; a mail failure must never lose it.
         strapi.log.error(`Contact notification email failed: ${err}`);
+      }
+
+      try {
+        const subject = contact?.acknowledgementSubject?.trim();
+        const intro = contact?.acknowledgementIntro?.trim();
+        const outro = contact?.acknowledgementOutro?.trim();
+        if (subject && intro && outro) {
+          await emailService.sendTemplatedEmail(
+            { to: data.email, ...(ownerEmail ? { replyTo: ownerEmail } : {}) },
+            {
+              subject: '<%= acknowledgementSubject %>',
+              text: '<%= greeting %>\n\n<%= intro %>\n\n<%= recap %>\n\n<%= outro %>',
+            },
+            {
+              acknowledgementSubject: subject,
+              greeting: data.prenom ? `Bonjour ${data.prenom},` : 'Bonjour,',
+              intro,
+              recap: recapLines.length
+                ? `Voici le récapitulatif de votre message :\n${recapLines.join('\n')}`
+                : '',
+              outro,
+            },
+          );
+          try {
+            await strapi.documents('api::contact-message.contact-message').update({
+              documentId: entry.documentId,
+              data: { acknowledgedAt: new Date().toISOString() },
+            });
+          } catch (err) {
+            strapi.log.warn(`Could not stamp acknowledgedAt: ${err}`);
+          }
+        }
+      } catch (err) {
+        strapi.log.error(`Contact acknowledgement email failed: ${err}`);
       }
 
       ctx.status = 200;

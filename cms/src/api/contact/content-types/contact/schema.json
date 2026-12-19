@@ -33,6 +33,18 @@
     "successMessage": {
       "type": "text",
       "description": "Message affiché après un envoi réussi."
+    },
+    "acknowledgementSubject": {
+      "type": "string",
+      "description": "Objet de l'email de confirmation envoyé au visiteur après l'envoi du formulaire ; vide = aucun email."
+    },
+    "acknowledgementIntro": {
+      "type": "text",
+      "description": "Début de l'email de confirmation, avant le récapitulatif du message."
+    },
+    "acknowledgementOutro": {
+      "type": "text",
+      "description": "Fin de l'email de confirmation, après le récapitulatif (délai de réponse, signature)."
     }
   }
 }

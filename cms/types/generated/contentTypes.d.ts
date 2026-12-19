@@ -493,6 +493,7 @@ export interface ApiContactMessageContactMessage
     draftAndPublish: false;
   };
   attributes: {
+    acknowledgedAt: Schema.Attribute.DateTime;
     createdAt: Schema.Attribute.DateTime;
     createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
@@ -508,6 +509,7 @@ export interface ApiContactMessageContactMessage
       Schema.Attribute.Private;
     message: Schema.Attribute.Text;
     nom: Schema.Attribute.String;
+    notifiedAt: Schema.Attribute.DateTime;
     prenom: Schema.Attribute.String;
     projet: Schema.Attribute.JSON;
     publishedAt: Schema.Attribute.DateTime;
@@ -531,6 +533,9 @@ export interface ApiContactContact extends Struct.SingleTypeSchema {
     draftAndPublish: true;
   };
   attributes: {
+    acknowledgementIntro: Schema.Attribute.Text;
+    acknowledgementOutro: Schema.Attribute.Text;
+    acknowledgementSubject: Schema.Attribute.String;
     createdAt: Schema.Attribute.DateTime;
     createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;

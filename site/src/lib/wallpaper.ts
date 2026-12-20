@@ -40,10 +40,10 @@ export function buildWallpaperTile(pngDataUrl: string, spots = SPOTS): string {
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 }
 
-// Fetch the citron-noir asset, embed it into the staggered tile. Null when
-// the CMS has no such file (or is unreachable): the wall stays plain cream.
-export async function getCitronWallpaper(opts?: StrapiFetchOpts): Promise<string | null> {
-  const file = await getUploadFile('citron-noir', opts).catch(() => undefined);
+// Fetch a citron asset by name, embed it into the staggered tile. Null
+// when the CMS has no such file (or is unreachable): try the next name.
+async function loadCitronTile(name: string, opts?: StrapiFetchOpts): Promise<string | null> {
+  const file = await getUploadFile(name, opts).catch(() => undefined);
   if (!file?.url) return null;
   try {
     const res = await fetch(new URL(file.url, STRAPI_URL));
@@ -53,4 +53,10 @@ export async function getCitronWallpaper(opts?: StrapiFetchOpts): Promise<string
   } catch {
     return null;
   }
+}
+
+// The yellow citron hangs the galerie; the black one is the fallback when
+// the media library has no yellow upload. null keeps the wall plain cream.
+export async function getCitronWallpaper(opts?: StrapiFetchOpts): Promise<string | null> {
+  return (await loadCitronTile('citron-jaune', opts)) ?? loadCitronTile('citron-noir', opts);
 }

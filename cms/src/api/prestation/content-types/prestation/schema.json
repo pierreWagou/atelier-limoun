@@ -19,6 +19,15 @@
       "type": "string",
       "description": "Texte court affiché dans le menu, ex : Papeterie. Laisser vide reprend le titre."
     },
+    "cardTitle": {
+      "type": "string",
+      "description": "Titre affiché sur la carte d'accueil. Laisser vide reprend le libellé du menu, puis le titre de la page."
+    },
+    "order": {
+      "type": "integer",
+      "default": 0,
+      "description": "Ordre d'affichage dans le menu et sur l'accueil : plus le nombre est petit, plus la prestation apparaît en premier."
+    },
     "slug": {
       "type": "uid",
       "targetField": "title",

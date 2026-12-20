@@ -1,4 +1,5 @@
 ---
+import LemonImage from '../components/LemonImage.astro';
 import PrestationPage from '../components/PrestationPage.astro';
 import Base from '../layouts/Base.astro';
 import { renderCmsContent } from '../lib/markdown';
@@ -63,37 +64,21 @@ const hero = page ? (mediaUrl(page.heroImage) ?? undefined) : undefined;
       {/* Penpot puts the photo on cream above the band on mobile, floated inside it on desktop. */}
       {hero && (
         <figure class="m-0 mb-6 max-md:mt-10 md:hidden">
-          <span class="img-frame img-frame-pastel img-frame-lemon relative block aspect-[4/3] overflow-hidden">
-            <span class="lemon-half lemon-half-l absolute inset-0">
-              <img
-                src={hero}
-                alt={page?.title ?? ''}
-                draggable="false"
-                class="absolute inset-0 h-full w-full object-cover"
-              />
-            </span>
-            <span class="lemon-half lemon-half-r absolute inset-0" aria-hidden="true">
-              <img src={hero} alt="" aria-hidden="true" draggable="false" class="absolute inset-0 h-full w-full object-cover" />
-            </span>
-          </span>
+          <LemonImage
+            src={hero}
+            alt={page?.title ?? ''}
+            placeholderSrc={mediaUrl(page.heroImage?.formats?.thumbnail)}
+          />
         </figure>
       )}
       <section class="band bg-gold px-[calc(50vw_-_50%)] pt-12 pb-14 md:grid md:grid-cols-[42%_1fr] md:items-center md:gap-8" aria-label={page?.title ?? 'Page'}>
         {hero && (
-          <span class="img-frame img-frame-pastel img-frame-lemon relative hidden aspect-[4/3] overflow-hidden md:block">
-            <span class="lemon-half lemon-half-l absolute inset-0">
-              <img
-                src={hero}
-                alt=""
-                aria-hidden="true"
-                draggable="false"
-                class="absolute inset-0 h-full w-full object-cover"
-              />
-            </span>
-            <span class="lemon-half lemon-half-r absolute inset-0" aria-hidden="true">
-              <img src={hero} alt="" aria-hidden="true" draggable="false" class="absolute inset-0 h-full w-full object-cover" />
-            </span>
-          </span>
+          <LemonImage
+            src={hero}
+            alt=""
+            placeholderSrc={mediaUrl(page.heroImage?.formats?.thumbnail)}
+            class="hidden aspect-[4/3] md:block"
+          />
         )}
         {page?.content && (
           <div class="content text-[0.6875rem] md:text-base leading-[1.4]" set:html={renderCmsContent(page.content)} />

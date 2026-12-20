@@ -77,73 +77,31 @@
     padding-inline: 0;
   }
 
-  /* Color-change hovers wipe horizontally: an ink layer sweeps in from
-     the left under the label (z-index -1 inside the button's own stacking
-     context), and the text color flips late in the sweep so it never sits
-     cream-on-gold. The base --btn-bg stays gold/cream during the wipe. */
+  /* Color-change hovers wipe horizontally, painted by the button's own
+     background (animated background-size) so the engine clips it by the
+     button's own border-radius in the same paint step — no second box
+     to misalign at fractional widths (the tip-sliver defect). The
+     border transitions to ink over the same sweep, and the text color
+     flips late so it never sits cream-on-gold. */
   .btn-primary,
   .btn-reverse {
-    position: relative;
-    isolation: isolate;
+    background-image: linear-gradient(var(--color-ink), var(--color-ink));
+    background-repeat: no-repeat;
+    background-position: 0 0;
+    background-size: 0% 100%;
     transition:
       color 0.35s ease 0.12s,
       transform 0.15s ease,
       background-color 0.35s ease,
-      border-color 0.01s linear 0.34s;
+      background-size 0.35s cubic-bezier(0.65, 0, 0.35, 1),
+      border-color 0.35s cubic-bezier(0.65, 0, 0.35, 1);
   }
 
-  .btn-primary::before,
-  .btn-reverse::before {
-    content: "";
-    position: absolute;
-    inset: -1px;
-    z-index: -1;
-    border-radius: inherit;
-    background: var(--color-ink);
-    /* Revealed by clip-path (not translation) so no overflow:hidden is
-       needed on the button — that clipped at the padding box and left
-       the idle color ringing the settled pill. */
-    clip-path: inset(0 100% 0 0);
-    transition: clip-path 0.35s cubic-bezier(0.65, 0, 0.35, 1);
-  }
-
-  .btn-primary:hover::before,
-  .btn-primary:focus-visible::before,
-  .btn-reverse:hover::before,
-  .btn-reverse:focus-visible::before {
-    clip-path: inset(0 0 0 0);
-  }
-
-  /* The border wipes with the fill instead of fading: an ink ring layer
-     revealed left→right by clip-path, in sync with the ::before sweep.
-     The base border keeps its idle color underneath (see --btn-border
-     staying gold/cream in the hover rules below). */
-  .btn-primary::after,
-  .btn-reverse::after {
-    content: "";
-    position: absolute;
-    /* -1px: align over the element's own border (the containing block is
-       the padding box, the fill's edge) so the wipe ring fully replaces
-       the base border at rest. */
-    inset: -1px;
-    border-radius: inherit;
-    border: 1px solid var(--color-ink);
-    clip-path: inset(0 100% 0 0);
-    transition: clip-path 0.35s cubic-bezier(0.65, 0, 0.35, 1);
-    pointer-events: none;
-  }
-
-  .btn-primary:hover::after,
-  .btn-primary:focus-visible::after,
-  .btn-reverse:hover::after,
-  .btn-reverse:focus-visible::after {
-    clip-path: inset(0 0 0 0);
-  }
-
-  .btn-primary:hover,
-  .btn-primary:focus-visible {
-    --btn-bg: var(--color-gold);
-    --btn-border: var(--color-gold);
+  .btn-primary:not(:disabled):hover,
+  .btn-primary:focus-visible,
+  .btn-reverse:hover,
+  .btn-reverse:focus-visible {
+    background-size: 100% 100%;
     border-color: var(--color-ink);
     color: var(--color-cream);
   }
@@ -165,15 +123,6 @@
     --btn-bg: var(--color-cream);
     --btn-border: var(--color-cream);
     --btn-fg: var(--color-ink);
-  }
-
-  .btn-reverse:hover,
-  .btn-reverse:focus-visible {
-    --btn-bg: var(--color-cream);
-    --btn-border: var(--color-cream);
-    --btn-fg: var(--color-cream);
-    border-color: var(--color-ink);
-    color: var(--color-cream);
   }
 
   /* Bordered ghost for the wizard Retour. daisy's own btn-ghost is
@@ -310,14 +259,6 @@
     }
 
     .nav-link::after {
-      transition: none;
-    }
-
-    /* Wipe becomes an instant swap (no sliding) under reduced motion. */
-    .btn-primary::before,
-    .btn-primary::after,
-    .btn-reverse::before,
-    .btn-reverse::after {
       transition: none;
     }
   }
@@ -1310,7 +1251,8 @@ body[data-fit] > main > section {
   @media (prefers-reduced-motion: no-preference) {
     /* Arrival animation: the placeholder lives on the frame (below), so
        the img itself can fade in from transparent over it — framed
-       content images additionally dissolve from a blur (blur-up), while
+       content images additionally develop from a washed-out pastel
+       (desaturated, brightened) into their final grade, while
        small/utility images just fade and settle their scale. */
     .js img {
       opacity: 0;
@@ -1326,15 +1268,31 @@ body[data-fit] > main > section {
     }
 
     .img-frame img {
-      filter: blur(8px);
-      transition:
-        opacity 0.5s ease,
-        transform 0.5s ease,
-        filter 1s ease;
+      /* Arrival is keyframed, not transitioned: a cached image can carry
+         .img-loaded before its first style is computed, which skips a
+         transition entirely — keyframes still run from their first frame.
+         Function order in the wash lists must match (saturate → contrast
+         → brightness) or the filter flips discretely. The endpoint
+         grades live in --wash-to (frame-level custom properties). */
+      filter: var(--wash-from);
+      transition: none;
     }
 
     .img-frame img.img-loaded {
-      filter: blur(0);
+      animation: img-arrive 1.1s ease-out both;
+    }
+
+    @keyframes img-arrive {
+      from {
+        opacity: 0;
+        transform: scale(1.04);
+        filter: var(--wash-from);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1);
+        filter: var(--wash-to);
+      }
     }
   }
 
@@ -1344,7 +1302,17 @@ body[data-fit] > main > section {
      while the image is pending and vanishes the same frame the img is
      marked loaded. */
   .img-frame {
-    background-color: color-mix(in srgb, var(--color-sage) 14%, var(--color-cream));
+    /* Arrival endpoints for framed images (used by img-arrive above):
+       washed-out pastel developing into the plain final grade. */
+    --wash-from: saturate(0.45) contrast(0.95) brightness(1.18);
+    --wash-to: saturate(1) contrast(1) brightness(1);
+    /* Pastel wash behind the image: sage → cream → powdered gold. */
+    background: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--color-sage) 16%, var(--color-cream)),
+      var(--color-cream) 55%,
+      color-mix(in srgb, var(--color-gold) 14%, var(--color-cream))
+    );
   }
 
   .img-frame::before {
@@ -1355,21 +1323,27 @@ body[data-fit] > main > section {
     width: 32%;
     aspect-ratio: 3 / 4;
     transform: translateX(-50%);
-    background-color: color-mix(in srgb, var(--color-sage) 38%, var(--color-cream));
+    background-color: color-mix(in srgb, var(--color-sage) 22%, var(--color-cream));
     border-radius: 999px 999px 10px 10px;
   }
 
-  /* Split-lemon hero (prestation pages): the photo as two halves with a
-     gap (see PrestationPage), outer ends tapered to lemon tips by the
-     elliptical radii below, a gentle chalky grade once loaded (the
-     blur-up transition carries it), and no arch placeholder — the tinted
-     pieces themselves are the loading state. */
+  /* Lemon hero frames: one photo inside the lemon clip, a gentle
+     chalky grade once loaded (the pastel-wash animation develops into
+     it), and no arch placeholder. While pending, the cream lemon
+     silhouette itself breathes (see lemon-breathe below) — the whole
+     clipped frame scales gently, so the shape visibly grows/shrinks
+     against the band behind it. */
   .img-frame-pastel::before {
     display: none;
   }
 
+  /* Pastel frames develop into the chalky grade instead of neutral. */
+  .img-frame-pastel {
+    --wash-to: saturate(0.94) contrast(0.97) brightness(1.02);
+  }
+
   .img-frame.img-frame-pastel img.img-loaded {
-    filter: blur(0) saturate(0.94) contrast(0.97) brightness(1.02);
+    filter: saturate(0.94) contrast(0.97) brightness(1.02);
   }
 
   /* Lemon tips need a cusp elliptical radii cannot make (adjacent
@@ -1377,45 +1351,70 @@ body[data-fit] > main > section {
      ends are polygon-clipped instead — flat edge at the gap. */
   /* Diagonal lemon (reference: fat body, small nubs at the SW and NE
      ends): the outline is the provided SVG's outer contour, normalized
-     to objectBoundingBox (#lemon-clip in PrestationPage) so it scales
-     with the frame. */
+     to objectBoundingBox (#lemon-clip in Base.astro) so it scales with
+     the frame. One image inside; the scroll script scales the wrapper. */
   .img-frame-lemon {
     clip-path: url(#lemon-clip);
   }
 
-  /* Halves clip at the center seam (1% overlap so no hairline shows
-     when sealed); the scroll script translates them apart. */
-  .lemon-half-l {
-    clip-path: inset(0 49.5% 0 0);
+  .lemon-scroll {
+    will-change: transform;
   }
 
-  .lemon-half-r {
-    clip-path: inset(0 0 0 49.5%);
+  /* Thumbnail ghost under the main image: visible as soon as the tiny
+     format lands (long before the full photo), softened by blur + the
+     pastel wash, then faded out once the main image is marked loaded.
+     Exempt from the .js img opacity gating (specificity) so it can
+     never pop in over an already-arrived main image. */
+  .lemon-scroll .lemon-ph {
+    filter: blur(6px) saturate(0.55) brightness(1.1);
+    opacity: 1;
+    transform: none;
+    transition: opacity 0.8s ease;
+  }
+
+  .img-frame:has(img.img-loaded:not(.lemon-ph)) .lemon-ph {
+    opacity: 0;
   }
 
   @media (prefers-reduced-motion: no-preference) {
     .img-frame::before {
-      animation: img-breathe 2.4s ease-in-out infinite alternate;
+      animation: img-breathe 3.2s ease-in-out infinite alternate;
     }
 
     @keyframes img-breathe {
       from {
         transform: translateX(-50%) scale(0.96);
-        opacity: 0.55;
+        opacity: 0.5;
       }
       to {
         transform: translateX(-50%) scale(1.04);
-        opacity: 0.9;
+        opacity: 0.75;
       }
     }
 
-    .img-frame-lemon img {
-      transition-delay: 0.3s, 0.3s, 0.35s;
+    /* Lemon breathing: while pending, the whole clipped frame scales
+       gently (the silhouette itself pulses against the band behind
+       it). Removed once the image is marked loaded. */
+    .img-frame-lemon:not(:has(img.img-loaded)) {
+      animation: lemon-breathe 2.8s ease-in-out infinite alternate;
+    }
+
+    @keyframes lemon-breathe {
+      from {
+        transform: scale(0.985);
+        opacity: 0.9;
+      }
+      to {
+        transform: scale(1.02);
+        opacity: 1;
+      }
     }
   }
 
   .img-frame:has(img.img-loaded) {
-    background-color: transparent;
+    /* Shorthand so the pastel gradient clears along with the colour. */
+    background: transparent;
   }
 
   .img-frame:has(img.img-loaded)::before {
@@ -1752,10 +1751,12 @@ body[data-fit] > main > section {
     }
   }
 
-  /* Papier peint (galerie only): the staggered citron-noir tile covers
-     the whole page — behind the nav, the wall and the footer — under a
-     paper-grain wash. The pattern layers stay fixed while the track
-     glides above them. Without the asset the page stays plain cream. */
+  /* Papier peint (galerie only): the staggered citron tile covers the
+     whole page — behind the nav, the wall and the footer — under a
+     paper-grain wash. The tile is glued to the museum wall: MuseumWall's
+     apply() mirrors the camera into --wallpaper-x/-y/-scale, so the
+     paper hangs still while the track glides above it. The grain layer
+     (::after) stays fixed. Without the asset the page stays plain cream. */
   body[data-wallpaper]::before {
     content: "";
     position: fixed;
@@ -1763,7 +1764,10 @@ body[data-fit] > main > section {
     pointer-events: none;
     background-image: var(--wallpaper, none);
     background-repeat: repeat;
-    opacity: 0.085;
+    background-position: var(--wallpaper-x, 0px) var(--wallpaper-y, 0px);
+    /* Tile geometry mirrors TILE_W/TILE_H in src/lib/wallpaper.ts. */
+    background-size: calc(640px * var(--wallpaper-scale, 1)) calc(560px * var(--wallpaper-scale, 1));
+    opacity: 0.22;
   }
 
   body[data-wallpaper]::after {

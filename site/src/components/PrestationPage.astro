@@ -6,6 +6,7 @@ import { excerptOf } from '../lib/seo';
 import { getFolderFiles, mediaUrl, type StrapiEntity, type StrapiPrestation } from '../lib/strapi';
 import Carousel from './Carousel.astro';
 import CtaContact from './CtaContact.astro';
+import LemonImage from './LemonImage.astro';
 import Offres from './Offres.astro';
 import Steps from './Steps.astro';
 
@@ -79,14 +80,12 @@ if (folder) {
       {
         hero && (
           <span class="group relative block aspect-[4/3]">
-            <span class="img-frame img-frame-pastel img-frame-lemon relative block h-full w-full overflow-hidden">
-              <span class="lemon-half lemon-half-l absolute inset-0">
-                <img src={hero} alt={prestation.title ?? ''} draggable="false" class="absolute inset-0 h-full w-full object-cover" />
-              </span>
-              <span class="lemon-half lemon-half-r absolute inset-0" aria-hidden="true">
-                <img src={hero} alt="" aria-hidden="true" draggable="false" class="absolute inset-0 h-full w-full object-cover" />
-              </span>
-            </span>
+            <LemonImage
+              src={hero}
+              alt={prestation.title ?? ''}
+              placeholderSrc={mediaUrl(prestation.heroImage?.formats?.thumbnail)}
+              class="block h-full w-full"
+            />
           </span>
         )
       }

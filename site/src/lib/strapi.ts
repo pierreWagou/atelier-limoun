@@ -15,6 +15,8 @@ export interface StrapiImage {
   name?: string;
   width?: number;
   height?: number;
+  /** Strapi-generated resizes (thumbnail/small/medium/large), when present. */
+  formats?: Record<string, { url: string; width?: number; height?: number } | undefined>;
 }
 
 interface StrapiResponse<T> {
@@ -186,6 +188,8 @@ export interface StrapiPrestation {
   title?: string;
   slug?: string;
   navLabel?: string;
+  cardTitle?: string;
+  order?: number;
   intro?: string;
   excerpt?: string;
   kicker?: string;
@@ -222,7 +226,7 @@ interface StrapiContact {
 
 export async function getPrestations(opts?: StrapiFetchOpts) {
   const { data } = await strapiFetch<StrapiResponse<StrapiPrestation[]>>(
-    '/prestations?fields=title,slug,navLabel,intro,excerpt,kicker&populate=heroImage',
+    '/prestations?fields=title,slug,navLabel,cardTitle,intro,excerpt,kicker,order&sort=order:asc&populate=heroImage',
     opts,
   );
   return data;

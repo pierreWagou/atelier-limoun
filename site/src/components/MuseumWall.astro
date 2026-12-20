@@ -158,7 +158,13 @@ const hasPaintings = sections.some((section) => section.paintings.length > 0);
       if (!(museum instanceof HTMLElement) || museum.dataset.museumBound) continue;
       museum.dataset.museumBound = '1';
       const signal = pageSignal();
-      onPageCleanup(() => cancelAnimationFrame(anim));
+      onPageCleanup(() => {
+        cancelAnimationFrame(anim);
+        const bodyStyle = document.body.style;
+        bodyStyle.removeProperty('--wallpaper-x');
+        bodyStyle.removeProperty('--wallpaper-y');
+        bodyStyle.removeProperty('--wallpaper-scale');
+      });
     const viewport = museum.querySelector('[data-museum-viewport]');
     const track = museum.querySelector('[data-museum-track]');
     if (!(viewport instanceof HTMLElement) || !(track instanceof HTMLElement)) {
@@ -265,6 +271,13 @@ const hasPaintings = sections.some((section) => section.paintings.length > 0);
         ty = Math.min(0, Math.max(vh - sh, ty));
       }
       track.style.transform = `translate3d(${tx}px, ${ty}px, 0) scale(${scale})`;
+      // Glue the wallpaper to the wall: the fixed pattern layer on body
+      // (global.css) repositions/resizes with the camera, so the paper
+      // hangs still while the canvases stroll across it.
+      const bodyStyle = document.body.style;
+      bodyStyle.setProperty('--wallpaper-x', `${tx}px`);
+      bodyStyle.setProperty('--wallpaper-y', `${ty}px`);
+      bodyStyle.setProperty('--wallpaper-scale', String(scale));
     };
 
     const zoomAt = (cx: number, cy: number, next: number) => {

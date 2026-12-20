@@ -695,6 +695,7 @@ async function seedPrestations({ strapi }: { strapi: Core.Strapi }) {
     {
       title: 'Toiles',
       slug: 'toiles',
+      order: 1,
       excerpt: 'Une toile créée en direct, sous vos yeux et ceux de vos invités.',
       kicker: 'Live painting — commandes',
       steps: [
@@ -726,6 +727,7 @@ async function seedPrestations({ strapi }: { strapi: Core.Strapi }) {
     {
       title: 'Papeterie de mariage',
       slug: 'papeterie',
+      order: 2,
       navLabel: 'Papeterie',
       excerpt: 'Faire-part et papeterie de mariage, dessinés sur mesure.',
       kicker: 'Faire-part — sur mesure',
@@ -767,7 +769,22 @@ async function seedPrestations({ strapi }: { strapi: Core.Strapi }) {
     const existing = await strapi.documents('api::prestation.prestation').findMany({
       filters: { slug: data.slug },
     });
-    if (existing.length > 0) continue;
+    if (existing.length > 0) {
+      // Entries created before `order` existed read back null: pin the seed
+      // order once; owner reorders afterwards are never touched.
+      const entry = existing[0] as unknown as { documentId: string; order?: number | null };
+      if (entry.order == null) {
+        await strapi.documents('api::prestation.prestation').update({
+          documentId: entry.documentId,
+          data: { order: data.order },
+        });
+        await strapi
+          .documents('api::prestation.prestation')
+          .publish({ documentId: entry.documentId });
+        seeded = true;
+      }
+      continue;
+    }
     const entry = await strapi.documents('api::prestation.prestation').create({ data });
     await strapi.documents('api::prestation.prestation').publish({
       documentId: entry.documentId,

@@ -3,6 +3,7 @@ export const prerender = false;
 
 import ContactForm from '../components/ContactForm.astro';
 import CtaContact from '../components/CtaContact.astro';
+import LemonImage from '../components/LemonImage.astro';
 import LivreOr from '../components/LivreOr.astro';
 import MuseumWall from '../components/MuseumWall.astro';
 import PrestationCard from '../components/PrestationCard.astro';
@@ -169,19 +170,12 @@ const pageHero = page ? (mediaUrl(page.heroImage) ?? undefined) : undefined;
           <div class="content mx-auto max-w-[60.75rem] text-[1rem] leading-[1.6]" set:html={renderCmsContent(home.intro)} />
         )}
         {hero && (
-          <span class="img-frame img-frame-pastel img-frame-lemon relative block aspect-[16/9] overflow-hidden">
-            <span class="lemon-half lemon-half-l absolute inset-0">
-              <img
-                src={hero}
-                alt={home.heroImage?.alternativeText ?? title}
-                draggable="false"
-                class="absolute inset-0 h-full w-full object-cover"
-              />
-            </span>
-            <span class="lemon-half lemon-half-r absolute inset-0" aria-hidden="true">
-              <img src={hero} alt="" aria-hidden="true" draggable="false" class="absolute inset-0 h-full w-full object-cover" />
-            </span>
-          </span>
+          <LemonImage
+            src={hero}
+            alt={home.heroImage?.alternativeText ?? title}
+            placeholderSrc={mediaUrl(home.heroImage?.formats?.thumbnail)}
+            class="block aspect-[16/9]"
+          />
         )}
       </section>
       {home.subtitle && (
@@ -239,26 +233,12 @@ const pageHero = page ? (mediaUrl(page.heroImage) ?? undefined) : undefined;
       <h1 class="section-title relative z-[1] -mb-[1.4rem] text-[2.5rem] md:text-[3.5rem] leading-[1.05]">{page.title}</h1>
       {pageHero && (
         <figure class="m-0 mb-6 max-md:mt-10 md:hidden">
-          <span class="img-frame img-frame-pastel img-frame-lemon relative block aspect-[4/3] overflow-hidden">
-            <span class="lemon-half lemon-half-l absolute inset-0">
-              <img src={pageHero} alt={page.title ?? ''} draggable="false" class="absolute inset-0 h-full w-full object-cover" />
-            </span>
-            <span class="lemon-half lemon-half-r absolute inset-0" aria-hidden="true">
-              <img src={pageHero} alt="" aria-hidden="true" draggable="false" class="absolute inset-0 h-full w-full object-cover" />
-            </span>
-          </span>
+          <LemonImage src={pageHero} alt={page.title ?? ''} />
         </figure>
       )}
       <section class="band bg-gold px-[calc(50vw_-_50%)] pt-12 pb-14 md:grid md:grid-cols-[42%_1fr] md:items-center md:gap-8" aria-label={page.title ?? 'Page'}>
         {pageHero && (
-          <span class="img-frame img-frame-pastel img-frame-lemon relative hidden aspect-[4/3] overflow-hidden md:block">
-            <span class="lemon-half lemon-half-l absolute inset-0">
-              <img src={pageHero} alt="" aria-hidden="true" draggable="false" class="absolute inset-0 h-full w-full object-cover" />
-            </span>
-            <span class="lemon-half lemon-half-r absolute inset-0" aria-hidden="true">
-              <img src={pageHero} alt="" aria-hidden="true" draggable="false" class="absolute inset-0 h-full w-full object-cover" />
-            </span>
-          </span>
+          <LemonImage src={pageHero} alt="" class="hidden aspect-[4/3] md:block" />
         )}
         {page.content && (
           <div class="content text-[0.6875rem] md:text-base leading-[1.4]" set:html={renderCmsContent(page.content)} />

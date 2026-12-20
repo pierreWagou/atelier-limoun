@@ -100,16 +100,8 @@ const fullTitle = isHome
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <script is:inline>
       document.documentElement.classList.add('js');
-      // Mark each image loaded the moment it arrives (capture phase,
-      // before paint) so its shimmer placeholder disappears in the
-      // same frame — visible through transparent PNGs like the logo.
-      document.addEventListener(
-        'load',
-        (event) => {
-          if (event.target instanceof HTMLImageElement) event.target.classList.add('img-loaded');
-        },
-        true,
-      );
+      // Images are marked loaded by the body script below, gated on
+      // viewport entry so the arrival animation plays in view.
     </script>
     <title>{fullTitle}</title>
     {metaDescription && <meta name="description" content={metaDescription} />}
@@ -224,15 +216,38 @@ const fullTitle = isHome
     </svg>
     <script>
       // Images reveal over their frame placeholder once loaded (the
-      // opacity/shimmer rules are gated on html.js in global.css).
-      const initImages = () => {
-        for (const img of document.querySelectorAll('img')) {
-        if (img.complete) {
+      // opacity/shimmer rules are gated on html.js in global.css). The
+      // class is gated on viewport entry: an image that finishes loading
+      // offscreen would otherwise play its arrival animation unseen.
+      const markLoaded = (img: HTMLImageElement) => {
+        if (img.classList.contains('img-loaded') || img.dataset.imgMarkBound) return;
+        img.dataset.imgMarkBound = 'true';
+        if (!('IntersectionObserver' in window)) {
           img.classList.add('img-loaded');
-        } else {
-          img.addEventListener('load', () => img.classList.add('img-loaded'), { once: true });
-          img.addEventListener('error', () => img.classList.add('img-loaded'), { once: true });
+          return;
         }
+        const io = new IntersectionObserver(
+          (entries) => {
+            if (entries.some((entry) => entry.isIntersecting)) {
+              io.disconnect();
+              img.classList.add('img-loaded');
+            }
+          },
+          { threshold: 0 },
+        );
+        io.observe(img);
+      };
+      const initImages = () => {
+        // .lemon-ph thumbnails are decoration under the main image: their
+        // opacity is driven by the main image's loaded state (global.css),
+        // never by their own load event.
+        for (const img of document.querySelectorAll<HTMLImageElement>('img:not(.lemon-ph)')) {
+          if (img.complete) {
+            markLoaded(img);
+          } else {
+            img.addEventListener('load', () => markLoaded(img), { once: true });
+            img.addEventListener('error', () => markLoaded(img), { once: true });
+          }
         }
       };
       initImages();
@@ -255,31 +270,30 @@ const fullTitle = isHome
       themeMq.addEventListener('change', applyThemeIcon);
       document.addEventListener('astro:after-swap', applyThemeIcon);
 
-      // Scroll-linked lemon split (hero frames): sealed at the top of
-      // the page, halves drift apart along the axis as you scroll
-      // (resealing on the way up). Reduced-motion keeps them sealed.
+      // Scroll-linked lemon drift (hero frames): the single image inside
+      // the clipped frame slowly zooms as you scroll away from the top
+      // (and back on the way up). Scale stays above 1 so the frame is
+      // always covered. Reduced-motion keeps it static.
       const initLemonScroll = () => {
         if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-        const frames = document.querySelectorAll<HTMLElement>(
-          '.img-frame-lemon:not([data-lemon-scroll-bound])',
+        const wrappers = document.querySelectorAll<HTMLElement>(
+          '.lemon-scroll:not([data-lemon-scroll-bound])',
         );
-        if (frames.length === 0) return;
-        const parts: Array<{ frame: HTMLElement; left: HTMLElement; right: HTMLElement }> = [];
-        frames.forEach((frame) => {
-          frame.dataset.lemonScrollBound = 'true';
-          const left = frame.querySelector<HTMLElement>('.lemon-half-l');
-          const right = frame.querySelector<HTMLElement>('.lemon-half-r');
-          if (left && right) parts.push({ frame, left, right });
+        if (wrappers.length === 0) return;
+        const parts: Array<{ frame: HTMLElement; wrapper: HTMLElement }> = [];
+        wrappers.forEach((wrapper) => {
+          wrapper.dataset.lemonScrollBound = 'true';
+          const frame = wrapper.closest<HTMLElement>('.img-frame-lemon');
+          if (frame) parts.push({ frame, wrapper });
         });
         if (parts.length === 0) return;
         const signal = pageSignal();
         let ticking = false;
         const update = () => {
           ticking = false;
-          for (const { frame, left, right } of parts) {
+          for (const { frame, wrapper } of parts) {
             const p = Math.min(1, Math.max(0, window.scrollY / Math.max(1, frame.offsetHeight)));
-            left.style.transform = p === 0 ? '' : `translate(${-26 * p}px, ${18 * p}px)`;
-            right.style.transform = p === 0 ? '' : `translate(${26 * p}px, ${-18 * p}px)`;
+            wrapper.style.transform = `scale(${1.04 + 0.04 * p})`;
           }
         };
         const onScroll = () => {

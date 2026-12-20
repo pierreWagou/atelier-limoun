@@ -612,21 +612,6 @@ body[data-fit] > main > section {
     margin-bottom: 0;
   }
 
-  /* Sage-band details block (formules + practical details share one band):
-     body copy in cream, headings and emphasis in ink for contrast. */
-  .details-band {
-    color: var(--color-cream);
-  }
-
-  .details-band :is(h1, h2, h3, h4, strong) {
-    color: var(--color-ink);
-  }
-
-  .details-band a {
-    color: var(--color-cream);
-    text-decoration: underline;
-  }
-
   /* Animated deploy/collapse for native <details> accordions (the
      practical-details rows): height interpolates to/from auto where
      ::details-content + interpolate-size are supported; elsewhere
@@ -1786,7 +1771,8 @@ body[data-fit] > main > section {
     background-repeat: repeat;
     background-position: var(--wallpaper-x, 0px) var(--wallpaper-y, 0px);
     /* Tile geometry mirrors TILE_W/TILE_H in src/lib/wallpaper.ts. */
-    background-size: calc(640px * var(--wallpaper-scale, 1)) calc(560px * var(--wallpaper-scale, 1));
+    background-size: calc(var(--wallpaper-tile-w, 640px) * var(--wallpaper-scale, 1))
+      calc(var(--wallpaper-tile-h, 560px) * var(--wallpaper-scale, 1));
     opacity: 0.22;
   }
 

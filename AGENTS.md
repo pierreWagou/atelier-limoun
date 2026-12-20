@@ -16,7 +16,7 @@ Astro 7 static site (`site/`) + Strapi 5 headless CMS (`cms/`) on a single VPS b
 
 ### Commands & gates
 
-- `mise.toml` tasks are **the command registry** (`dev`, `lint`, `lint:fix`, `lint:site`, `lint:cms`, `lint:ansible`, `lint:ansible:fix`, `check`, `check:site`, `check:cms`, `test`, `test:e2e`, `secret-scan`, `setup`, `cms:setup`, `cms:refresh`, `cms:admin`, `cms:push`, `release:next`, `docs:dev`, `docs:build`, `ops:*`). lefthook, CI and contributors must call these tasks, never re-spell the underlying commands. Exception: pre-commit jobs in `lefthook.yml` keep raw tool invocations (`biome … {staged_files}`, `gitleaks …`) — hook plumbing, not a portable primitive. Per-app work stays in each app's own `package.json` scripts and is invoked directly (`npm run build --prefix site`).
+- `mise.toml` tasks are **the command registry** (`dev`, `lint`, `lint:fix`, `lint:site`, `lint:cms`, `lint:ansible`, `lint:ansible:fix`, `check`, `check:site`, `check:cms`, `test`, `test:e2e`, `secret-scan`, `setup`, `cms:setup`, `cms:refresh`, `cms:admin`, `cms:push`, `docs:dev`, `docs:build`, `ops:*`). lefthook, CI and contributors must call these tasks, never re-spell the underlying commands. Exception: pre-commit jobs in `lefthook.yml` keep raw tool invocations (`biome … {staged_files}`, `gitleaks …`) — hook plumbing, not a portable primitive. Per-app work stays in each app's own `package.json` scripts and is invoked directly (`npm run build --prefix site`).
 - Before finishing any task, keep the gates green: `mise run lint`, `mise run lint:ansible`, `mise run check`, `mise run test`. CI additionally runs the Playwright smoke against a seeded CMS.
 
 ### Stack fit
@@ -39,7 +39,7 @@ Astro 7 static site (`site/`) + Strapi 5 headless CMS (`cms/`) on a single VPS b
 
 - Each app's Dockerfile (`site/Dockerfile`, `cms/Dockerfile`) is the **deployer contract** — Dokploy pulls CI-built GHCR images, runtime env lives in Dokploy. Changing the build (deps, ports, start command) requires updating the deployment runbook (`docs/deploy.md`) in the same change.
 - Branch mapping: `staging` auto-deploys (images tagged `:latest`), `main` auto-deploys prod (images tagged `:release`). Open PRs against `staging`, never directly against `main` — `main` is protected (no force-pushes, no deletions, CI must pass).
-- Tagged releases are **lockstep** (one `vMAJOR.MINOR.PATCH` for site+cms+docs, on `main` commits only): `.github/workflows/release.yml` packages both images as `:vX.Y.Z` and publishes one GitHub Release. Bump policy: cms code/schema → minor, site-only → patch, breaking → manual major (`mise run release:next`); `package.json` versions are inert. Full rules in `docs/deploy.md` §5.
+- Tagged releases are **lockstep** (one `vMAJOR.MINOR.PATCH` for site+cms+docs, on `main` commits only): a merge to `main` touching `site/**` or `cms/**` auto-increments the tag (`.github/workflows/auto-release.yml`: cms code/schema → minor, site-only → patch), packages both images as `:vX.Y.Z`, and publishes one GitHub Release; a manual annotated tag on `main` does the same via `.github/workflows/release.yml` (breaking → manual major). `package.json` versions are inert. Full rules in `docs/deploy.md` §5.
 - The ops runbook (VPS, DNS, Dokploy, rebuild webhook, backups, handover) lives in `docs/deploy.md`.
 - The docs site builds via `mise run docs:build` (VitePress, a `docs/` devDependency) and deploys through `.github/workflows/docs.yml` to GitHub Pages. `docs/index.md` includes the README — keep that include working when restructuring either file.
 

@@ -176,6 +176,7 @@ export interface StrapiTestimonial {
   quote?: string;
   author?: string;
   image?: StrapiImage | null;
+  order?: number;
 }
 
 export interface StrapiDetail {

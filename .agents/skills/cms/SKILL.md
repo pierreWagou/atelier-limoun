@@ -11,20 +11,20 @@ The CMS owns **content**, `site/` owns **design**. Editorial copy, images, price
 
 | Type | Shape | Consumed by |
 |---|---|---|
-| **Global settings** (singleton) | site name, tagline, contact, `logo` (single media), `socialLinks`, footer text, `galleryTitle`, CTA (`ctaTitle`, `ctaButtonLabel`), labels (`moreLabel`, `stepsTitle`, `formulesTitle`, `detailsTitle`, `testimonialsTitle`, `pricePrefix`, `includesLabel`) | header, nav, footer, CTA band, section titles on every route |
-| **Home** (singleton) | title, subtitle, `heroImage`, intro, `heroBaseline`, `prestationsTitle`, `storiesTitle`, `storiesLinkLabel` | `/` hero, prestations band, gallery carousel |
-| **Prestation** (collection) | title, slug, `intro`, `heroImage`, `excerpt` (card text), `kicker` (brown card kicker), `steps`, `formules` (name/description/price/optional `image`), `details` (title/text/image) | `/toiles`, `/papeterie` detail template; cards on `/` |
+| **Global settings** (singleton) | site name, tagline, contact, `logo` (single media), `socialLinks`, footer text, `galleryTitle`, CTA (`ctaTitle`, `ctaSubtitle`, `ctaButtonLabel`), labels (`moreLabel`, `stepsTitle`, `formulesTitle`, `detailsTitle`, `testimonialsTitle`, `pricePrefix`, `includesLabel`) | header, nav, footer, CTA band, section titles on every route |
+| **Home** (singleton) | title, `heroTitle`, subtitle, `heroImage`, intro, `heroBaseline`, `prestationsTitle`, `storiesTitle`, `storiesLinkLabel` | `/` hero, prestations band, gallery carousel |
+| **Prestation** (collection) | title, slug, `navLabel` (menu label), `cardTitle` (home card title; empty falls back to `navLabel`, then `title`), `order` (menu + card sort, ascending), `intro`, `heroImage`, `excerpt` (card text), `kicker` (brown card kicker), `steps`, `formules` (name/description/price/optional `image`), `details` (title/text/image) | `/toiles`, `/papeterie` detail template; cards on `/` |
 | **Testimonial** (collection) | `quote`, `author`, `image` (optional), `order` | `/` livre d'or (single source of truth; the embedded prestation component was removed 2026-12 after migrating its content) |
 | **Galerie** (collection) | title, slug, description, cover + gallery, `order` | `/galerie` mosaic, detail pages, home carousel |
-| **Page** (draft & publish) | title, slug, richtext `content`, `heroImage` | generic `/[slug]` routes (`a-propos`, `mentions-legales`, …) — never `contact` (contact single type owns `/contact`) or `accueil` (hero is 100% Home singleton; `Accueil` nav label is hardcoded) |
+| **Page** (draft & publish) | title, slug, `navLabel` (menu label, e.g. À propos), richtext `content`, `heroImage` | generic `/[slug]` routes (`a-propos`, `mentions-legales`, …) — never `contact` (contact single type owns `/contact`) or `accueil` (hero is 100% Home singleton; `Accueil` nav label is hardcoded) |
 | **Contact form** (singleton) + **Message de contact** (collection, admin-only) | form def as before; messages hold one entry per submission (columns + `extra` JSON) | `/contact` form posts to `POST /api/contact/submit` (custom public route: validates, honeypots, throttles, saves, emails owner). Public role holds only that route; CRUD stays admin-only |
 
 Site structure rules (agents must respect these):
-- Nav labels come from the CMS (accueil/contact/à-propos page titles, prestation titles, `galleryTitle`) in fixed order; only casing (`uppercase`) and the active state live in code.
+- Nav labels come from the CMS (accueil/contact/à-propos page titles — à-propos via its `navLabel`, prestation `navLabel` falling back to `title` — and `galleryTitle`) in fixed order; only casing (`uppercase`) and the active state live in code.
 - `/contact` is driven by the Contact singleton — a Page with slug `contact` would collide at build time, so never create one.
 - A new Prestation entry needs a matching static route (`site/src/pages/<slug>.astro`); the nav links `/${slug}` directly.
 
-Conventions: `~~double-tilde~~` segments in richtext are author notes — stripped at render, never shown. `excerpt` is the short card text. French editorial copy stays French; never "fix" it into English. Media-by-name slots: the livre d'or covers resolve exactly two files named `front`/`back` via `/upload/files`, and the home stories band lists a media-library folder via `/folder-media` (read-only public grants — see `docs/deploy.md`).
+Conventions: `~~double-tilde~~` segments in richtext are author notes — stripped at render, never shown. `excerpt` is the short card text. French editorial copy stays French; never "fix" it into English. Media-by-name slots: the livre d'or covers resolve exactly two files named `front`/`back` via `/upload/files`, the 404 page resolves one file named `404`, and the home stories band lists a media-library folder via `/folder-media` (responses carry `formats` — the carousel renders the medium thumb) (read-only public grants — see `docs/deploy.md`).
 
 ## Working with content (via `strapi-local`, `strapi-staging`, `strapi-prod`)
 

@@ -43,6 +43,21 @@ for (const file of targets) {
   });
 }
 
+// The theme-color meta in Base.astro cannot read CSS vars, so it duplicates
+// --color-cream by hand — assert the copy still equals the token.
+const creamToken = readFileSync(globalCss, 'utf8').match(
+  /--color-cream:\s*(#[0-9a-fA-F]{3,6})\b/,
+)?.[1];
+const themeMeta = readFileSync(join(srcDir, 'layouts', 'Base.astro'), 'utf8').match(
+  /<meta name="theme-color" content="(#[0-9a-fA-F]{3,6})"\s*\/?>/,
+)?.[1];
+if (!creamToken || !themeMeta || normalize(creamToken) !== normalize(themeMeta)) {
+  console.error(
+    `theme-color meta (${themeMeta ?? 'missing'}) must equal --color-cream (${creamToken ?? 'missing'}) in src/styles/global.css.`,
+  );
+  process.exit(1);
+}
+
 if (violations > 0) {
   console.error(
     `\n${violations} hardcoded color(s) outside the token file. Reuse a token from src/styles/global.css (see site/DESIGN.md).`,

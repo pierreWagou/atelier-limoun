@@ -413,6 +413,7 @@ Env (secrets never committed — `.env.example` holds placeholders only):
 | `DATABASE_HOST/PORT/NAME/USERNAME/PASSWORD` | from the `postgres` service |
 | `APP_KEYS`, `JWT_SECRET` | fresh `openssl rand -hex 16` (APP_KEYS: two comma-separated) |
 | `API_TOKEN_SALT`, `ADMIN_JWT_SECRET`, `TRANSFER_TOKEN_SALT` | fresh `openssl rand -hex 16` each |
+| `ENCRYPTION_KEY` | fresh random secret (encrypts admin sessions; required since the admin auth rework) |
 | `SITE_REBUILD_URL` (+ `SITE_REBUILD_TOKEN`, or `GITHUB_APP_*` — see §4) | GitHub `workflow_dispatch` API URL for `build-site.yml` — see §4 |
 | `CLIENT_URL` | frontend opened by the admin Preview button: `https://staging.atelierlimoun.fr` on staging CMS, `https://atelierlimoun.fr` on prod CMS |
 | `PREVIEW_SECRET` | shared with the site `PREVIEW_SECRET` — signed into preview URLs (`/preview?url=…&secret=…&status=…`). Unset = Preview button disabled |
@@ -602,15 +603,15 @@ IndexNow (push, no polling): every publish also POSTs the page URL to `https://a
 
 One version for the whole repo — site, CMS, and the schema contract between them ship as one release; `docs/` rides along (its deploy builds from the same tagged commit) but never triggers a bump by itself.
 
-- **Tag**: annotated `vMAJOR.MINOR.PATCH` on a commit already promoted to `main` (the release workflow refuses anything else, annotated reflogs included). Push the tag → `release.yml` builds both images (`:vX.Y.Z` + `:release` + `:<sha>`), redeploys prod via the Dokploy hooks, and publishes one GitHub Release (notes scoped since the previous `v*` tag).
-- **Bump policy** (`mise run release:next` computes it from paths changed since the last tag; `scripts/release-next.sh`):
+- **Auto-release on merge**: a push to `main` touching `site/**` or `cms/**` triggers `.github/workflows/auto-release.yml`, which computes the next tag from paths changed since the last `v*` tag, pushes it annotated, packages both images (`:vX.Y.Z` + `:release` + `:<sha>`) via the reusable build workflows, redeploys prod via the Dokploy hooks, and publishes one GitHub Release (notes scoped since the previous `v*` tag). Bump policy (inline in the workflow's *Determine next tag* step):
   - `cms/src`, `cms/config`, `cms/database` changed → **minor** (schema/code risk floor)
   - site-only or dependency-only → **patch**
-  - **manual major** — breaking schema removals, framework majors, redesign/launch milestones (`scripts/release-next.sh major`, or pass an explicit `vX.Y.Z`)
-  - docs/CI/ansible-only → no release
+  - docs/CI/ansible-only → no release (paths filter + no-deployable check)
+  - first release ever (no `v*` tag yet): bumps from `v0.0.0` over the whole tree → `v0.1.0`
+- The tag is pushed with `GITHUB_TOKEN`, which GitHub does not let trigger other workflows — deliberate and harmless here: packaging already happens in the same workflow, in order, and `release.yml`/`docs.yml` don't double-run (docs deploy from the `main` push at the same commit). A failed run recovers by rerunning the workflow (or *Run workflow* on `main`): HEAD carrying the latest tag resumes packaging that tag instead of bumping again.
+- **Manual major / explicit version**: push an annotated `vMAJOR.0.0` tag on a `main` commit → `release.yml` runs the same packaging + GitHub Release (it refuses lightweight tags and tags not on `main`). If `auto-release.yml` already tagged that commit, delete its tag and GitHub Release first — the one exception to never-retag.
 - **package.json `version` fields are not the release version** (private apps, never published; they intentionally drift). The git tag is the only version; images also carry it so prod can later be pinned by `:vX.Y.Z` instead of the moving `:release` alias (rollback = repin the previous version).
 - Never retag or move a published version — a fix ships as the next patch. Legacy lightweight tags `0.0.1`/`0.0.2` (Oct 2026 setup) predate this scheme and are inert.
-- Release flow: promote `staging` → `main`, wait for CI/builds green, then `v=$(mise run --silent release:next)` → `git tag -a "$v" -m "…" && git push origin "$v"`.
 
 ## 6. CMS security
 

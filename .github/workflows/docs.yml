@@ -3,9 +3,6 @@ name: Docs
 on:
   push:
     branches: [main]
-    # Lockstep releases (release.yml) rebuild the docs from the tagged commit.
-    tags:
-      - "v*.*.*"
 
 permissions:
   contents: read

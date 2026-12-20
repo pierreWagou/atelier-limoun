@@ -6,6 +6,7 @@ import { ClientRouter } from 'astro:transitions';
 import SocialLinks from '../components/SocialLinks.astro';
 import type { StrapiEntity, StrapiPrestation } from '../lib/strapi';
 import { getGlobal, getPages, getPrestations, mediaUrl } from '../lib/strapi';
+import { TILE_H, TILE_W } from '../lib/wallpaper';
 
 interface Props {
   title: string;
@@ -144,7 +145,9 @@ const fullTitle = isHome
   <body
     data-wallpaper={wallpaper ? '' : undefined}
     data-fit={fitViewport ? '' : undefined}
-    style={wallpaper ? `--wallpaper: ${wallpaper}` : undefined}
+    style={wallpaper
+      ? `--wallpaper: ${wallpaper}; --wallpaper-tile-w: ${TILE_W}px; --wallpaper-tile-h: ${TILE_H}px`
+      : undefined}
   >
     {hasWall && <slot name="wall" />}
     <header

@@ -3,7 +3,9 @@ name: "Release"
 # One lockstep release for the whole repo: pushing an annotated vX.Y.Z tag
 # on a main commit builds both images with that version tag, deploys via
 # the prod Dokploy hooks (inside the called workflows), then publishes a
-# single GitHub Release. Bump policy: mise run release:next (deploy.md §5).
+# single GitHub Release. Normal releases are cut automatically by
+# auto-release.yml on merge to main; this workflow serves manual tags
+# (deploy.md §5).
 on:
   push:
     tags:

@@ -9,9 +9,11 @@ interface TileSpot {
 }
 
 // Staggered rows, lemon 60px in a 640×560 cell: nine motifs with generous
-// gutters so the paper feels dressed but still airy.
-const TILE_W = 640;
-const TILE_H = 560;
+// gutters so the paper feels dressed but still airy. Tile dims are exported
+// so Base.astro can mirror them to CSS vars (--wallpaper-tile-w/h) — the
+// background-size in global.css must track this tile exactly.
+export const TILE_W = 640;
+export const TILE_H = 560;
 const SPOTS: TileSpot[] = [
   { x: 30, y: 50, w: 60, h: 71, rotate: -5 },
   { x: 250, y: 50, w: 60, h: 71, rotate: 6 },

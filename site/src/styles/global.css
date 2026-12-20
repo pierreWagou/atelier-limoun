@@ -2292,6 +2292,12 @@ body[data-wallpaper] > footer p {
   stroke-dashoffset: calc((1 - var(--p, 1)) * 1px);
 }
 
+/* Pastel wash blobs fade in as their leaf outline completes (threshold --tb
+   set by the island); unset (no-JS/RM) shows them fully. */
+.steps-blob {
+  opacity: clamp(0, calc((var(--p, 1) - var(--tb, -99)) * 20), 1);
+}
+
 [data-reveal="end"] .steps-thread path {
   stroke-dashoffset: calc((var(--p, 1) - 1) * 1px);
 }

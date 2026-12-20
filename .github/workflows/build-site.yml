@@ -14,21 +14,6 @@ on:
         description: "CMS origin baked into the image (default: derived from branch)"
         required: false
         default: ""
-  # Called by release.yml on a v* tag: builds the :vX.Y.Z package image
-  # against the production CMS.
-  workflow_call:
-    inputs:
-      release_tag:
-        description: "Lockstep release tag (e.g. v0.1.0); empty for branch builds"
-        required: false
-        default: ""
-        type: string
-      strapi_url:
-        description: "CMS origin baked into the image (default: derived from lane)"
-        required: false
-        default: ""
-        type: string
-
 permissions:
   contents: read
   packages: write
@@ -40,30 +25,18 @@ jobs:
   site:
     name: build
     runs-on: ubuntu-latest
-    # Branch selects the Dokploy target: staging hooks on staging, prod hooks
-    # on main; a release tag (release.yml input, or a manual dispatch run
-    # from a tag ref) always targets prod against the production CMS.
-    environment: ${{ (inputs.release_tag != '' || github.ref_type == 'tag' || github.ref_name == 'main') && 'production' || 'staging' }}
+    # Branch selects the Dokploy target: staging hooks on staging, prod
+    # hooks on main (push or the CMS-publish dispatch below).
+    environment: ${{ github.ref_name == 'main' && 'production' || 'staging' }}
     steps:
       - uses: actions/checkout@v7
       - name: Prepare image tags and CMS origin
         id: prepare
         env:
-          INPUT_RELEASE_TAG: ${{ inputs.release_tag }}
           INPUT_STRAPI_URL: ${{ inputs.strapi_url }}
           REF_NAME: ${{ github.ref_name }}
-          REF_TYPE: ${{ github.ref_type }}
         run: |
-          release_tag="$INPUT_RELEASE_TAG"
-          if [ -z "$release_tag" ] && [ "$REF_TYPE" = "tag" ]; then release_tag="$REF_NAME"; fi
-          if [ -n "$release_tag" ] && ! printf '%s' "$release_tag" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
-            echo "::error::release tag '$release_tag' is not vMAJOR.MINOR.PATCH"
-            exit 1
-          fi
-          if [ -n "$release_tag" ]; then
-            moving_tags=("$release_tag" release)
-            default_strapi_url="https://cms.atelierlimoun.fr"
-          elif [ "$REF_NAME" = "main" ]; then
+          if [ "$REF_NAME" = "main" ]; then
             moving_tags=(release)
             default_strapi_url="https://cms.atelierlimoun.fr"
           else

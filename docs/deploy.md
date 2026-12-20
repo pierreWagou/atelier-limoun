@@ -603,14 +603,14 @@ IndexNow (push, no polling): every publish also POSTs the page URL to `https://a
 
 One version for the whole repo — site, CMS, and the schema contract between them ship as one release; `docs/` rides along (its deploy builds from the same tagged commit) but never triggers a bump by itself.
 
-- **Auto-release on merge**: a push to `main` touching `site/**` or `cms/**` triggers `.github/workflows/auto-release.yml`, which computes the next tag from paths changed since the last `v*` tag, pushes it annotated, packages both images (`:vX.Y.Z` + `:release` + `:<sha>`) via the reusable build workflows, redeploys prod via the Dokploy hooks, and publishes one GitHub Release (notes scoped since the previous `v*` tag). Bump policy (inline in the workflow's *Determine next tag* step):
+- **Bump on merge**: a push to `main` touching `site/**` or `cms/**` triggers `.github/workflows/bump-tag.yml`, which computes the next tag from paths changed since the last `v*` tag and pushes it annotated. It only bumps — it runs in parallel with the branch builds (`build-site.yml`/`build-cms.yml` on `main`, images tagged `:<sha>` + `:release`), which remain the sole builders and deploy prod. The tag is a marker on the deployed commit, not a build trigger. Bump policy (inline in the workflow's *Determine next tag* step):
   - `cms/src`, `cms/config`, `cms/database` changed → **minor** (schema/code risk floor)
   - site-only or dependency-only → **patch**
-  - docs/CI/ansible-only → no release (paths filter + no-deployable check)
+  - docs/CI/ansible-only → no bump (paths filter + no-deployable check)
   - first release ever (no `v*` tag yet): bumps from `v0.0.0` over the whole tree → `v0.1.0`
-- The tag is pushed with `GITHUB_TOKEN`, which GitHub does not let trigger other workflows — deliberate and harmless here: packaging already happens in the same workflow, in order, and `release.yml`/`docs.yml` don't double-run (docs deploy from the `main` push at the same commit). A failed run recovers by rerunning the workflow (or *Run workflow* on `main`): HEAD carrying the latest tag resumes packaging that tag instead of bumping again.
-- **Manual major / explicit version**: push an annotated `vMAJOR.0.0` tag on a `main` commit → `release.yml` runs the same packaging + GitHub Release (it refuses lightweight tags and tags not on `main`). If `auto-release.yml` already tagged that commit, delete its tag and GitHub Release first — the one exception to never-retag.
-- **package.json `version` fields are not the release version** (private apps, never published; they intentionally drift). The git tag is the only version; images also carry it so prod can later be pinned by `:vX.Y.Z` instead of the moving `:release` alias (rollback = repin the previous version).
+- The tag is pushed with `GITHUB_TOKEN`, which GitHub does not let trigger other workflows — harmless here since nothing downstream consumes the tag. Runs are serialized (one bump at a time on `main`); rerunning a completed bump is a no-op (HEAD already carries the latest tag), and *Run workflow* on `main` repairs a missed bump.
+- **Manual major / explicit version**: push an annotated `vMAJOR.0.0` tag on the deployed `main` commit — a marker only, no rebuild (the branch builds already shipped that commit); the next auto-bump derives from it. If `bump-tag.yml` already tagged that commit, delete its tag first — the one exception to never-retag.
+- **package.json `version` fields are not the release version** (private apps, never published; they intentionally drift). The git tag is the only version; images carry `:<sha>` + moving aliases (`:latest` staging, `:release` prod), so rollback is the previous Dokploy deployment or a redeploy of an older `:sha`.
 - Never retag or move a published version — a fix ships as the next patch. Legacy lightweight tags `0.0.1`/`0.0.2` (Oct 2026 setup) predate this scheme and are inert.
 
 ## 6. CMS security

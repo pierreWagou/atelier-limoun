@@ -72,13 +72,22 @@ if (folder) {
   <section class="band bg-gold text-ink px-[calc(50vw_-_50%)] py-10">
     <div
       class:list={[
-        'max-w-shell mx-auto grid items-start gap-8',
+        'max-w-shell mx-auto grid items-center gap-8',
         hero ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1',
       ]}
     >
       {
         hero && (
-          <img src={hero} alt={prestation.title ?? ''} />
+          <span class="group relative block aspect-[4/3]">
+            <span class="img-frame img-frame-pastel img-frame-lemon relative block h-full w-full overflow-hidden">
+              <span class="lemon-half lemon-half-l absolute inset-0">
+                <img src={hero} alt={prestation.title ?? ''} draggable="false" class="absolute inset-0 h-full w-full object-cover" />
+              </span>
+              <span class="lemon-half lemon-half-r absolute inset-0" aria-hidden="true">
+                <img src={hero} alt="" aria-hidden="true" draggable="false" class="absolute inset-0 h-full w-full object-cover" />
+              </span>
+            </span>
+          </span>
         )
       }
       <div class="space-y-4">
@@ -107,4 +116,5 @@ if (folder) {
   />
 
   <CtaContact title={ctaTitle} subtitle={ctaSubtitle} buttonLabel={ctaButtonLabel} buttonHref="/contact" />
+
 </Base>

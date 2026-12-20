@@ -1,4 +1,5 @@
 import { animate, motionValue } from 'motion';
+import { onPageCleanup, pageSignal } from '../lib/page-lifecycle';
 
 export type TurnDir = 1 | -1;
 
@@ -20,7 +21,7 @@ export function halfDirFor(x01: number): TurnDir {
  * fold-progress motion value, so drags scrub the identical animation
  * buttons play.
  */
-function initLivreOr(root: HTMLElement): void {
+function initLivreOr(root: HTMLElement, signal: AbortSignal): void {
   const bookEl = root.querySelector('[data-book]');
   const sheets = [...root.querySelectorAll('[data-sheet]')];
   const glowEl = root.querySelector('.livreor-glow');
@@ -746,19 +747,23 @@ function initLivreOr(root: HTMLElement): void {
     suspendAuto();
     turn(event.key === 'ArrowLeft' ? -1 : 1);
   });
-  document.addEventListener('visibilitychange', () => {
-    // Hidden tabs only pause the loop and freeze the idle countdown:
-    // the flags survive, the timers do not. Returning to the tab counts
-    // as activity — a held book restarts its countdown, a free one
-    // resumes the amble instead of jumping.
-    if (document.hidden) {
-      clearAutoTimer();
-      clearIdleTimer();
-    } else if (held) {
-      clearIdleTimer();
-      idleTimer = window.setTimeout(resumeAuto, AUTO_IDLE_RESUME);
-    } else if (auto && autoTimer === null && !flying) scheduleAuto(AUTO_PAUSE);
-  });
+  document.addEventListener(
+    'visibilitychange',
+    () => {
+      // Hidden tabs only pause the loop and freeze the idle countdown:
+      // the flags survive, the timers do not. Returning to the tab counts
+      // as activity — a held book restarts its countdown, a free one
+      // resumes the amble instead of jumping.
+      if (document.hidden) {
+        clearAutoTimer();
+        clearIdleTimer();
+      } else if (held) {
+        clearIdleTimer();
+        idleTimer = window.setTimeout(resumeAuto, AUTO_IDLE_RESUME);
+      } else if (auto && autoTimer === null && !flying) scheduleAuto(AUTO_PAUSE);
+    },
+    { signal },
+  );
 
   layout();
   renderCount();
@@ -782,12 +787,21 @@ function initLivreOr(root: HTMLElement): void {
     { threshold: 0.35 },
   );
   io.observe(root);
+  onPageCleanup(() => {
+    clearAutoTimer();
+    clearIdleTimer();
+    io.disconnect();
+  });
 }
 
 /** Finds every book on the page and wires it. Call once per page load. */
 export function initAllLivreOr(): void {
   document.documentElement.classList.add('js');
+  const signal = pageSignal();
   for (const root of document.querySelectorAll('[data-livreor]')) {
-    if (root instanceof HTMLElement) initLivreOr(root);
+    if (root instanceof HTMLElement && !root.dataset.livreorBound) {
+      root.dataset.livreorBound = '1';
+      initLivreOr(root, signal);
+    }
   }
 }

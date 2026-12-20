@@ -2,6 +2,7 @@
 import gloockUrl from '@fontsource/gloock/files/gloock-latin-400-normal.woff2?url';
 import manropeUrl from '@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2?url';
 import '../styles/global.css';
+import { ClientRouter } from 'astro:transitions';
 import SocialLinks from '../components/SocialLinks.astro';
 import type { StrapiEntity, StrapiPrestation } from '../lib/strapi';
 import { getGlobal, getPages, getPrestations, mediaUrl } from '../lib/strapi';
@@ -81,6 +82,7 @@ const navItems: NavItem[] = [
   { href: '/galerie', label: global?.galleryTitle ?? 'Galerie' },
 ];
 const currentPath = Astro.url.pathname;
+const isPreview = Astro.props.previewGlobal !== undefined;
 const hasWall = Astro.slots.has('wall');
 const isHome = currentPath === '/';
 // Tab = nav label (`Atelier Limoun • Contact`); home keeps a Google-optimized title.
@@ -96,6 +98,19 @@ const fullTitle = isHome
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script is:inline>
+      document.documentElement.classList.add('js');
+      // Mark each image loaded the moment it arrives (capture phase,
+      // before paint) so its shimmer placeholder disappears in the
+      // same frame — visible through transparent PNGs like the logo.
+      document.addEventListener(
+        'load',
+        (event) => {
+          if (event.target instanceof HTMLImageElement) event.target.classList.add('img-loaded');
+        },
+        true,
+      );
+    </script>
     <title>{fullTitle}</title>
     {metaDescription && <meta name="description" content={metaDescription} />}
     <link rel="canonical" href={canonical} />
@@ -132,6 +147,7 @@ const fullTitle = isHome
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <!-- #faf7f2 must stay equal to --color-cream (global.css); meta tags cannot read CSS vars. -->
     <meta name="theme-color" content="#faf7f2" />
+    {!isPreview && <ClientRouter />}
   </head>
   <body
     data-wallpaper={wallpaper ? '' : undefined}
@@ -143,7 +159,7 @@ const fullTitle = isHome
       id={hasWall ? 'contenu' : undefined}
       class="flex flex-col items-center gap-10 max-w-shell mx-auto px-5 pt-[30px] pb-5"
     >
-      <a href="/#mur" class="inline-block text-[1.6rem] no-underline text-ink font-display">
+      <a href="/#mur" data-astro-prefetch="viewport" class="inline-block text-[1.6rem] no-underline text-ink font-display">
         {logo ? (
           <img src={logo} alt={siteName} width="180" height="60" class="block max-h-[3.5rem] w-auto" />
         ) : (
@@ -158,9 +174,10 @@ const fullTitle = isHome
           return (
             <a
               href={item.href}
+              data-astro-prefetch="viewport"
               aria-current={active ? 'page' : undefined}
               class:list={[
-                'no-underline text-ink text-[0.75rem] md:text-[0.875rem] uppercase tracking-[0.04em]',
+                'nav-link no-underline text-ink text-[0.75rem] md:text-[0.875rem] uppercase tracking-[0.04em]',
                 active && 'font-bold',
               ]}
             >
@@ -198,5 +215,85 @@ const fullTitle = isHome
         </div>
       </div>
     </footer>
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+      <defs>
+        <clipPath id="lemon-clip" clipPathUnits="objectBoundingBox">
+          <path d="M 0.9589 0.1945 c 0.0284 -0.0420 0.0240 -0.0997 -0.0131 -0.1369 l -0.0034 -0.0034 c -0.0204 -0.0204 -0.0475 -0.0316 -0.0764 -0.0316 c -0.0218 0.0000 -0.0426 0.0064 -0.0603 0.0184C0.7524 0.0140 0.6910 0.0000 0.6241 0.0000 c -0.1506 0.0000 -0.3076 0.0705 -0.4306 0.1936C0.0100 0.3771 -0.0469 0.6295 0.0411 0.8055 c -0.0120 0.0177 -0.0185 0.0386 -0.0185 0.0605 c 0.0000 0.0289 0.0112 0.0560 0.0317 0.0764 l 0.0034 0.0034 c 0.0204 0.0204 0.0475 0.0316 0.0764 0.0316 c 0.0218 0.0000 0.0426 -0.0064 0.0603 -0.0184 c 0.0534 0.0269 0.1147 0.0409 0.1816 0.0409 c 0.1506 0.0000 0.3076 -0.0705 0.4306 -0.1936C0.9900 0.6229 1.0469 0.3704 0.9589 0.1945 z" />
+        </clipPath>
+      </defs>
+    </svg>
+    <script>
+      // Images reveal over their frame placeholder once loaded (the
+      // opacity/shimmer rules are gated on html.js in global.css).
+      const initImages = () => {
+        for (const img of document.querySelectorAll('img')) {
+        if (img.complete) {
+          img.classList.add('img-loaded');
+        } else {
+          img.addEventListener('load', () => img.classList.add('img-loaded'), { once: true });
+          img.addEventListener('error', () => img.classList.add('img-loaded'), { once: true });
+        }
+        }
+      };
+      initImages();
+      document.addEventListener('astro:after-swap', initImages);
+    </script>
+    <script>
+      import { pageSignal } from '../lib/page-lifecycle';
+
+      // Registers the router teardown (src/lib/page-lifecycle.ts) even on
+      // pages whose components don't import it themselves.
+      void pageSignal();
+      const themeMq = matchMedia('(prefers-color-scheme: dark)');
+      const applyThemeIcon = () => {
+        const icon = document.getElementById('theme-icon');
+        if (icon instanceof HTMLLinkElement) {
+          icon.href = themeMq.matches ? '/favicon-dark.png' : '/favicon-light.png';
+        }
+      };
+      applyThemeIcon();
+      themeMq.addEventListener('change', applyThemeIcon);
+      document.addEventListener('astro:after-swap', applyThemeIcon);
+
+      // Scroll-linked lemon split (hero frames): sealed at the top of
+      // the page, halves drift apart along the axis as you scroll
+      // (resealing on the way up). Reduced-motion keeps them sealed.
+      const initLemonScroll = () => {
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const frames = document.querySelectorAll<HTMLElement>(
+          '.img-frame-lemon:not([data-lemon-scroll-bound])',
+        );
+        if (frames.length === 0) return;
+        const parts: Array<{ frame: HTMLElement; left: HTMLElement; right: HTMLElement }> = [];
+        frames.forEach((frame) => {
+          frame.dataset.lemonScrollBound = 'true';
+          const left = frame.querySelector<HTMLElement>('.lemon-half-l');
+          const right = frame.querySelector<HTMLElement>('.lemon-half-r');
+          if (left && right) parts.push({ frame, left, right });
+        });
+        if (parts.length === 0) return;
+        const signal = pageSignal();
+        let ticking = false;
+        const update = () => {
+          ticking = false;
+          for (const { frame, left, right } of parts) {
+            const p = Math.min(1, Math.max(0, window.scrollY / Math.max(1, frame.offsetHeight)));
+            left.style.transform = p === 0 ? '' : `translate(${-26 * p}px, ${18 * p}px)`;
+            right.style.transform = p === 0 ? '' : `translate(${26 * p}px, ${-18 * p}px)`;
+          }
+        };
+        const onScroll = () => {
+          if (!ticking) {
+            ticking = true;
+            requestAnimationFrame(update);
+          }
+        };
+        window.addEventListener('scroll', onScroll, { passive: true, signal });
+        window.addEventListener('resize', onScroll, { signal });
+        update();
+      };
+      initLemonScroll();
+      document.addEventListener('astro:after-swap', initLemonScroll);
+    </script>
   </body>
 </html>

@@ -270,6 +270,10 @@ async function seedDemoContent({ strapi }: { strapi: Core.Strapi }) {
     if (await seedDemoPages({ strapi })) seeded = true;
     if (await seedContactForm({ strapi })) seeded = true;
     await backfillContactAcknowledgement({ strapi });
+    await backfillContactPartnerFields({ strapi });
+    await backfillContactProjectGroups({ strapi });
+    await backfillContactSuccessMessage({ strapi });
+    await backfillContactMessageOptional({ strapi });
     await backfillPrestationKickers({ strapi });
     await backfillPrestationDetails({ strapi });
     if (await seedPrestations({ strapi })) seeded = true;
@@ -369,6 +373,53 @@ const ACKNOWLEDGEMENT_DEFAULTS = {
     'Vous pouvez répondre directement à cet email pour ajouter des précisions.\n\nÀ très vite,\nAtelier Limoun',
 };
 
+// Optional partner identity (step 1 of the site wizard): required=false
+// in the CMS — the site requires both names only when the visitor opts
+// in. Unknown to the submit columns, so values land in `extra` (by design).
+type ContactFieldDef = {
+  label: string;
+  name: string;
+  kind: 'text' | 'email' | 'tel' | 'date' | 'textarea' | 'checkboxes';
+  required: boolean;
+  placeholder?: string;
+  options?: string;
+};
+const PARTNER_CONTACT_FIELDS: ContactFieldDef[] = [
+  { label: 'Prénom', name: 'partenairePrenom', kind: 'text', required: false },
+  { label: 'Nom', name: 'partenaireNom', kind: 'text', required: false },
+  { label: 'Email', name: 'partenaireEmail', kind: 'email', required: false },
+  { label: 'Numéro de téléphone', name: 'partenaireTelephone', kind: 'tel', required: false },
+];
+
+// Partner labels dropped their redundant "de votre partenaire" suffix (the
+// wizard step is titled "Votre partenaire"): fields still carrying the old
+// seed label get renamed by the backfill; owner-customised labels stay.
+const STALE_PARTNER_LABELS: Record<string, string> = {
+  partenairePrenom: 'Prénom de votre partenaire',
+  partenaireNom: 'Nom de votre partenaire',
+  partenaireEmail: 'Email de votre partenaire',
+  partenaireTelephone: 'Numéro de téléphone de votre partenaire',
+};
+
+// Project choices grouped under « Peinture » / « Papeterie » headers (a
+// line without `|` is a group header), each group ending with its own
+// « Autre ». Databases still carrying a flat seed list (the two variants
+// below) get migrated by backfillContactProjectGroups.
+const PROJECT_GROUPED_OPTIONS =
+  'Peinture\nLive-painting|live-painting\nPeinture en atelier|atelier\nAutre|autre-peinture\nPapeterie\nIllustration unique|illustration\nFaire-part|faire-part\nPapeterie complète|complete\nAutre|autre-papeterie';
+const STALE_PROJET_OPTIONS = new Set([
+  'Peinture de mariage\nLive painting|live-painting\nPeinture en atelier|atelier\nPapeterie de mariage\nIllustration unique|illustration\nFaire-part|faire-part\nPapeterie complète|complete\nAutre|autre',
+  'Peinture de mariage|peinture\nLive-painting|live-painting\nPeinture en atelier|atelier\nPapeterie de mariage|papeterie\nIllustration unique|illustration\nFaire-part|faire-part\nPapeterie complète|complete\nAutre|autre',
+  'Peinture\nPeinture de mariage|peinture\nLive-painting|live-painting\nPeinture en atelier|atelier\nAutre|autre-peinture\nPapeterie\nPapeterie de mariage|papeterie\nIllustration unique|illustration\nFaire-part|faire-part\nPapeterie complète|complete\nAutre|autre-papeterie',
+]);
+
+const CONTACT_SUCCESS_MESSAGE =
+  'Merci de votre confiance ! Votre demande a bien été confirmée et je reviens vers vous rapidement.';
+const STALE_SUCCESS_MESSAGES = new Set([
+  'Merci ! Votre message a bien été envoyé — je reviens vers vous très vite.',
+  'Merci ! Votre message a bien été envoyé.\nJe reviens vers vous rapidement.',
+]);
+
 async function seedContactForm({ strapi }: { strapi: Core.Strapi }) {
   const existing = await strapi.documents('api::contact.contact').findMany({ limit: 1 });
   if (existing.length > 0) return false;
@@ -380,6 +431,7 @@ async function seedContactForm({ strapi }: { strapi: Core.Strapi }) {
         { label: 'Nom', name: 'nom', kind: 'text', required: true },
         { label: 'Email', name: 'email', kind: 'email', required: true },
         { label: 'Numéro de tél (facultatif)', name: 'telephone', kind: 'tel', required: false },
+        ...PARTNER_CONTACT_FIELDS,
         { label: 'Date du mariage', name: 'date', kind: 'date', required: true },
         { label: 'Lieu du mariage', name: 'lieu', kind: 'text', required: true },
         {
@@ -387,18 +439,17 @@ async function seedContactForm({ strapi }: { strapi: Core.Strapi }) {
           name: 'projet',
           kind: 'checkboxes',
           required: true,
-          options:
-            'Peinture de mariage\nLive painting|live-painting\nPeinture en atelier|atelier\nPapeterie de mariage\nIllustration unique|illustration\nFaire-part|faire-part\nPapeterie complète|complete\nAutre|autre',
+          options: PROJECT_GROUPED_OPTIONS,
         },
         {
           label: 'Parlez-moi de vos idées et envies',
           name: 'message',
           kind: 'textarea',
-          required: true,
+          required: false,
         },
       ],
       submitLabel: 'Envoyer',
-      successMessage: 'Merci ! Votre message a bien été envoyé — je reviens vers vous très vite.',
+      successMessage: CONTACT_SUCCESS_MESSAGE,
       ...ACKNOWLEDGEMENT_DEFAULTS,
     },
   });
@@ -432,6 +483,128 @@ async function backfillContactAcknowledgement({ strapi }: { strapi: Core.Strapi 
   await strapi.documents('api::contact.contact').publish({
     documentId: entry.documentId as string,
   });
+}
+
+// Existing databases predate the partner fields (or carry their old
+// verbose labels): insert whichever is missing right after the telephone
+// field and rename stale seed labels, keeping owner-edited fields
+// (labels, order, options) otherwise untouched.
+async function backfillContactPartnerFields({ strapi }: { strapi: Core.Strapi }) {
+  const contact = (await strapi.documents('api::contact.contact').findFirst({
+    populate: ['fields'],
+  })) as unknown as { documentId: string; fields?: Record<string, unknown>[] } | null;
+  if (!contact?.documentId) return;
+  const current = contact.fields ?? [];
+  const names = new Set(current.map((field) => field.name as string));
+  const missing = PARTNER_CONTACT_FIELDS.filter((field) => !names.has(field.name));
+  const hasStaleLabel = current.some(
+    (field) => STALE_PARTNER_LABELS[field.name as string] === field.label,
+  );
+  if (missing.length === 0 && !hasStaleLabel) return;
+  const clean: ContactFieldDef[] = current.map((field) => {
+    const seedDef = PARTNER_CONTACT_FIELDS.find((def) => def.name === field.name);
+    const label =
+      seedDef && STALE_PARTNER_LABELS[seedDef.name] === field.label
+        ? seedDef.label
+        : (field.label as string);
+    return {
+      label,
+      name: field.name as string,
+      kind: field.kind as ContactFieldDef['kind'],
+      required: Boolean(field.required),
+      ...(field.placeholder ? { placeholder: field.placeholder as string } : {}),
+      ...(field.options ? { options: field.options as string } : {}),
+    };
+  });
+  // Rebuild the partner block in seed order (keeping any owner-edited defs)
+  // so newly added partner fields land after the existing ones, not before.
+  const partnerNames = new Set(PARTNER_CONTACT_FIELDS.map((field) => field.name));
+  const existingPartner = new Map(
+    clean.filter((field) => partnerNames.has(field.name)).map((field) => [field.name, field]),
+  );
+  const withoutPartner = clean.filter((field) => !partnerNames.has(field.name));
+  const orderedPartner = PARTNER_CONTACT_FIELDS.map(
+    (field) => existingPartner.get(field.name) ?? field,
+  );
+  const telephoneIndex = withoutPartner.findIndex((field) => field.name === 'telephone');
+  withoutPartner.splice(
+    telephoneIndex >= 0 ? telephoneIndex + 1 : withoutPartner.length,
+    0,
+    ...orderedPartner,
+  );
+  clean.splice(0, clean.length, ...withoutPartner);
+  await strapi.documents('api::contact.contact').update({
+    documentId: contact.documentId,
+    data: { fields: clean },
+  });
+  await strapi.documents('api::contact.contact').publish({ documentId: contact.documentId });
+}
+
+async function backfillContactProjectGroups({ strapi }: { strapi: Core.Strapi }) {
+  const contact = (await strapi.documents('api::contact.contact').findFirst({
+    populate: ['fields'],
+  })) as unknown as { documentId: string; fields?: Record<string, unknown>[] } | null;
+  if (!contact?.documentId) return;
+  const current = contact.fields ?? [];
+  const projet = current.find((field) => field.name === 'projet');
+  if (!projet || !STALE_PROJET_OPTIONS.has(projet.options as string)) return;
+  const clean: ContactFieldDef[] = current.map((field) => ({
+    label: field.label as string,
+    name: field.name as string,
+    kind: field.kind as ContactFieldDef['kind'],
+    required: Boolean(field.required),
+    ...(field.placeholder ? { placeholder: field.placeholder as string } : {}),
+    ...(field.options ? { options: field.options as string } : {}),
+  }));
+  const target = clean.find((field) => field.name === 'projet');
+  if (!target) return;
+  target.options = PROJECT_GROUPED_OPTIONS;
+  await strapi.documents('api::contact.contact').update({
+    documentId: contact.documentId,
+    data: { fields: clean },
+  });
+  await strapi.documents('api::contact.contact').publish({ documentId: contact.documentId });
+}
+
+async function backfillContactSuccessMessage({ strapi }: { strapi: Core.Strapi }) {
+  const contact = (await strapi.documents('api::contact.contact').findFirst()) as unknown as {
+    documentId: string;
+    successMessage?: string;
+  } | null;
+  if (!contact?.documentId || !STALE_SUCCESS_MESSAGES.has(contact.successMessage ?? '')) return;
+  await strapi.documents('api::contact.contact').update({
+    documentId: contact.documentId,
+    data: { successMessage: CONTACT_SUCCESS_MESSAGE },
+  });
+  await strapi.documents('api::contact.contact').publish({ documentId: contact.documentId });
+}
+
+// The free-text message is optional: existing databases seed it required,
+// so flip just that flag (copy and order untouched) until it sticks.
+async function backfillContactMessageOptional({ strapi }: { strapi: Core.Strapi }) {
+  const contact = (await strapi.documents('api::contact.contact').findFirst({
+    populate: ['fields'],
+  })) as unknown as { documentId: string; fields?: Record<string, unknown>[] } | null;
+  if (!contact?.documentId) return;
+  const current = contact.fields ?? [];
+  const message = current.find((field) => field.name === 'message' && field.kind === 'textarea');
+  if (!message?.required) return;
+  const clean: ContactFieldDef[] = current.map((field) => ({
+    label: field.label as string,
+    name: field.name as string,
+    kind: field.kind as ContactFieldDef['kind'],
+    required: Boolean(field.required),
+    ...(field.placeholder ? { placeholder: field.placeholder as string } : {}),
+    ...(field.options ? { options: field.options as string } : {}),
+  }));
+  const target = clean.find((field) => field.name === 'message');
+  if (!target) return;
+  target.required = false;
+  await strapi.documents('api::contact.contact').update({
+    documentId: contact.documentId,
+    data: { fields: clean },
+  });
+  await strapi.documents('api::contact.contact').publish({ documentId: contact.documentId });
 }
 
 async function backfillPrestationKickers({ strapi }: { strapi: Core.Strapi }) {

@@ -8,6 +8,433 @@
 @import "@fontsource/kalam/latin-ext-400.css";
 @import "tailwindcss";
 
+/* daisyUI (poc/daisy spike): components come from the library, this theme
+   maps them onto the house tokens below so `btn btn-primary` renders in
+   gold/ink/cream. Built-in themes are off — only "atelier" is emitted. */
+@plugin "daisyui" {
+  themes: false;
+}
+
+@plugin "daisyui/theme" {
+  name: "atelier";
+  default: true;
+
+  --color-base-100: var(--color-cream);
+  --color-base-200: oklch(100% 0 0);
+  --color-base-300: var(--color-hairline);
+  --color-base-content: var(--color-ink);
+  --color-primary: var(--color-gold);
+  --color-primary-content: var(--color-ink);
+  --color-secondary: var(--color-sage);
+  --color-secondary-content: var(--color-cream);
+  --color-accent: var(--color-taupe);
+  --color-accent-content: var(--color-cream);
+  --color-neutral: var(--color-ink);
+  --color-neutral-content: var(--color-cream);
+  --color-info: var(--color-sage);
+  --color-info-content: var(--color-cream);
+  --color-success: var(--color-sage);
+  --color-success-content: var(--color-cream);
+  --color-warning: var(--color-gold);
+  --color-warning-content: var(--color-ink);
+  /* No --color-error here: the house token below has the same name, and
+     redefining it as var(--color-error) would be a cyclic reference. */
+  --color-error-content: var(--color-cream);
+
+  --radius-selector: 999px;
+  --radius-field: 0.5rem;
+  --radius-box: 0.5rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+
+/* Atelier skin over daisyUI's .btn. daisy ships its components in the
+   utilities layer, so these overrides live there too, after the plugin,
+   to win at equal specificity. Sizing scale, focus ring and disabled
+   states come from daisy; only the validated house look is pinned here:
+   pill shape, uppercase label, wide padding, gold/ink hover inversion. */
+@layer utilities {
+  .btn {
+    --btn-p: 1.75rem;
+    min-height: 2.75rem;
+    border-radius: 999px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .btn:active {
+    translate: none;
+    transform: scale(0.97);
+  }
+
+  /* btn-circle is square — the wide pill padding above must not eat it. */
+  .btn-circle {
+    padding-inline: 0;
+  }
+
+  /* Color-change hovers wipe horizontally: an ink layer sweeps in from
+     the left under the label (z-index -1 inside the button's own stacking
+     context), and the text color flips late in the sweep so it never sits
+     cream-on-gold. The base --btn-bg stays gold/cream during the wipe. */
+  .btn-primary,
+  .btn-reverse {
+    position: relative;
+    isolation: isolate;
+    transition:
+      color 0.35s ease 0.12s,
+      transform 0.15s ease,
+      background-color 0.35s ease,
+      border-color 0.01s linear 0.34s;
+  }
+
+  .btn-primary::before,
+  .btn-reverse::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    z-index: -1;
+    border-radius: inherit;
+    background: var(--color-ink);
+    /* Revealed by clip-path (not translation) so no overflow:hidden is
+       needed on the button — that clipped at the padding box and left
+       the idle color ringing the settled pill. */
+    clip-path: inset(0 100% 0 0);
+    transition: clip-path 0.35s cubic-bezier(0.65, 0, 0.35, 1);
+  }
+
+  .btn-primary:hover::before,
+  .btn-primary:focus-visible::before,
+  .btn-reverse:hover::before,
+  .btn-reverse:focus-visible::before {
+    clip-path: inset(0 0 0 0);
+  }
+
+  /* The border wipes with the fill instead of fading: an ink ring layer
+     revealed left→right by clip-path, in sync with the ::before sweep.
+     The base border keeps its idle color underneath (see --btn-border
+     staying gold/cream in the hover rules below). */
+  .btn-primary::after,
+  .btn-reverse::after {
+    content: "";
+    position: absolute;
+    /* -1px: align over the element's own border (the containing block is
+       the padding box, the fill's edge) so the wipe ring fully replaces
+       the base border at rest. */
+    inset: -1px;
+    border-radius: inherit;
+    border: 1px solid var(--color-ink);
+    clip-path: inset(0 100% 0 0);
+    transition: clip-path 0.35s cubic-bezier(0.65, 0, 0.35, 1);
+    pointer-events: none;
+  }
+
+  .btn-primary:hover::after,
+  .btn-primary:focus-visible::after,
+  .btn-reverse:hover::after,
+  .btn-reverse:focus-visible::after {
+    clip-path: inset(0 0 0 0);
+  }
+
+  .btn-primary:hover,
+  .btn-primary:focus-visible {
+    --btn-bg: var(--color-gold);
+    --btn-border: var(--color-gold);
+    border-color: var(--color-ink);
+    color: var(--color-cream);
+  }
+
+  .btn-primary:focus-visible {
+    outline-color: var(--color-ink);
+  }
+
+  .btn-primary:disabled {
+    background-color: var(--color-gold);
+    border-color: var(--color-gold);
+    color: var(--color-ink);
+    opacity: 0.6;
+    cursor: wait;
+  }
+
+  /* Reverse primary for dark/photo bands: cream idle, ink hover. */
+  .btn-reverse {
+    --btn-bg: var(--color-cream);
+    --btn-border: var(--color-cream);
+    --btn-fg: var(--color-ink);
+  }
+
+  .btn-reverse:hover,
+  .btn-reverse:focus-visible {
+    --btn-bg: var(--color-cream);
+    --btn-border: var(--color-cream);
+    --btn-fg: var(--color-cream);
+    border-color: var(--color-ink);
+    color: var(--color-cream);
+  }
+
+  /* Bordered ghost for the wizard Retour. daisy's own btn-ghost is
+     borderless and stays untouched for the chevron circles. */
+  .btn-atelier-ghost {
+    --btn-bg: transparent;
+    --btn-border: var(--color-hairline);
+    background-color: transparent;
+    border: 1px solid var(--color-hairline);
+    color: var(--color-taupe);
+  }
+
+  .btn-atelier-ghost:hover {
+    --btn-bg: color-mix(in srgb, var(--color-gold) 16%, transparent);
+    --btn-border: var(--color-gold);
+    border-color: var(--color-gold);
+    background-color: color-mix(in srgb, var(--color-gold) 16%, transparent);
+    color: var(--color-ink);
+  }
+
+  .btn-atelier-ghost:active {
+    background-color: color-mix(in srgb, var(--color-gold) 24%, transparent);
+  }
+
+  /* Carousel arrows: daisy btn-circle, solid white disc with a hairline
+     ring (frosted glass washes out on the flat cream beside the track).
+     No color change on hover — the glyph leans in its scroll direction
+     and the circle breathes slightly (motion instead of tint). */
+  .btn-atelier-icon {
+    --btn-bg: transparent;
+    background-color: var(--color-base-200);
+    border: 1px solid var(--color-hairline);
+    box-shadow: 0 12px 30px -18px rgb(0 0 0 / 0.5);
+    font-size: 1.25rem;
+  }
+
+  .btn-atelier-icon:hover,
+  .btn-atelier-icon:focus-visible {
+    transform: scale(1.06);
+  }
+
+  .btn-atelier-icon .arrow-glyph {
+    display: inline-block;
+    transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .btn-atelier-icon[data-scroll="prev"]:hover .arrow-glyph,
+  .btn-atelier-icon[data-scroll="prev"]:focus-visible .arrow-glyph {
+    transform: translateX(-3px);
+  }
+
+  .btn-atelier-icon[data-scroll="next"]:hover .arrow-glyph,
+  .btn-atelier-icon[data-scroll="next"]:focus-visible .arrow-glyph {
+    transform: translateX(3px);
+  }
+
+  /* Text chevrons (livre d'or, calendar) on daisy ghost circles:
+     gold glyph on hover. */
+  .btn-plain {
+    font-size: 1.25rem;
+    transition:
+      transform 0.15s ease,
+      color 0.2s ease;
+  }
+
+  .btn-plain:hover {
+    background-color: transparent;
+    color: var(--color-gold);
+  }
+
+  .btn-atelier-icon:active,
+  .btn-plain:active {
+    transform: scale(0.92);
+  }
+
+  /* Nav links: a gold underline grows in on hover/focus. The active
+     page keeps its bold treatment only (no persistent underline). */
+  .nav-link {
+    position: relative;
+  }
+
+  .nav-link::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -4px;
+    height: 1px;
+    background: var(--color-gold);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.3s ease;
+  }
+
+  .nav-link:hover::after,
+  .nav-link:focus-visible::after {
+    transform: scaleX(1);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .btn,
+    .btn-atelier-ghost,
+    .btn-atelier-icon,
+    .btn-plain {
+      transition: none;
+    }
+
+    .btn:active,
+    .btn-atelier-icon:active,
+    .btn-plain:active {
+      transform: none;
+    }
+
+    .btn .loading {
+      animation: none;
+    }
+
+    .museum-toolbar .btn {
+      transition: none;
+    }
+
+    .museum-toolbar .btn:active {
+      transform: none;
+    }
+
+    .btn-atelier-icon:hover,
+    .btn-atelier-icon:focus-visible {
+      transform: none;
+    }
+
+    .btn-atelier-icon .arrow-glyph {
+      transition: none;
+      transform: none;
+    }
+
+    .nav-link::after {
+      transition: none;
+    }
+
+    /* Wipe becomes an instant swap (no sliding) under reduced motion. */
+    .btn-primary::before,
+    .btn-primary::after,
+    .btn-reverse::before,
+    .btn-reverse::after {
+      transition: none;
+    }
+  }
+
+  /* daisy's base layer redefines scrollbar-gutter with scroll-lock vars
+     that compute to auto; keep our always-reserved gutter. */
+  :root {
+    scrollbar-gutter: stable;
+  }
+
+  /* Form fields: daisy input/textarea skinned to the wizard's previous
+     look — white fill, hairline border, sage focus border, no ring. */
+  .input,
+  .textarea {
+    background-color: var(--color-base-200);
+    border-color: var(--color-hairline);
+    border-radius: 0.5rem;
+    padding-inline: 1rem;
+    padding-block: 0.75rem;
+    font-size: 1rem;
+  }
+
+  .input {
+    height: auto;
+  }
+
+  .input::placeholder,
+  .textarea::placeholder {
+    color: color-mix(in srgb, var(--color-taupe) 60%, transparent);
+  }
+
+  .input:focus,
+  .input:focus-visible,
+  .textarea:focus,
+  .textarea:focus-visible {
+    border-color: var(--color-sage);
+    outline: none;
+    box-shadow: none;
+  }
+
+  /* Inline field errors (set by the wizard script): solid house error
+     token at rest and on focus — also wins over the sage focus border
+     above. (Trial: pure --color-error instead of a diluted tint.) */
+  .input-error,
+  .textarea-error {
+    border-color: var(--color-error);
+  }
+
+  .input-error:focus,
+  .input-error:focus-visible,
+  .textarea-error:focus,
+  .textarea-error:focus-visible {
+    border-color: var(--color-error);
+  }
+
+  /* Room for the trailing alert icon while invalid. */
+  .input[aria-invalid="true"],
+  .textarea[aria-invalid="true"] {
+    padding-right: 2.5rem;
+  }
+
+  /* Active BAN suggestion while keyboard-navigating the lieu dropdown. */
+  .place-option-active {
+    background-color: color-mix(in srgb, var(--color-sage) 14%, transparent);
+  }
+
+  /* The required asterisk turns error-red with its field (sage at rest)
+     — Untitled's invalid label cue, in our palette. */
+  [data-field]:has(input[aria-invalid="true"]) label > span,
+  [data-field]:has(textarea[aria-invalid="true"]) label > span {
+    color: var(--color-error);
+  }
+
+  /* daisy alert displays flex, which would override the hidden attribute
+     the wizard toggles on the error box. Its error-content is cream
+     (mapped for solid error buttons), unreadable on the soft tint — pin
+     the wizard's dark-red-on-pale-tint reading here. */
+  [data-form-error][hidden] {
+    display: none;
+  }
+
+  [data-form-error] {
+    color: var(--color-error);
+    background-color: color-mix(in srgb, var(--color-error) 14%, var(--color-base-100));
+    border: 1px solid color-mix(in srgb, var(--color-error) 45%, var(--color-base-100));
+    font-weight: 700;
+  }
+
+  /* The theme's pill --radius-selector would make daisy checkboxes
+     circles; the partner toggle stays a square box. */
+  .checkbox {
+    border-radius: 0.25rem;
+  }
+
+  /* Museum recenter button: daisy btn-circle with the frosted-glass skin
+     pinned here (daisy ships in this layer, so overrides must too). */
+  .museum-toolbar .btn {
+    --size: 2.75rem;
+    border: 1px solid var(--color-hairline);
+    background-color: color-mix(in srgb, var(--color-cream) 88%, transparent);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    box-shadow: 0 12px 30px -18px rgb(0 0 0 / 0.5);
+    color: var(--color-ink);
+  }
+
+  .museum-toolbar .btn:hover {
+    border-color: var(--color-gold);
+    background-color: color-mix(in srgb, var(--color-gold) 25%, var(--color-cream));
+    color: var(--color-ink);
+  }
+
+  .museum-toolbar .btn:active {
+    transform: scale(0.92);
+  }
+}
+
 /* Design tokens — single source of truth (see site/DESIGN.md).
    Utilities derive from these names: bg-cream, text-ink, border-hairline,
    font-display, max-w-shell, text-hero, animate-marquee. */
@@ -40,6 +467,30 @@
   @keyframes marquee {
     to {
       transform: translateX(-50%);
+    }
+  }
+
+  --animate-step-in-r: step-in-right 0.35s ease-out both;
+  @keyframes step-in-right {
+    from {
+      opacity: 0;
+      transform: translateX(1rem);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  --animate-step-in-l: step-in-left 0.35s ease-out both;
+  @keyframes step-in-left {
+    from {
+      opacity: 0;
+      transform: translateX(-1rem);
+    }
+    to {
+      opacity: 1;
+      transform: none;
     }
   }
 }
@@ -111,84 +562,9 @@
 
 /* CMS-rendered richtext: element selectors are the only hook. */
 
-/* Galerie chrome floats above the wall: the paintings pass behind the
-   transparent bars while every ordinary page keeps its header and footer
-   in normal document flow. */
-body[data-wallpaper] > header {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 30;
-  pointer-events: none;
-  background: transparent;
-}
-
-body[data-wallpaper] > footer {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  z-index: 30;
-  pointer-events: none;
-  background: transparent;
-}
-
-body[data-wallpaper] > header a,
-body[data-wallpaper] > footer a {
-  pointer-events: auto;
-}
-
-/* Frost hugs each written element, never the full bars. One pill per
-   nav link and per footer text line; the icons row stays unfrosted so
-   each icon gets its own badge instead. */
-body[data-wallpaper] > header nav a,
-body[data-wallpaper] > footer p:not(:has(> a)) {
-  border: 0;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--color-cream) 25%, transparent);
-  -webkit-backdrop-filter: blur(8px) saturate(1.25);
-  backdrop-filter: blur(8px) saturate(1.25);
-}
-
-body[data-wallpaper] > header nav a {
-  padding: 0.35rem 0.85rem;
-}
-
-body[data-wallpaper] > footer p {
-  padding: 0.4rem 1rem;
-}
-
-/* Footer logo and icon links: one frosted badge each. */
-body[data-wallpaper] > footer a:has(> img) {
-  display: inline-block;
-  border: 0;
-  border-radius: 14px;
-  padding: 0.5rem 0.9rem;
-  background: color-mix(in srgb, var(--color-cream) 25%, transparent);
-  -webkit-backdrop-filter: blur(8px) saturate(1.25);
-  backdrop-filter: blur(8px) saturate(1.25);
-}
-
-body[data-wallpaper] > footer a:not(:has(> img)) {
-  border: 0;
-  border-radius: 50%;
-  padding: 0.45rem;
-  background: color-mix(in srgb, var(--color-cream) 25%, transparent);
-  -webkit-backdrop-filter: blur(8px) saturate(1.25);
-  backdrop-filter: blur(8px) saturate(1.25);
-}
-
-/* Header brand mark: same frosted badge so it survives anything sliding
-   underneath. The link is already inline-block, so no display needed. */
-body[data-wallpaper] > header a:has(> img) {
-  border: 0;
-  border-radius: 14px;
-  padding: 0.5rem 0.9rem;
-  background: color-mix(in srgb, var(--color-cream) 25%, transparent);
-  -webkit-backdrop-filter: blur(8px) saturate(1.25);
-  backdrop-filter: blur(8px) saturate(1.25);
-}
+/* Galerie chrome stays in normal flow like every other page (the flex
+   column body at the museum rules below sizes it); only the wallpaper
+   layers behind it differ. */
 
 /* Fit-viewport pages (404): the document never scrolls — body is exactly
    one viewport tall (svh, so mobile browser bars never resize it) and the
@@ -266,6 +642,17 @@ body[data-fit] > main > section {
   /* Carousel loop math needs the trailing gap on every card, not flex gap. */
   .gallery-marquee > li {
     margin-right: 1.25rem;
+  }
+
+  /* Carousel: no visible scrollbars (arrows and wheel/drag still scroll). */
+  [data-carousel-viewport],
+  .gallery-marquee {
+    scrollbar-width: none;
+  }
+
+  [data-carousel-viewport]::-webkit-scrollbar,
+  .gallery-marquee::-webkit-scrollbar {
+    display: none;
   }
 
   /* Livre d'or: custom rigid-flip book. Motion.dev drives fold progress;
@@ -765,7 +1152,6 @@ body[data-fit] > main > section {
 
   /* Day picker cells are built by inline script, so their styles live here. */
   .datepicker-head button {
-    border: 1px solid var(--color-hairline);
     border-radius: 50%;
     background: transparent;
     color: var(--color-ink);
@@ -790,13 +1176,11 @@ body[data-fit] > main > section {
   .datepicker-grid {
     display: grid;
     grid-template-columns: repeat(7, 1fr);
-    gap: 0.15rem;
   }
 
   .datepicker-weekdays {
     display: grid;
     grid-template-columns: repeat(7, 1fr);
-    gap: 0.15rem;
     margin-bottom: 0.25rem;
     color: var(--color-taupe);
     font-size: 0.8125rem;
@@ -805,12 +1189,19 @@ body[data-fit] > main > section {
 
   .datepicker-day {
     border: 1px solid transparent;
-    border-radius: 4px;
+    border-radius: 999px;
     background: transparent;
     font: inherit;
     font-size: 0.9375rem;
+    font-weight: 600;
+    min-height: 2.25rem;
     padding: 0.3rem 0;
     cursor: pointer;
+    transition: background-color 0.15s ease;
+  }
+
+  .datepicker-day:not(:disabled):hover {
+    background: color-mix(in srgb, var(--color-sage) 18%, transparent);
   }
 
   .datepicker-day:disabled {
@@ -818,15 +1209,266 @@ body[data-fit] > main > section {
     cursor: default;
   }
 
-  .datepicker-day.is-selected {
+  .datepicker-day.is-selected:not(:disabled) {
     background: var(--color-gold);
     color: var(--color-ink);
     font-weight: bold;
+    border-radius: 0;
   }
 
-  .datepicker-count {
-    color: var(--color-taupe);
-    font-size: 0.9rem;
+  /* A multi-day selection reads as one continuous band: only the ends
+     of each run (including week wraps) keep the pill rounding. */
+  .datepicker-day.is-range-start:not(:disabled) {
+    border-top-left-radius: 999px;
+    border-bottom-left-radius: 999px;
+  }
+
+  .datepicker-day.is-range-end:not(:disabled) {
+    border-top-right-radius: 999px;
+    border-bottom-right-radius: 999px;
+  }
+
+  /* Contact wizard (ContactForm.astro): without JS every step stays
+     visible as one long readable form; the js class (set inline before
+     first paint) slices it into steps and reveals progress/nav.
+     The [hidden] guards let the success state retire nav/progress. */
+  html.js .contact-wizard-step:not(.is-active) {
+    display: none;
+  }
+
+  .contact-wizard-nav,
+  .contact-wizard-progress {
+    display: none;
+  }
+
+  html.js .contact-wizard-nav {
+    display: flex;
+  }
+
+  html.js .contact-wizard-progress {
+    display: block;
+  }
+
+  .contact-wizard-nav[hidden],
+  .contact-wizard-progress[hidden] {
+    display: none;
+  }
+
+  /* Success check draw-in (pathLength normalized to 100): runs when the
+     success panel is unhidden; static under reduced motion. */
+  .success-check-circle {
+    stroke-dasharray: 100;
+    stroke-dashoffset: 100;
+    animation: success-draw 0.6s ease forwards;
+  }
+
+  .success-check-mark {
+    stroke-dasharray: 100;
+    stroke-dashoffset: 100;
+    animation: success-draw 0.35s ease 0.5s forwards;
+  }
+
+  @keyframes success-draw {
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  .success-check-pop {
+    transform-origin: center;
+    animation: success-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  }
+
+  @keyframes success-pop {
+    from {
+      transform: scale(0.8);
+    }
+    to {
+      transform: scale(1);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .success-check-circle,
+    .success-check-mark,
+    .success-check-pop {
+      animation: none;
+      stroke-dashoffset: 0;
+    }
+  }
+
+  /* Buttons: daisyUI's .btn + the atelier override block in the
+     utilities layer near the top of this file (.btn-primary hover
+     inversion, .btn-reverse, .btn-atelier-ghost/.btn-atelier-icon). */
+
+  /* Image loading animations (motion-safe only), readiness-driven — no
+     fixed durations to wait out, and the page itself is never gated:
+     content paints as soon as the HTML arrives. Framed images show a
+     breathing arch placeholder while actually loading (see .img-frame
+     below), then settle their scale as the image paints. Gated on
+     html.js so no-JS visitors always see images immediately. */
+  @media (prefers-reduced-motion: no-preference) {
+    /* Arrival animation: the placeholder lives on the frame (below), so
+       the img itself can fade in from transparent over it — framed
+       content images additionally dissolve from a blur (blur-up), while
+       small/utility images just fade and settle their scale. */
+    .js img {
+      opacity: 0;
+      transform: scale(1.03);
+      transition:
+        opacity 0.5s ease,
+        transform 0.5s ease;
+    }
+
+    .js img.img-loaded {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .img-frame img {
+      filter: blur(8px);
+      transition:
+        opacity 0.5s ease,
+        transform 0.5s ease,
+        filter 1s ease;
+    }
+
+    .img-frame img.img-loaded {
+      filter: blur(0);
+    }
+  }
+
+  /* Placeholder on the frame, not the img: a background on a loading
+     replaced element is unreliable (Firefox/Zen may not paint it),
+     while a plain wrapper paints everywhere. A centered arch breathes
+     while the image is pending and vanishes the same frame the img is
+     marked loaded. */
+  .img-frame {
+    background-color: color-mix(in srgb, var(--color-sage) 14%, var(--color-cream));
+  }
+
+  .img-frame::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: 14%;
+    width: 32%;
+    aspect-ratio: 3 / 4;
+    transform: translateX(-50%);
+    background-color: color-mix(in srgb, var(--color-sage) 38%, var(--color-cream));
+    border-radius: 999px 999px 10px 10px;
+  }
+
+  /* Split-lemon hero (prestation pages): the photo as two halves with a
+     gap (see PrestationPage), outer ends tapered to lemon tips by the
+     elliptical radii below, a gentle chalky grade once loaded (the
+     blur-up transition carries it), and no arch placeholder — the tinted
+     pieces themselves are the loading state. */
+  .img-frame-pastel::before {
+    display: none;
+  }
+
+  .img-frame.img-frame-pastel img.img-loaded {
+    filter: blur(0) saturate(0.94) contrast(0.97) brightness(1.02);
+  }
+
+  /* Lemon tips need a cusp elliptical radii cannot make (adjacent
+     corner ellipses always meet with vertical tangents), so the outer
+     ends are polygon-clipped instead — flat edge at the gap. */
+  /* Diagonal lemon (reference: fat body, small nubs at the SW and NE
+     ends): the outline is the provided SVG's outer contour, normalized
+     to objectBoundingBox (#lemon-clip in PrestationPage) so it scales
+     with the frame. */
+  .img-frame-lemon {
+    clip-path: url(#lemon-clip);
+  }
+
+  /* Halves clip at the center seam (1% overlap so no hairline shows
+     when sealed); the scroll script translates them apart. */
+  .lemon-half-l {
+    clip-path: inset(0 49.5% 0 0);
+  }
+
+  .lemon-half-r {
+    clip-path: inset(0 0 0 49.5%);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .img-frame::before {
+      animation: img-breathe 2.4s ease-in-out infinite alternate;
+    }
+
+    @keyframes img-breathe {
+      from {
+        transform: translateX(-50%) scale(0.96);
+        opacity: 0.55;
+      }
+      to {
+        transform: translateX(-50%) scale(1.04);
+        opacity: 0.9;
+      }
+    }
+
+    .img-frame-lemon img {
+      transition-delay: 0.3s, 0.3s, 0.35s;
+    }
+  }
+
+  .img-frame:has(img.img-loaded) {
+    background-color: transparent;
+  }
+
+  .img-frame:has(img.img-loaded)::before {
+    display: none;
+  }
+
+  /* Client-router page transitions: a calm cross-fade, none when the
+     user prefers reduced motion. */
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 0.35s;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    ::view-transition-old(root),
+    ::view-transition-new(root) {
+      animation: none;
+    }
+  }
+
+  /* Partner breadcrumb segment: grows into the progress row when the
+     step-1 toggle is ticked (and shrinks back when unticked) instead of
+     popping in. Collapsed it takes zero width and cancels one flex gap
+     so siblings stay evenly spread. */
+  .progress-segment-partner {
+    flex: 1 1 0%;
+    transition:
+      flex-grow 0.35s ease,
+      opacity 0.35s ease,
+      margin 0.35s ease;
+  }
+
+  .progress-segment-partner.progress-segment-collapsed {
+    flex-grow: 0;
+    opacity: 0;
+    /* Cancel one of the two flex gaps around the zero-width segment so
+       its neighbours keep a single even gap between them. */
+    margin-left: -0.5rem;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .progress-segment-partner {
+      transition: none;
+    }
+  }
+
+  /* Partner fields are optional in the CMS (and in the no-JS form); when
+     the partner step is opted into, syncPartner marks the name fields
+     required — show the same sage asterisk on those labels only. */
+  [data-partner-fields].partner-active div[data-field]:has(> input[required]) > label::after,
+  [data-partner-fields].partner-active div[data-field]:has(> textarea[required]) > label::after {
+    content: " *";
+    color: var(--color-sage);
   }
 
   /* Fullscreen draggable art wall (home hero only): a single-viewport
@@ -1053,6 +1695,28 @@ body[data-fit] > main > section {
     border: 1px solid var(--color-hairline);
     box-shadow: 0 2px 12px color-mix(in srgb, var(--color-ink) 20%, transparent);
     animation: artwall-nudge 2.4s ease-in-out infinite;
+    transition: scale 0.15s ease;
+  }
+
+  /* Hover/focus: no color change — the circle breathes slightly (the
+     independent scale property composes with the nudge's translate and
+     the translateX centering) and the chevron leans into the scroll. */
+  .artwall-arrow:hover,
+  .artwall-arrow:focus-visible {
+    scale: 1.08;
+  }
+
+  .artwall-arrow svg {
+    transition: translate 0.25s ease;
+  }
+
+  .artwall-arrow:hover svg,
+  .artwall-arrow:focus-visible svg {
+    translate: 0 2px;
+  }
+
+  .artwall-arrow:active {
+    scale: 0.92;
   }
 
   @keyframes artwall-nudge {
@@ -1138,24 +1802,8 @@ body[data-fit] > main > section {
     transform: translateY(-50%);
   }
 
-  .museum-toolbar button {
-    display: grid;
-    place-items: center;
-    width: 2.75rem;
-    height: 2.75rem;
-    border: 1px solid var(--color-hairline);
-    border-radius: 50%;
-    background: color-mix(in srgb, var(--color-cream) 88%, transparent);
-    -webkit-backdrop-filter: blur(10px);
-    backdrop-filter: blur(10px);
-    box-shadow: 0 12px 30px -18px rgb(0 0 0 / 0.5);
-    color: var(--color-ink);
-    cursor: pointer;
-  }
-
-  .museum-toolbar button:hover {
-    border-color: var(--color-sage);
-  }
+  /* The recenter button itself is a daisy btn-circle; its skin lives in
+     the utilities-layer override block near the top of this file. */
 
   /* Without JS the track scrolls natively; live mode pans by transform. */
   .museum-viewport {
@@ -1190,17 +1838,96 @@ body[data-fit] > main > section {
   }
 
   /* Single-screen galerie: the wall takes exactly one viewport — no page
-     scroll. Header and footer float above as fixed overlays; main flexes
-     to the full height so the hang fills the space beneath both bars. */
+     scroll. Header and footer keep their normal in-flow rows (identical
+     geometry to other pages) while main spans the full height behind
+     them, so paintings slide underneath the transparent bars. */
   body[data-wallpaper] {
     overflow: hidden;
     height: 100vh;
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  body[data-wallpaper] > header {
+    grid-row: 1;
+    grid-column: 1;
+    position: relative;
+    z-index: 30;
+    pointer-events: none;
+    /* mx-auto would shrink-wrap the header in a grid row; force the
+       shell width so the centered logo/nav land where other pages put
+       them. */
+    width: min(100%, var(--container-shell));
+  }
+
+  body[data-wallpaper] > footer {
+    grid-row: 3;
+    grid-column: 1;
+    position: relative;
+    z-index: 30;
+    pointer-events: none;
+  }
+
+  body[data-wallpaper] > header a,
+  body[data-wallpaper] > footer a {
+    pointer-events: auto;
+  }
+
+  /* Frosted scrims behind the bars: paintings sliding underneath get
+     blurred and washed toward cream (masked fade at the inner edge),
+     keeping the ink chrome readable without touching its geometry. */
+  body[data-wallpaper] > header::before,
+  body[data-wallpaper] > footer::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    z-index: -1;
+    pointer-events: none;
+    -webkit-backdrop-filter: blur(10px) saturate(1.2);
+    backdrop-filter: blur(10px) saturate(1.2);
+  }
+
+  /* Frosting peaks deep inside each bar (behind the links) and fades
+     to nothing at the left, right and inner edges — no frontier. */
+  body[data-wallpaper] > header::before {
+    top: 0;
+    bottom: -2.5rem;
+    /* Bump peaked deep in the bar (top-center), fading to nothing at
+       the left, right and bottom edges — no frontier anywhere. The
+       mask fades the backdrop blur itself out toward those edges;
+       background alpha alone leaves a hard blur boundary. */
+    /* Ellipse sized to the nav row: frost peaks over logo/links and
+       fades out just beyond the first/last links. */
+    background: radial-gradient(
+      ellipse 65% 115% at 50% 0%,
+      color-mix(in srgb, var(--color-cream) 68%, transparent),
+      color-mix(in srgb, var(--color-cream) 50%, transparent) 62%,
+      color-mix(in srgb, var(--color-cream) 28%, transparent) 82%,
+      transparent 95%
+    );
+    -webkit-mask-image: radial-gradient(ellipse 65% 115% at 50% 0%, black 70%, transparent 92%);
+    mask-image: radial-gradient(ellipse 65% 115% at 50% 0%, black 70%, transparent 92%);
+  }
+
+  body[data-wallpaper] > footer::before {
+    top: -2.5rem;
+    bottom: 0;
+    background: radial-gradient(
+      ellipse 65% 115% at 50% 100%,
+      color-mix(in srgb, var(--color-cream) 68%, transparent),
+      color-mix(in srgb, var(--color-cream) 50%, transparent) 62%,
+      color-mix(in srgb, var(--color-cream) 28%, transparent) 82%,
+      transparent 95%
+    );
+    -webkit-mask-image: radial-gradient(ellipse 65% 115% at 50% 100%, black 70%, transparent 92%);
+    mask-image: radial-gradient(ellipse 65% 115% at 50% 100%, black 70%, transparent 92%);
   }
 
   body[data-wallpaper] > main {
-    flex: 1 1 auto;
+    grid-row: 1 / -1;
+    grid-column: 1;
     min-height: 0;
     display: flex;
     flex-direction: column;
@@ -1449,6 +2176,18 @@ body[data-fit] > main > section {
   @media (prefers-reduced-motion: reduce) {
     .artwall-arrow {
       animation: none;
+      transition: none;
+    }
+
+    .artwall-arrow:hover,
+    .artwall-arrow:focus-visible,
+    .artwall-arrow:active {
+      scale: none;
+    }
+
+    .artwall-arrow svg {
+      transition: none;
+      translate: none;
     }
   }
 }

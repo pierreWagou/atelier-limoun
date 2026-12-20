@@ -15,7 +15,9 @@ const cover = mediaUrl(prestation.heroImage);
     <figure class="m-0 mb-4">
       {
         cover ? (
-          <img src={cover} alt={prestation.title ?? ''} loading="lazy" class="block w-full aspect-[4/3] object-cover rounded" />
+          <span class="img-frame relative block aspect-[4/3] overflow-hidden rounded">
+            <img src={cover} alt={prestation.title ?? ''} loading="lazy" class="absolute inset-0 h-full w-full object-cover" />
+          </span>
         ) : (
           <span class="block w-full aspect-[4/3] object-cover rounded bg-hairline" aria-hidden="true" />
         )
@@ -27,7 +29,7 @@ const cover = mediaUrl(prestation.heroImage);
   </a>
   <span class="block pt-4 mt-auto">
   <a
-    class="flex min-h-[2.5rem] items-center justify-center rounded-full bg-gold text-ink text-[1rem] font-semibold uppercase no-underline"
+    class="btn btn-primary w-full"
     href={`/${prestation.slug}`}
   >
     {moreLabel}

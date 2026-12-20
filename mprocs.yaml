@@ -2,6 +2,8 @@ procs:
   cms:
     shell: npm run develop
     cwd: cms
+  mail:
+    shell: mailpit
   site:
     shell: npm run dev
     cwd: site

@@ -12,6 +12,7 @@
 // the static full drawing (the track collapses to one viewport there).
 
 import { type AnimationPlaybackControls, animate, motionValue, scroll, transform } from 'motion';
+import { onPageCleanup, pageSignal } from '../lib/page-lifecycle';
 
 // Leaf clusters inside the path.svg viewBox (2439x815): x/y drives the reveal
 // timing. Card placement is pure CSS (--card-x/--card-y in global.css) because
@@ -30,7 +31,11 @@ const ANCHORS = [
 // is still pinned — never mid-exit — in both scroll directions.
 const STOP_KEYS = [0, 0.35, 0.44, 0.59, 0.74, 0.86, 0.92, 1];
 
-const SAMPLES = 1200;
+const SAMPLES = 400;
+// The thread artwork is identical on every page, so measured stops are
+// computed once per session and reused on router arrivals.
+let cachedStops: number[] | null = null;
+let cachedFromEnd: boolean | null = null;
 // Cards reveal in fallback metrics if the webfonts land after first paint and
 // visibly re-wrap mid-reveal; hold them hidden until fonts settle (the
 // timeout keeps a font-less visit from hiding content forever).
@@ -43,6 +48,9 @@ export function initStepsTrail() {
   const stage = root?.querySelector<HTMLElement>('.steps-stage');
   const cards = root ? Array.from(root.querySelectorAll<HTMLElement>('.steps-card')) : [];
   if (!root || !path || !track || !stage) return;
+  if (root.dataset.stepsTrailBound) return;
+  root.dataset.stepsTrailBound = '1';
+  const signal = pageSignal();
 
   // Compact typography mode is decided ONCE from the initial scene height and
   // never re-evaluated: keying it to a live max-height media query flipped
@@ -87,7 +95,9 @@ export function initStepsTrail() {
     stage.style.paddingBottom = '';
   };
   if (mobileMq.matches) freezeHeights();
-  mobileMq.addEventListener('change', (e) => (e.matches ? freezeHeights() : unfreezeHeights()));
+  const onMobileChange = (e: MediaQueryListEvent) =>
+    e.matches ? freezeHeights() : unfreezeHeights();
+  mobileMq.addEventListener('change', onMobileChange, { signal });
 
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const draw = motionValue(1);
@@ -100,27 +110,34 @@ export function initStepsTrail() {
   const measure = () => {
     if (measured) return;
     measured = true;
-    const len = path.getTotalLength();
-    const a = path.getPointAtLength(0);
-    const b = path.getPointAtLength(len);
-    const fromEnd = b.x < a.x;
-    if (fromEnd) root.dataset.reveal = 'end';
-    const nearest = ANCHORS.map(() => ({ d: Infinity, f: 0 }));
-    for (let i = 0; i <= SAMPLES; i += 1) {
-      const f = i / SAMPLES;
-      const p = path.getPointAtLength(f * len);
-      const reveal = fromEnd ? 1 - f : f;
-      ANCHORS.forEach((an, k) => {
-        const d = Math.hypot(p.x - an.x, p.y - an.y);
-        if (d < nearest[k].d) nearest[k] = { d, f: reveal };
-      });
+    if (cachedStops && cachedFromEnd !== null) {
+      if (cachedFromEnd) root.dataset.reveal = 'end';
+      stops = cachedStops;
+    } else {
+      const len = path.getTotalLength();
+      const a = path.getPointAtLength(0);
+      const b = path.getPointAtLength(len);
+      const fromEnd = b.x < a.x;
+      if (fromEnd) root.dataset.reveal = 'end';
+      const nearest = ANCHORS.map(() => ({ d: Infinity, f: 0 }));
+      for (let i = 0; i <= SAMPLES; i += 1) {
+        const f = i / SAMPLES;
+        const p = path.getPointAtLength(f * len);
+        const reveal = fromEnd ? 1 - f : f;
+        ANCHORS.forEach((an, k) => {
+          const d = Math.hypot(p.x - an.x, p.y - an.y);
+          if (d < nearest[k].d) nearest[k] = { d, f: reveal };
+        });
+      }
+      // Thresholds sit a calibrated lead before closest node approach so the
+      // card's perceived pop (mid-fade, ~0.046 of arc after its threshold —
+      // the CSS fade spans [t+0.01, t+0.08]) lands on the node centre itself:
+      // with no lead the card only became noticeable well after the leaf.
+      const ENTRY_LEAD = 0.045;
+      stops = nearest.map((n) => Math.max(0.004, n.f - ENTRY_LEAD));
+      cachedStops = stops;
+      cachedFromEnd = fromEnd;
     }
-    // Thresholds sit a calibrated lead before closest node approach so the
-    // card's perceived pop (mid-fade, ~0.046 of arc after its threshold —
-    // the CSS fade spans [t+0.01, t+0.08]) lands on the node centre itself:
-    // with no lead the card only became noticeable well after the leaf.
-    const ENTRY_LEAD = 0.045;
-    stops = nearest.map((n) => Math.max(0.004, n.f - ENTRY_LEAD));
     map = transform(STOP_KEYS, [0, 0, stops[0], stops[1], stops[2], stops[3], 1, 1], {
       clamp: true,
     });
@@ -162,19 +179,47 @@ export function initStepsTrail() {
     render(draw.get());
   };
 
-  if (!reduce.matches) arm();
+  // Defer arming (the measure pass blocks the main thread) until the
+  // track nears the viewport, so a router arrival paints first and the
+  // section still arms ahead of being scrolled into.
+  if (!reduce.matches) {
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((e) => e.isIntersecting)) {
+            io.disconnect();
+            arm();
+          }
+        },
+        { rootMargin: '100% 0px 100% 0px' },
+      );
+      io.observe(track);
+      onPageCleanup(() => io.disconnect());
+    } else {
+      arm();
+    }
+  }
   // Initial state is applied (or the static RM state needs none): reveal.
   delete document.documentElement.dataset.trailWaiting;
-  reduce.addEventListener('change', () => (reduce.matches ? disarm() : arm()));
-  draw.on('change', render);
-  addEventListener('resize', () => {
-    if (stopScroll) render(draw.get());
+  reduce.addEventListener('change', () => (reduce.matches ? disarm() : arm()), { signal });
+  const unsubDraw = draw.on('change', render);
+  addEventListener(
+    'resize',
+    () => {
+      if (stopScroll) render(draw.get());
+    },
+    { signal },
+  );
+  onPageCleanup(() => {
+    unsubDraw();
+    disarm();
   });
 
   // Hold card text until the webfonts have settled (see FONT_GATE_TIMEOUT);
   // the thread itself is metric-independent and draws immediately.
   root.dataset.fonts = 'pending';
   const fontsDone = () => {
+    if (signal.aborted) return;
     root.dataset.fonts = 'ready';
   };
   Promise.race([

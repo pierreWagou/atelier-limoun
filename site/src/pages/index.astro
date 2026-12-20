@@ -18,6 +18,9 @@ const logo = global?.logo ? mediaUrl(global.logo) : null;
 const title = home.title ?? 'Atelier Limoun';
 const heroTitle = home.heroTitle ?? home.title ?? 'Atelier Limoun';
 const baseline = home.heroBaseline;
+// Eyebrow renders one line per " - " segment (e.g. "Basée en Provence"
+// over "Disponible en France et à l'étranger").
+const baselineLines = baseline ? baseline.split(' - ') : [];
 const subtitle = home.subtitle ?? undefined;
 const intro = home.intro;
 const prestationsTitle = home.prestationsTitle ?? 'Prestations';
@@ -79,17 +82,34 @@ const stageImages =
     >
       {
         hero && (
-          <img
-            src={hero}
-            alt={home.heroImage?.alternativeText ?? title}
-            loading="eager"
-            class="block w-full aspect-[4/3] object-cover rounded"
-          />
+          <span class="img-frame img-frame-pastel img-frame-lemon relative block aspect-[4/3] overflow-hidden">
+            <span class="lemon-half lemon-half-l absolute inset-0">
+              <img
+                src={hero}
+                alt={home.heroImage?.alternativeText ?? title}
+                loading="eager"
+                draggable="false"
+                class="absolute inset-0 h-full w-full object-cover"
+              />
+            </span>
+            <span class="lemon-half lemon-half-r absolute inset-0" aria-hidden="true">
+              <img src={hero} alt="" aria-hidden="true" draggable="false" class="absolute inset-0 h-full w-full object-cover" />
+            </span>
+          </span>
         )
       }
       <div class="min-w-0 space-y-4">
+        {baselineLines.length > 0 && (
+          <p class="m-0 text-[0.75rem] font-bold uppercase leading-snug tracking-[0.08em] text-taupe">
+            {baselineLines.map((line, i) => (
+              <>
+                {i > 0 && <br />}
+                {line}
+              </>
+            ))}
+          </p>
+        )}
         <h1 class="mt-0 text-hero">{heroTitle}</h1>
-        {baseline && <p class="m-0 text-taupe text-[1.15rem]">{baseline}</p>}
         {intro && (
           <div class="content text-[1rem] leading-[1.6]" set:html={renderCmsContent(intro)} />
         )}

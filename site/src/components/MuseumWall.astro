@@ -124,7 +124,7 @@ const hasPaintings = sections.some((section) => section.paintings.length > 0);
         </ul>
       </section>
       <div class="museum-toolbar">
-        <button type="button" data-museum-reset aria-label="Recentrer" title="Recentrer">
+        <button type="button" class="btn btn-circle btn-ghost" data-museum-reset aria-label="Recentrer" title="Recentrer">
           <svg
             viewBox="0 0 24 24"
             width="20"
@@ -150,9 +150,15 @@ const hasPaintings = sections.some((section) => section.paintings.length > 0);
 }
 
 <script>
+  import { onPageCleanup, pageSignal } from '../lib/page-lifecycle';
+
   document.documentElement.classList.add('js');
-  for (const museum of document.querySelectorAll('[data-museum]')) {
-    if (!(museum instanceof HTMLElement)) continue;
+  const initMuseumWalls = () => {
+    for (const museum of document.querySelectorAll('[data-museum]')) {
+      if (!(museum instanceof HTMLElement) || museum.dataset.museumBound) continue;
+      museum.dataset.museumBound = '1';
+      const signal = pageSignal();
+      onPageCleanup(() => cancelAnimationFrame(anim));
     const viewport = museum.querySelector('[data-museum-viewport]');
     const track = museum.querySelector('[data-museum-track]');
     if (!(viewport instanceof HTMLElement) || !(track instanceof HTMLElement)) {
@@ -579,7 +585,7 @@ const hasPaintings = sections.some((section) => section.paintings.length > 0);
       if (focused !== null) focusPainting(focused, 0);
       else apply();
     };
-    addEventListener('resize', refit);
+    addEventListener('resize', refit, { signal });
     if (document.fonts?.ready) {
       document.fonts.ready.then(refit).catch(() => {});
     }
@@ -597,8 +603,15 @@ const hasPaintings = sections.some((section) => section.paintings.length > 0);
       if (chrome instanceof HTMLElement) ro.observe(chrome);
       const colophon = document.querySelector('footer');
       if (colophon instanceof HTMLElement) ro.observe(colophon);
+      onPageCleanup(() => {
+        ro.disconnect();
+        cancelAnimationFrame(refitQueueded);
+      });
     }
     // Spawn in the middle of the hang: paintings spread left and right.
     refit();
-  }
+    }
+  };
+  initMuseumWalls();
+  document.addEventListener('astro:after-swap', initMuseumWalls);
 </script>

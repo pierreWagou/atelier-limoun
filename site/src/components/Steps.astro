@@ -61,14 +61,15 @@ const trail = steps.length === 4;
           <h2 class="section-title mb-10 text-[2.25rem] md:text-[3rem] leading-[1.05]">{title}</h2>
           <div class="m-0 p-0 list-none mx-auto max-w-[44rem]">
             {steps.map((step) => (
-              <details class="py-3 border-b border-hairline group" name="fonctionnement">
-                <summary class="flex justify-between items-baseline gap-4 cursor-pointer list-none [&::-webkit-details-marker]:hidden">
-                  <span class="text-[0.875rem] md:text-base">
-                    <strong>{step.title}</strong>
-                  </span>
-                  <span class="inline-block text-[1.4rem] leading-none text-taupe transition-transform group-open:rotate-90" aria-hidden="true">›</span>
+              <details class="collapse collapse-arrow border-b border-hairline rounded-none bg-transparent px-0" name="fonctionnement">
+                <summary class="collapse-title px-0 py-3 text-[0.875rem] md:text-base list-none [&::-webkit-details-marker]:hidden">
+                  <strong>{step.title}</strong>
                 </summary>
-                {step.text && <p class="mt-2 mb-1 text-taupe">{step.text}</p>}
+                {step.text && (
+                  <div class="collapse-content px-0 pb-3">
+                    <p class="text-taupe">{step.text}</p>
+                  </div>
+                )}
               </details>
             ))}
           </div>
@@ -82,4 +83,5 @@ const trail = steps.length === 4;
   import { initStepsTrail } from './steps-trail';
 
   initStepsTrail();
+  document.addEventListener('astro:after-swap', initStepsTrail);
 </script>

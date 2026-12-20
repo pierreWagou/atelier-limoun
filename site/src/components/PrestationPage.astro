@@ -70,11 +70,11 @@ if (folder) {
   previewPages={previewPages}
   previewPrestations={previewPrestations}
 >
-  <section class="band bg-gold text-ink px-[calc(50vw_-_50%)] py-10">
+  <section class="band bg-gold text-ink px-[calc(50vw_-_50%)] pt-12 pb-14">
     <div
       class:list={[
         'max-w-shell mx-auto grid items-center gap-8',
-        hero ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1',
+        hero ? 'grid-cols-1 md:grid-cols-[30rem_minmax(0,1fr)]' : 'grid-cols-1',
       ]}
     >
       {
@@ -83,8 +83,7 @@ if (folder) {
             <LemonImage
               src={hero}
               alt={prestation.title ?? ''}
-              placeholderSrc={mediaUrl(prestation.heroImage?.formats?.thumbnail)}
-              class="block h-full w-full"
+              class="block h-full"
             />
           </span>
         )

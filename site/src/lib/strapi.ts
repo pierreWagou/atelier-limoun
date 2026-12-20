@@ -121,6 +121,7 @@ export interface FolderFile {
   caption?: string | null;
   width?: number | null;
   height?: number | null;
+  formats?: StrapiImage['formats'];
 }
 
 // Public read-only folder listing (granted in CMS bootstrap): every image

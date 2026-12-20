@@ -173,8 +173,7 @@ const pageHero = page ? (mediaUrl(page.heroImage) ?? undefined) : undefined;
           <LemonImage
             src={hero}
             alt={home.heroImage?.alternativeText ?? title}
-            placeholderSrc={mediaUrl(home.heroImage?.formats?.thumbnail)}
-            class="block aspect-[16/9]"
+            class="mx-auto block aspect-[4/3]"
           />
         )}
       </section>
@@ -236,7 +235,7 @@ const pageHero = page ? (mediaUrl(page.heroImage) ?? undefined) : undefined;
           <LemonImage src={pageHero} alt={page.title ?? ''} />
         </figure>
       )}
-      <section class="band bg-gold px-[calc(50vw_-_50%)] pt-12 pb-14 md:grid md:grid-cols-[42%_1fr] md:items-center md:gap-8" aria-label={page.title ?? 'Page'}>
+      <section class="band bg-gold px-[calc(50vw_-_50%)] pt-12 pb-14 md:grid md:grid-cols-[30rem_minmax(0,1fr)] md:items-center md:gap-8" aria-label={page.title ?? 'Page'}>
         {pageHero && (
           <LemonImage src={pageHero} alt="" class="hidden aspect-[4/3] md:block" />
         )}

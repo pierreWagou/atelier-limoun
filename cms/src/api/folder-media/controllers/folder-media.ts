@@ -20,6 +20,7 @@ interface FileRow {
   width?: number | null;
   height?: number | null;
   mime?: string | null;
+  formats?: Record<string, { url: string; width?: number; height?: number }> | null;
 }
 
 // Public read-only listing of one media-library folder by name, so the
@@ -43,7 +44,7 @@ export default {
       }
       const files = (await strapi.db.query('plugin::upload.file').findMany({
         where: { folder: found.id, mime: { $startsWith: 'image/' } },
-        select: ['url', 'name', 'alternativeText', 'caption', 'width', 'height', 'mime'],
+        select: ['url', 'name', 'alternativeText', 'caption', 'width', 'height', 'mime', 'formats'],
         orderBy: { createdAt: 'asc' },
         limit: 100,
       })) as unknown as FileRow[];

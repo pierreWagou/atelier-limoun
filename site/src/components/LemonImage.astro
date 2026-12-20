@@ -5,40 +5,37 @@ interface Props {
   /** Frame classes: display + aspect (e.g. "hidden aspect-[4/3] md:block"). */
   class?: string;
   eager?: boolean;
-  /** Tiny Strapi thumbnail shown as a soft ghost under the main image. */
-  placeholderSrc?: string;
 }
 
-const {
-  src,
-  alt,
-  class: frameClass = 'block aspect-[4/3]',
-  eager = false,
-  placeholderSrc,
-} = Astro.props;
+const { src, alt, class: frameClass = 'block aspect-[4/3]', eager = false } = Astro.props;
 ---
 
 <span
   class:list={['img-frame img-frame-pastel img-frame-lemon relative overflow-hidden', frameClass]}
 >
-  <span class="lemon-scroll absolute inset-0">
-    {
-      placeholderSrc && (
-        <img
-          src={placeholderSrc}
-          alt=""
-          aria-hidden="true"
-          draggable="false"
-          class="lemon-ph absolute inset-0 h-full w-full object-cover"
-        />
-      )
-    }
-    <img
-      src={src}
-      alt={alt}
-      loading={eager ? 'eager' : undefined}
-      draggable="false"
-      class="absolute inset-0 h-full w-full object-cover"
-    />
+  {/* Two halves of the same photo, clipped at the center seam: the
+      scroll script in Base.astro drifts them apart along the lemon's
+      diagonal as you scroll away from the top. The shared
+      .lemon-arrive wrapper carries the arrival animation as one layer,
+      so no per-half filtered edge can show along the seam. */}
+  <span class="lemon-arrive absolute inset-0">
+    <span class="lemon-half lemon-half-l absolute inset-0">
+      <img
+        src={src}
+        alt={alt}
+        loading={eager ? 'eager' : undefined}
+        draggable="false"
+        class="absolute inset-0 h-full w-full object-cover"
+      />
+    </span>
+    <span class="lemon-half lemon-half-r absolute inset-0" aria-hidden="true">
+      <img
+        src={src}
+        alt=""
+        aria-hidden="true"
+        draggable="false"
+        class="absolute inset-0 h-full w-full object-cover"
+      />
+    </span>
   </span>
 </span>

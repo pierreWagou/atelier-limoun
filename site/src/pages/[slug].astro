@@ -67,16 +67,14 @@ const hero = page ? (mediaUrl(page.heroImage) ?? undefined) : undefined;
           <LemonImage
             src={hero}
             alt={page?.title ?? ''}
-            placeholderSrc={mediaUrl(page.heroImage?.formats?.thumbnail)}
           />
         </figure>
       )}
-      <section class="band bg-gold px-[calc(50vw_-_50%)] pt-12 pb-14 md:grid md:grid-cols-[42%_1fr] md:items-center md:gap-8" aria-label={page?.title ?? 'Page'}>
+      <section class="band bg-gold px-[calc(50vw_-_50%)] pt-12 pb-14 md:grid md:grid-cols-[30rem_minmax(0,1fr)] md:items-center md:gap-8" aria-label={page?.title ?? 'Page'}>
         {hero && (
           <LemonImage
             src={hero}
             alt=""
-            placeholderSrc={mediaUrl(page.heroImage?.formats?.thumbnail)}
             class="hidden aspect-[4/3] md:block"
           />
         )}

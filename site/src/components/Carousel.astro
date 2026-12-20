@@ -13,7 +13,9 @@ const { paintings, title, linkLabel, linkHref } = Astro.props;
 // (roomsFromGaleries for galeries, matching the museum wall).
 const cards = paintings
   .map((painting) => ({
-    cover: painting.src,
+    // Card-sized display: the Strapi medium format when available, else
+    // the original (the museum wall keeps originals for its zoom view).
+    cover: painting.thumbSrc ?? painting.src,
     title: painting.title,
     description: painting.description,
   }))
@@ -42,7 +44,7 @@ const cards = paintings
               return (
                 <li class="flex-none snap-center w-[18rem]">
                   <span class="img-frame relative block aspect-[4/3] overflow-hidden rounded">
-                    <img src={cover} alt={cardTitle ?? ''} loading="lazy" class="absolute inset-0 h-full w-full object-cover" />
+                    <img src={cover} alt={cardTitle ?? ''} class="absolute inset-0 h-full w-full object-cover" />
                   </span>
                   <h3 class="mt-4 text-[1.1875rem] leading-[1.05]">{cardTitle}</h3>
                   {description && <p class="mt-2 mb-0 text-[0.9375rem] leading-[1.6]">{description}</p>}

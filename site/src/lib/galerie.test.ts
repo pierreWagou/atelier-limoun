@@ -41,6 +41,27 @@ describe('roomsFromGaleries', () => {
     expect(rooms[0]?.paintings[0]?.title).toBe('Toile Thommy Julie');
   });
 
+  it('derives thumbSrc from the medium format when present', () => {
+    const rooms = roomsFromGaleries([
+      galerie({
+        gallery: [
+          {
+            url: '/uploads/big.png',
+            width: 3000,
+            height: 2000,
+            formats: {
+              medium: { url: '/uploads/medium_big.png', width: 750, height: 500 },
+              thumbnail: { url: '/uploads/thumbnail_big.png', width: 245, height: 163 },
+            },
+          },
+          { url: '/uploads/plain.png', width: 600, height: 400 },
+        ],
+      }),
+    ]);
+    expect(rooms[0]?.paintings[0]?.thumbSrc).toContain('/uploads/medium_big.png');
+    expect(rooms[0]?.paintings[1]?.thumbSrc).toBeUndefined();
+  });
+
   it('skips entries without any photo', () => {
     const rooms = roomsFromGaleries([galerie({ title: 'Vide' })]);
     expect(rooms).toHaveLength(0);

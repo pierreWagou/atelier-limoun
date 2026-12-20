@@ -121,7 +121,7 @@ describe('slug queries', () => {
     const { getPrestations } = await loadClient();
     await getPrestations();
     expect(fetch).toHaveBeenCalledWith(
-      `${STRAPI}/api/prestations?fields=title,slug,navLabel,intro,excerpt,kicker&populate=heroImage`,
+      `${STRAPI}/api/prestations?fields=title,slug,navLabel,cardTitle,intro,excerpt,kicker,order&sort=order:asc&populate=heroImage`,
       { headers: {} },
     );
   });

@@ -69,11 +69,11 @@ const lenClass = (quote: string | undefined) => {
 
 {
   testimonials.length > 0 && (
-    <section aria-label={title} class="pb-14">
+    <section aria-label={title}>
       <div data-livreor>
         <div class="flex items-center gap-2">
           <button
-            class="flex-none bg-transparent border-0 text-ink text-[1.5rem] leading-none cursor-pointer px-1 min-w-[2.75rem] min-h-[2.75rem]"
+            class="btn btn-ghost btn-circle btn-plain flex-none text-ink leading-none min-w-[2.75rem] min-h-[2.75rem]"
             type="button"
             data-book-nav="prev"
             aria-label="Témoignage précédent"
@@ -254,7 +254,7 @@ const lenClass = (quote: string | undefined) => {
             <div class="livreor-flight" aria-hidden="true" />
           </div>
           <button
-            class="flex-none bg-transparent border-0 text-ink text-[1.5rem] leading-none cursor-pointer px-1 min-w-[2.75rem] min-h-[2.75rem]"
+            class="btn btn-ghost btn-circle btn-plain flex-none text-ink leading-none min-w-[2.75rem] min-h-[2.75rem]"
             type="button"
             data-book-nav="next"
             aria-label="Témoignage suivant"
@@ -274,4 +274,5 @@ const lenClass = (quote: string | undefined) => {
   import { initAllLivreOr } from './livre-or';
 
   initAllLivreOr();
+  document.addEventListener('astro:after-swap', initAllLivreOr);
 </script>

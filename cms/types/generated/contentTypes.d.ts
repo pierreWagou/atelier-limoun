@@ -711,6 +711,7 @@ export interface ApiPrestationPrestation extends Struct.CollectionTypeSchema {
     draftAndPublish: true;
   };
   attributes: {
+    cardTitle: Schema.Attribute.String;
     createdAt: Schema.Attribute.DateTime;
     createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
@@ -727,6 +728,7 @@ export interface ApiPrestationPrestation extends Struct.CollectionTypeSchema {
     > &
       Schema.Attribute.Private;
     navLabel: Schema.Attribute.String;
+    order: Schema.Attribute.Integer & Schema.Attribute.DefaultTo<0>;
     publishedAt: Schema.Attribute.DateTime;
     slug: Schema.Attribute.UID<'title'> & Schema.Attribute.Required;
     steps: Schema.Attribute.Component<'prestation.step', true>;

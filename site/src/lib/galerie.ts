@@ -2,6 +2,8 @@ import { mediaUrl, type StrapiEntity, type StrapiImage } from './strapi';
 
 export interface Painting {
   src: string;
+  /** Strapi medium format for thumbnail contexts (carousel cards). */
+  thumbSrc?: string;
   alt: string;
   title: string;
   description?: string | null;
@@ -23,6 +25,7 @@ interface FileLike {
   caption?: string | null;
   width?: number | null;
   height?: number | null;
+  formats?: StrapiImage['formats'];
 }
 
 // Media library filenames carry Strapi's hash suffix
@@ -48,8 +51,10 @@ function paintingFromImage(
   const fileName = image?.url?.split('/').pop() ?? image?.name;
   const title =
     image?.alternativeText?.trim() || prettyName(fileName) || fallbackTitle || 'Sans titre';
+  const thumbSrc = mediaUrl(image?.formats?.medium) ?? mediaUrl(image?.formats?.small);
   return {
     src,
+    ...(thumbSrc ? { thumbSrc } : {}),
     alt: image?.alternativeText?.trim() || title,
     title,
     description: image?.caption?.trim() || null,

@@ -33,6 +33,25 @@ test('papeterie page renders three formules', async ({ page }) => {
   expect(pageErrors).toEqual([]);
 });
 
+test('nav and home cards order toiles before papeterie', async ({ page }) => {
+  await page.goto('/');
+
+  // Structural by href (slugs): the CMS `order` field drives both the nav
+  // and the home cards through the same sorted fetch.
+  const hrefsOf = (locator: import('@playwright/test').Locator) =>
+    locator.evaluateAll((els) => els.map((el) => el.getAttribute('href')));
+  const navHrefs = await hrefsOf(page.getByRole('navigation', { name: 'Principal' }).locator('a'));
+  expect(navHrefs.indexOf('/toiles')).toBeGreaterThanOrEqual(0);
+  expect(navHrefs.indexOf('/toiles')).toBeLessThan(navHrefs.indexOf('/papeterie'));
+
+  const cardHrefs = await hrefsOf(
+    page
+      .getByRole('region', { name: 'Prestations' })
+      .locator('a[href="/toiles"], a[href="/papeterie"]'),
+  );
+  expect(cardHrefs.indexOf('/toiles')).toBeLessThan(cardHrefs.indexOf('/papeterie'));
+});
+
 test('nav falls back to the title when no short label is set', async ({ page }) => {
   await page.goto('/toiles');
 

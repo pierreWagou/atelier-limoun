@@ -6,6 +6,7 @@ import { excerptOf } from '../lib/seo';
 import { getFolderFiles, mediaUrl, type StrapiEntity, type StrapiPrestation } from '../lib/strapi';
 import Carousel from './Carousel.astro';
 import CtaContact from './CtaContact.astro';
+import LemonImage from './LemonImage.astro';
 import Offres from './Offres.astro';
 import Steps from './Steps.astro';
 
@@ -69,16 +70,22 @@ if (folder) {
   previewPages={previewPages}
   previewPrestations={previewPrestations}
 >
-  <section class="band bg-gold text-ink px-[calc(50vw_-_50%)] py-10">
+  <section class="band bg-gold text-ink px-[calc(50vw_-_50%)] pt-12 pb-14">
     <div
       class:list={[
-        'max-w-shell mx-auto grid items-start gap-8',
-        hero ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1',
+        'max-w-shell mx-auto grid items-center gap-8',
+        hero ? 'grid-cols-1 md:grid-cols-[30rem_minmax(0,1fr)]' : 'grid-cols-1',
       ]}
     >
       {
         hero && (
-          <img src={hero} alt={prestation.title ?? ''} />
+          <span class="group relative block aspect-[4/3]">
+            <LemonImage
+              src={hero}
+              alt={prestation.title ?? ''}
+              class="block h-full"
+            />
+          </span>
         )
       }
       <div class="space-y-4">
@@ -107,4 +114,5 @@ if (folder) {
   />
 
   <CtaContact title={ctaTitle} subtitle={ctaSubtitle} buttonLabel={ctaButtonLabel} buttonHref="/contact" />
+
 </Base>

@@ -11,6 +11,7 @@ _.file = ".env"
 
 [tools]
 mprocs = "latest"
+mailpit = "1.35.1"
 # Standalone CLIs (never `import`ed by code) — npm deps would let per-app
 # installs drift their versions.
 gitleaks = "latest"

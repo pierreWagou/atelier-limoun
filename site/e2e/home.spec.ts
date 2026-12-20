@@ -291,3 +291,17 @@ test('wall drifts diagonally when left idle', async ({ page }) => {
   const t2 = await track.evaluate((el) => getComputedStyle(el).transform);
   expect(t1).not.toBe(t2);
 });
+
+// Regression: arriving at /#contenu from another page must land at the
+// content top instantly — no smooth hash-scroll toward the header that
+// sits below the wall, and no stranded mid-page offset after collapse.
+test('Accueil from a scrolled page lands at the content top, no scroll drift', async ({ page }) => {
+  await page.goto('/contact');
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await page.getByRole('link', { name: 'Accueil' }).click();
+  await expect(page.locator('.artwall-scroll')).toBeHidden({ timeout: 8000 });
+  await expect.poll(async () => page.evaluate(() => window.scrollY)).toBeLessThanOrEqual(2);
+  await page.waitForTimeout(400);
+  expect(await page.evaluate(() => window.scrollY)).toBeLessThanOrEqual(2);
+  expect(await page.evaluate(() => document.body.classList.contains('is-past'))).toBe(true);
+});

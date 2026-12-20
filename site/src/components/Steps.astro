@@ -1,4 +1,9 @@
 ---
+import gold from '../assets/blobs/gold.png';
+import jade1 from '../assets/blobs/jade1.png';
+import jade2 from '../assets/blobs/jade2.png';
+import jade3 from '../assets/blobs/jade3.png';
+import jade4 from '../assets/blobs/jade4.png';
 import threadSvg from '../assets/path.svg?raw';
 import type { StrapiStep } from '../lib/strapi';
 
@@ -12,7 +17,18 @@ const { steps, title, prestationSlug } = Astro.props;
 
 // pathLength=1 normalises the dash maths: the reveal is then 0..1 of the
 // stroke, whatever its real length (see .steps-thread in global.css).
-const thread = threadSvg.replace('<path ', '<path pathLength="1" ');
+// Designer's pastel washes (segmented from the color export, registered to
+// the thread viewBox): one cropped PNG per cluster behind the stroke, each
+// fading in as its leaf completes (thresholds in steps-trail.ts).
+const BLOBS =
+  '<g class="steps-blobs" aria-hidden="true">' +
+  `<image class="steps-blob" href="${jade1.src}" x="379" y="88" width="133" height="203"/>` +
+  `<image class="steps-blob" href="${jade2.src}" x="675" y="444" width="179" height="284"/>` +
+  `<image class="steps-blob" href="${jade3.src}" x="1076" y="95" width="198" height="341"/>` +
+  `<image class="steps-blob" href="${jade4.src}" x="1412" y="411" width="299" height="405"/>` +
+  `<image class="steps-blob" href="${gold.src}" x="1554" y="557" width="175" height="203"/>` +
+  '</g>';
+const thread = threadSvg.replace('<path class="cls-1"', `${BLOBS}<path pathLength="1" class="cls-1"`);
 
 const trail = steps.length === 4;
 ---
@@ -61,14 +77,15 @@ const trail = steps.length === 4;
           <h2 class="section-title mb-10 text-[2.25rem] md:text-[3rem] leading-[1.05]">{title}</h2>
           <div class="m-0 p-0 list-none mx-auto max-w-[44rem]">
             {steps.map((step) => (
-              <details class="py-3 border-b border-hairline group" name="fonctionnement">
-                <summary class="flex justify-between items-baseline gap-4 cursor-pointer list-none [&::-webkit-details-marker]:hidden">
-                  <span class="text-[0.875rem] md:text-base">
-                    <strong>{step.title}</strong>
-                  </span>
-                  <span class="inline-block text-[1.4rem] leading-none text-taupe transition-transform group-open:rotate-90" aria-hidden="true">›</span>
+              <details class="collapse collapse-arrow border-b border-hairline rounded-none bg-transparent px-0" name="fonctionnement">
+                <summary class="collapse-title px-0 py-3 text-[0.875rem] md:text-base list-none [&::-webkit-details-marker]:hidden">
+                  <strong>{step.title}</strong>
                 </summary>
-                {step.text && <p class="mt-2 mb-1 text-taupe">{step.text}</p>}
+                {step.text && (
+                  <div class="collapse-content px-0 pb-3">
+                    <p class="text-taupe">{step.text}</p>
+                  </div>
+                )}
               </details>
             ))}
           </div>
@@ -82,4 +99,5 @@ const trail = steps.length === 4;
   import { initStepsTrail } from './steps-trail';
 
   initStepsTrail();
+  document.addEventListener('astro:after-swap', initStepsTrail);
 </script>

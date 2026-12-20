@@ -1,6 +1,7 @@
 ---
 import ArtWall from '../components/ArtWall.astro';
 import CtaContact from '../components/CtaContact.astro';
+import LemonImage from '../components/LemonImage.astro';
 import LivreOr from '../components/LivreOr.astro';
 import PrestationCard from '../components/PrestationCard.astro';
 import Base from '../layouts/Base.astro';
@@ -70,7 +71,7 @@ const stageImages =
   )}
   {/* Hero split (image + text), mirroring the Penpot Hero band: the image
       renders only once the owner sets a home heroImage in the CMS. */}
-  <section class="py-10">
+  <section class="pt-12 pb-14">
     <div
       class:list={[
         'mx-auto grid max-w-[60.75rem] items-center gap-6 md:gap-10',
@@ -79,19 +80,24 @@ const stageImages =
     >
       {
         hero && (
-          <img
+          <LemonImage
             src={hero}
             alt={home.heroImage?.alternativeText ?? title}
-            loading="eager"
-            class="block w-full aspect-[4/3] object-cover rounded"
+            eager
           />
         )
       }
-      <div class="min-w-0 space-y-4">
-        <h1 class="mt-0 text-hero">{heroTitle}</h1>
-        {baseline && <p class="m-0 text-taupe text-[1.15rem]">{baseline}</p>}
+      {/* Penpot hero band: desktop reads title → intro → baseline, mobile
+          title → baseline → intro (flex order below, DOM stays desktop). */}
+      <div class="min-w-0 flex flex-col gap-4">
+        <h1 class="m-0 text-hero">{heroTitle}</h1>
         {intro && (
-          <div class="content text-[1rem] leading-[1.6]" set:html={renderCmsContent(intro)} />
+          <div class="content order-3 md:order-2 text-[1rem] leading-[1.6]" set:html={renderCmsContent(intro)} />
+        )}
+        {baseline && (
+          <p class="order-2 md:order-3 m-0 text-[0.875rem] uppercase leading-snug tracking-[0.08em] text-taupe">
+            {baseline}
+          </p>
         )}
       </div>
     </div>

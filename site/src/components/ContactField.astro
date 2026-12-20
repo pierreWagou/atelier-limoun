@@ -1,0 +1,171 @@
+---
+import type { StrapiContactField } from '../lib/strapi';
+import DatePicker from './DatePicker.astro';
+
+interface Props {
+  field: StrapiContactField;
+}
+
+const { field } = Astro.props;
+
+type OptionGroup = { header?: string; options: { label: string; value: string }[] };
+
+// A line without `|` is a group header (rendered without a checkbox);
+// choices that follow attach to it until the next header.
+const groupOptions = (options?: string): OptionGroup[] => {
+  const groups: OptionGroup[] = [{ options: [] }];
+  for (const line of (options ?? '').split('\n').map((l) => l.trim()).filter(Boolean)) {
+    if (!line.includes('|')) {
+      groups.push({ header: line, options: [] });
+    } else {
+      const [label, value] = line.split('|').map((part) => part.trim());
+      groups[groups.length - 1].options.push({ label: label || value, value: value || label });
+    }
+  }
+  return groups;
+};
+
+const labelClass = 'block text-[0.75rem] font-bold uppercase tracking-[0.08em] text-taupe mb-2';
+const inputClass = 'input w-full';
+const textareaClass = 'textarea w-full';
+
+// Inline error copy (hint text is filled by the wizard script on failure;
+// these two variants cover missing vs malformed).
+const errorMessages = (f: StrapiContactField) => ({
+  missing:
+    f.name === 'partenairePrenom'
+      ? 'Veuillez indiquer le prénom de votre partenaire.'
+      : f.name === 'partenaireNom'
+        ? 'Veuillez indiquer le nom de votre partenaire.'
+        : f.name === 'prenom'
+          ? 'Veuillez indiquer votre prénom.'
+          : f.name === 'nom'
+            ? 'Veuillez indiquer votre nom.'
+            : f.name === 'lieu'
+              ? 'Veuillez indiquer le lieu du mariage.'
+              : f.kind === 'email'
+                ? 'Veuillez indiquer votre email.'
+                : f.kind === 'textarea'
+                  ? 'Veuillez nous en dire un peu plus.'
+                  : 'Veuillez remplir ce champ.',
+  invalid:
+    f.kind === 'email'
+      ? 'Veuillez saisir une adresse email valide.'
+      : f.kind === 'tel'
+        ? 'Ce numéro semble incorrect.'
+        : 'Ce format semble incorrect.',
+});
+const messages = errorMessages(field);
+const errorId = `error-${field.name ?? 'field'}`;
+// The lieu field gets a progressive BAN address autocomplete (see the
+// wizard script); every other field stays a plain input.
+const isLieu = field.name === 'lieu';
+const suggestionsId = `suggestions-${field.name ?? 'lieu'}`;
+---
+
+<div
+  data-field={field.name}
+  class:list={[field.kind === 'textarea' || field.kind === 'date' || field.kind === 'checkboxes' ? 'md:col-span-2' : undefined]}
+>
+  {field.kind === 'checkboxes' ? (
+    <fieldset data-required-group={field.required ? '' : undefined} class="border-0 p-0 m-0">
+      {/* Legend stays screen-reader-only: the step title already says
+          "Votre projet" and the group headers carry the visible labels. */}
+      <legend class="sr-only">
+        {field.label}
+        {field.required && <span aria-hidden="true" class="text-sage"> *</span>}
+      </legend>
+      {groupOptions(field.options)
+        .filter((group) => group.header || group.options.length > 0)
+        .map((group) => (
+          <div class={group.header ? 'mt-4 first:mt-1' : 'mt-1'}>
+            {group.header && <p class={labelClass}>{group.header}</p>}
+            <div class="flex flex-wrap gap-2">
+              {group.options.map((option) => (
+                <label class="inline-flex cursor-pointer items-center gap-2 rounded-full border border-hairline bg-white px-4 py-2 text-sm transition-colors has-checked:border-sage has-checked:bg-sage has-checked:text-cream has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-gold">
+                  <input type="checkbox" name={field.name} value={option.value} class="sr-only" />
+                  {option.label}
+                </label>
+              ))}
+            </div>
+          </div>
+        ))}
+    </fieldset>
+  ) : field.kind === 'date' ? (
+    <>
+      <span class={labelClass} id={`label-${field.name}`}>
+        {field.label}
+        {field.required && <span aria-hidden="true" class="text-sage"> *</span>}
+      </span>
+      <div class="max-w-[21.5rem] rounded-lg border border-hairline bg-white p-4 md:p-5">
+        <div class="mx-auto w-full max-w-[19rem]">
+          <DatePicker name={field.name ?? ''} label={field.label ?? 'Choisir des jours'} required={field.required} />
+        </div>
+      </div>
+    </>
+  ) : (
+    <>
+      <label for={`field-${field.name}`} class={labelClass}>
+        {field.label}
+        {field.required && <span aria-hidden="true" class="text-sage"> *</span>}
+      </label>
+      {field.kind === 'textarea' ? (
+        <span class="relative block">
+          <textarea
+            id={`field-${field.name}`}
+            name={field.name}
+            required={field.required}
+            placeholder={field.placeholder}
+            rows={5}
+            aria-describedby={errorId}
+            class:list={[textareaClass, 'min-h-[10rem] resize-y']}
+          />
+          <svg data-field-icon class="pointer-events-none absolute right-3 top-3 size-4 text-error hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" />
+            <line x1="12" y1="8" x2="12" y2="12" />
+            <line x1="12" y1="16" x2="12.01" y2="16" />
+          </svg>
+        </span>
+      ) : (
+        <span class="relative block">
+          <!-- biome-ignore lint/a11y/useAriaPropsSupportedByRole: role=combobox is conditional (lieu only), which Biome cannot resolve statically -->
+          <input
+            type={field.kind ?? 'text'}
+            id={`field-${field.name}`}
+            name={field.name}
+            required={field.required}
+            placeholder={field.placeholder}
+            aria-describedby={errorId}
+            autocomplete={isLieu ? 'off' : undefined}
+            role={isLieu ? 'combobox' : undefined}
+            aria-expanded={isLieu ? 'false' : undefined}
+            aria-controls={isLieu ? suggestionsId : undefined}
+            aria-autocomplete={isLieu ? 'list' : undefined}
+            class={inputClass}
+          />
+          <svg data-field-icon class="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-error hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" />
+            <line x1="12" y1="8" x2="12" y2="12" />
+            <line x1="12" y1="16" x2="12.01" y2="16" />
+          </svg>
+          {isLieu && (
+            <div
+              id={suggestionsId}
+              data-place-suggestions
+              role="listbox"
+              hidden
+              class="absolute left-0 right-0 top-full z-20 mt-1 max-h-60 overflow-auto rounded-lg border border-hairline bg-white p-1 shadow-lg"
+            />
+          )}
+        </span>
+      )}
+      <p
+        id={errorId}
+        data-field-error
+        data-missing-message={messages.missing}
+        data-invalid-message={messages.invalid}
+        class="mt-2 min-h-[1.25rem] text-sm leading-snug text-error"
+      ></p>
+    </>
+  )}
+</div>

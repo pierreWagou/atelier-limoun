@@ -107,8 +107,13 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
 </div>
 
 <script>
-  const stage = document.querySelector('[data-artwall]');
-  if (stage instanceof HTMLElement) {
+  import { onPageCleanup, pageSignal } from '../lib/page-lifecycle';
+
+  const initArtWall = () => {
+    const stage = document.querySelector('[data-artwall]');
+    if (stage instanceof HTMLElement && !stage.dataset.artwallBound) {
+      stage.dataset.artwallBound = '1';
+      const signal = pageSignal();
     const track = stage.querySelector('[data-artwall-track]');
     const viewport = stage.querySelector('[data-artwall-viewport]');
     const measure = stage.querySelector('[data-artwall-unit="measure"]');
@@ -158,7 +163,7 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
         if (!exitRunning()) applyProgress(0);
       };
       measureAll();
-      addEventListener('resize', measureAll);
+      addEventListener('resize', measureAll, { signal });
 
       // Decode every tile right after first paint: the wrapped track
       // teleports unloaded tiles into view during pans and the exit —
@@ -228,16 +233,25 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
         }, 30000);
       };
       if (typeof IntersectionObserver === 'function') {
-        new IntersectionObserver((entries) => {
+        const wallIo = new IntersectionObserver((entries) => {
           wallVisible = entries[0]?.isIntersecting ?? true;
           // Never stomp an already-running drift (e.g. the immediate one
           // from load beating the observer's first callback).
           if (wallVisible) {
             if (!driftRaf) scheduleDrift();
           } else stopDrift();
-        }).observe(stage);
+        });
+        wallIo.observe(stage);
+        onPageCleanup(() => wallIo.disconnect());
       }
       scheduleDrift(true);
+      onPageCleanup(() => {
+        cancelAnimationFrame(driftRaf);
+        cancelAnimationFrame(exitRaf);
+        cancelAnimationFrame(raf);
+        clearTimeout(driftIdleTimer);
+        stopDrift();
+      });
       viewport.addEventListener('pointerdown', (e) => {
         // A second finger mid-drag is a passenger, never a driver.
         if (activePointer !== null) return;
@@ -348,7 +362,7 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
           render();
           scheduleDrift();
         },
-        { passive: false },
+        { passive: false, signal },
       );
       // One-way trip: while the wall is up the document is locked, so the
       // landing leaves the document only through the guided exit — then
@@ -378,9 +392,12 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
         // must not strand the sheet offset for the next visit.
         for (const el of sheet()) el.style.translate = '';
         document.body.classList.add('is-past');
-        // Already at the top (the lock never let the page leave it), so
-        // hiding the wall puts the header exactly in view — no compensation.
+        // Hiding the wall puts the header in view; snap to the top so a
+        // cross-page #contenu arrival (router hash-scroll toward the
+        // header below the wall) cannot strand the page mid-scroll.
+        // No-op when already at the top, as on the guided-exit path.
         unlock();
+        window.scrollTo({ top: 0, behavior: 'instant' });
       };
       const expand = () => {
         if (!isPast()) return;
@@ -447,15 +464,19 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
       // (stage handler above); Tab, Enter and Escape are never touched.
       // Skipped inside form fields and on the stage itself, where native
       // behavior (typing, arrow-pan) must win.
-      document.addEventListener('keydown', (e) => {
-        if (isPast() || exitRunning()) return;
-        if (e.key !== ' ' && e.key !== 'PageDown' && e.key !== 'End') return;
-        const t = e.target;
-        if (t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement || t instanceof HTMLSelectElement) return;
-        if (t instanceof HTMLElement && (t.isContentEditable || t === stage)) return;
-        e.preventDefault();
-        exit();
-      });
+      document.addEventListener(
+        'keydown',
+        (e) => {
+          if (isPast() || exitRunning()) return;
+          if (e.key !== ' ' && e.key !== 'PageDown' && e.key !== 'End') return;
+          const t = e.target;
+          if (t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement || t instanceof HTMLSelectElement) return;
+          if (t instanceof HTMLElement && (t.isContentEditable || t === stage)) return;
+          e.preventDefault();
+          exit();
+        },
+        { signal },
+      );
       // The arrow is the guided way down: one linear second, then gone.
       // Instant under reduced motion. The href stays a real fragment so
       // no-JS (never locked) still jumps straight to the content.
@@ -477,10 +498,14 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
           });
         }
       }
-      addEventListener('hashchange', () => {
-        if (window.location.hash === '#mur') expand();
-        else if (window.location.hash === '#contenu' && !isPast()) collapse();
-      });
+      addEventListener(
+        'hashchange',
+        () => {
+          if (window.location.hash === '#mur') expand();
+          else if (window.location.hash === '#contenu' && !isPast()) collapse();
+        },
+        { signal },
+      );
       // Deep link straight at the content starts collapsed: no wall visit
       // to protect, no animation, no jump. Otherwise the document locks
       // behind the wall from the first paint — set from script so no-JS
@@ -488,5 +513,8 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
       if (window.location.hash === '#contenu') collapse();
       else lock();
     }
-  }
+    }
+  };
+  initArtWall();
+  document.addEventListener('astro:after-swap', initArtWall);
 </script>

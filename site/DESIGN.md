@@ -10,6 +10,7 @@ Warm artisanal minimal. Every visual change must converge toward this, not gener
 - Shell: `max-w-shell` (`68rem`), `main` centered with `px-5 pt-8 pb-16` padding.
 - Full-bleed color only via the `band` utility (`margin-inline: calc(50% - 50vw)` + explicit `px-[calc(50vw_-_50%)]` padding). Never break out of the shell any other way.
 - Styling is Tailwind v4 utilities in the templates. Two exceptions live in `global.css`: `@layer base` (body, headings, links, CMS-rendered `.content`) and `@layer components` (JS-built datepicker cells, carousel loop spacing). No component-scoped `<style>` blocks.
+- Buttons are daisyUI's `btn` (poc spike): the `atelier` theme in `global.css` maps daisy tokens onto the house tokens above, and the atelier skin — pill shape, uppercase label, gold→ink hover inversion on `btn-primary`, `btn-reverse` (cream on dark bands), `btn-atelier-ghost` (bordered wizard Retour), `btn-atelier-icon` (carousel arrows) — sits in `@layer utilities` after the plugin, because daisy ships its components in that layer. Variants/sizes in use: `btn-primary`, `btn-ghost`, `btn-circle`; submit loading uses daisy's `loading loading-spinner`. Also daisy: `input`/`textarea` form fields (sage focus border, no ring — see the skin block in `global.css`), `checkbox-secondary` (partner toggle), `alert-error` (wizard error box, colors pinned dark-on-tint), `collapse` (Steps fallback accordion), museum recenter `btn-circle`. Field errors follow the Untitled invalid pattern in house colors: reserved hint slot under the field (French message, regular weight), subtle error border at rest → solid on focus, trailing alert icon, required asterisk turns error-red.
 
 ## Rhythm and layout
 
@@ -43,7 +44,7 @@ Keep one mapping, reuse instead of reinventing. New component only when nothing 
 - Prestation card -> `src/components/PrestationCard.astro` (+ `.prestation-grid`)
 - Prestation page (steps + offers + testimonials + CTA) -> `src/components/PrestationPage.astro` with `Steps.astro`, `Offres.astro` (formules + détails pratiques in one band), `LivreOr.astro`, `CtaContact.astro`
 - Gallery carousel -> `src/components/GalerieCarousel.astro`
-- Contact form + date picker -> `src/components/DatePicker.astro` inside the contact page
+- Contact wizard (4 steps: coordonnées (case « partenaire ») / événement / projet / message; ticking the partner checkbox on step 1 inserts a conditional partner step — and its breadcrumb segment — into the flow; the post-submit success panel shows an animated confirmation and a return-to-home CTA; fields grouped by CMS name/kind in `ContactForm.astro`, each field rendered by `ContactField.astro`, date range via `DatePicker.astro`) -> `src/components/ContactForm.astro` inside the contact page; without JS all steps render as one long form
 - Gallery mosaic -> museum wall (`src/components/MuseumWall.astro` + `.museum-*` in `global.css`, rooms via `src/lib/galerie.ts`); fullscreen staggered citron tile across the page via `wallpaper` on `Base.astro` + `body[data-wallpaper]` (tile composed at build time in `src/lib/wallpaper.ts`)
 
 ## Reference

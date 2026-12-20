@@ -23,6 +23,7 @@
     "@fontsource/kalam": "^5.3.1",
     "@fontsource/shadows-into-light": "^5.3.1",
     "astro": "7.5.2",
+    "canvas-confetti": "^1.9.4",
     "marked": "^18.4.2",
     "motion": "^15.0.3"
   },
@@ -30,7 +31,9 @@
     "@astrojs/check": "^0.9.12",
     "@playwright/test": "1.66.0",
     "@tailwindcss/vite": "^4.3.5",
+    "@types/canvas-confetti": "^1.9.0",
     "@types/node": "26.6.12",
+    "daisyui": "^5.8.3",
     "tailwindcss": "^4.3.5",
     "typescript": "6.0.3",
     "vitest": "5.1.2"

@@ -3,6 +3,7 @@ export const prerender = false;
 
 import ContactForm from '../components/ContactForm.astro';
 import CtaContact from '../components/CtaContact.astro';
+import LemonImage from '../components/LemonImage.astro';
 import LivreOr from '../components/LivreOr.astro';
 import MuseumWall from '../components/MuseumWall.astro';
 import PrestationCard from '../components/PrestationCard.astro';
@@ -154,16 +155,25 @@ const pageHero = page ? (mediaUrl(page.heroImage) ?? undefined) : undefined;
   {view.kind === 'home' && home && (
     <>
       <section class="text-center">
+        {home.heroBaseline && (
+          <p class="text-[0.75rem] font-bold uppercase leading-snug tracking-[0.08em] text-taupe">
+            {(home.heroBaseline ?? '').split(' - ').map((line, i) => (
+              <>
+                {i > 0 && <br />}
+                {line}
+              </>
+            ))}
+          </p>
+        )}
         <h1 class="mt-0 text-[2.5rem] md:text-[3.5rem] leading-[1.05]">{heroTitle}</h1>
-        {home.heroBaseline && <p class="text-[1rem] leading-[1.4]">{home.heroBaseline}</p>}
         {home.intro && (
           <div class="content mx-auto max-w-[60.75rem] text-[1rem] leading-[1.6]" set:html={renderCmsContent(home.intro)} />
         )}
         {hero && (
-          <img
+          <LemonImage
             src={hero}
             alt={home.heroImage?.alternativeText ?? title}
-            class="block w-full aspect-[16/9] object-cover rounded"
+            class="mx-auto block aspect-[4/3]"
           />
         )}
       </section>
@@ -222,17 +232,16 @@ const pageHero = page ? (mediaUrl(page.heroImage) ?? undefined) : undefined;
       <h1 class="section-title relative z-[1] -mb-[1.4rem] text-[2.5rem] md:text-[3.5rem] leading-[1.05]">{page.title}</h1>
       {pageHero && (
         <figure class="m-0 mb-6 max-md:mt-10 md:hidden">
-          <img src={pageHero} alt={page.title ?? ''} class="block w-full aspect-[4/3] object-cover rounded" />
+          <LemonImage src={pageHero} alt={page.title ?? ''} />
         </figure>
       )}
-      <section class="band bg-gold px-[calc(50vw_-_50%)] pt-12 pb-14" aria-label={page.title ?? 'Page'}>
+      <section class="band bg-gold px-[calc(50vw_-_50%)] pt-12 pb-14 md:grid md:grid-cols-[30rem_minmax(0,1fr)] md:items-center md:gap-8" aria-label={page.title ?? 'Page'}>
         {pageHero && (
-          <img src={pageHero} alt="" aria-hidden="true" class="hidden md:block md:float-left md:w-[42%] md:mr-8 md:mb-4 aspect-[4/3] object-cover rounded" />
+          <LemonImage src={pageHero} alt="" class="hidden aspect-[4/3] md:block" />
         )}
         {page.content && (
           <div class="content text-[0.6875rem] md:text-base leading-[1.4]" set:html={renderCmsContent(page.content)} />
         )}
-        <div class="clear-both" />
       </section>
     </>
   )}

@@ -211,60 +211,21 @@ const fullTitle = isHome
         </div>
       </div>
     </footer>
-    <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
-      <defs>
-        <clipPath id="lemon-clip" clipPathUnits="objectBoundingBox">
-          <path d="M 0.9589 0.1945 c 0.0284 -0.0420 0.0240 -0.0997 -0.0131 -0.1369 l -0.0034 -0.0034 c -0.0204 -0.0204 -0.0475 -0.0316 -0.0764 -0.0316 c -0.0218 0.0000 -0.0426 0.0064 -0.0603 0.0184C0.7524 0.0140 0.6910 0.0000 0.6241 0.0000 c -0.1506 0.0000 -0.3076 0.0705 -0.4306 0.1936C0.0100 0.3771 -0.0469 0.6295 0.0411 0.8055 c -0.0120 0.0177 -0.0185 0.0386 -0.0185 0.0605 c 0.0000 0.0289 0.0112 0.0560 0.0317 0.0764 l 0.0034 0.0034 c 0.0204 0.0204 0.0475 0.0316 0.0764 0.0316 c 0.0218 0.0000 0.0426 -0.0064 0.0603 -0.0184 c 0.0534 0.0269 0.1147 0.0409 0.1816 0.0409 c 0.1506 0.0000 0.3076 -0.0705 0.4306 -0.1936C0.9900 0.6229 1.0469 0.3704 0.9589 0.1945 z" />
-        </clipPath>
-      </defs>
-    </svg>
     <script>
       // Images reveal over their frame placeholder once loaded (the
       // opacity/shimmer rules are gated on html.js in global.css): the
       // class lands on the load event, wherever the image sits.
       // .site-logo (header/footer) paints ungated via CSS and is
-      // excluded here too. Lemon halves are marked together once every
-      // img in the frame has loaded, so the seam never shows
-      // mid-arrival.
+      // excluded here too.
       const initImages = () => {
-        const lemonGroups = new Map<Element, HTMLImageElement[]>();
         for (const img of document.querySelectorAll<HTMLImageElement>('img:not(.site-logo)')) {
           if (img.classList.contains('img-loaded') || img.dataset.imgMarkBound) continue;
           img.dataset.imgMarkBound = 'true';
           const show = () => img.classList.add('img-loaded');
-          const frame = img.closest('.img-frame-lemon');
-          if (frame) {
-            const group = lemonGroups.get(frame) ?? [];
-            group.push(img);
-            lemonGroups.set(frame, group);
-            continue;
-          }
           if (img.complete) show();
           else {
             img.addEventListener('load', show, { once: true });
             img.addEventListener('error', show, { once: true });
-          }
-        }
-        for (const group of lemonGroups.values()) {
-          const showAll = () =>
-            group.forEach((img) => {
-              img.classList.add('img-loaded');
-            });
-          let remaining = group.filter((img) => !img.complete).length;
-          if (remaining === 0) {
-            showAll();
-            continue;
-          }
-          for (const img of group) {
-            if (img.complete) continue;
-            let settled = false;
-            const done = () => {
-              if (settled) return;
-              settled = true;
-              if (--remaining <= 0) showAll();
-            };
-            img.addEventListener('load', done, { once: true });
-            img.addEventListener('error', done, { once: true });
           }
         }
       };
@@ -287,46 +248,6 @@ const fullTitle = isHome
       applyThemeIcon();
       themeMq.addEventListener('change', applyThemeIcon);
       document.addEventListener('astro:after-swap', applyThemeIcon);
-
-      // Scroll-linked lemon split (hero frames): sealed at the top of
-      // the page, halves drift apart along the axis as you scroll
-      // (resealing on the way up). Reduced-motion keeps them sealed.
-      const initLemonScroll = () => {
-        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-        const frames = document.querySelectorAll<HTMLElement>(
-          '.img-frame-lemon:not([data-lemon-scroll-bound])',
-        );
-        if (frames.length === 0) return;
-        const parts: Array<{ frame: HTMLElement; left: HTMLElement; right: HTMLElement }> = [];
-        frames.forEach((frame) => {
-          frame.dataset.lemonScrollBound = 'true';
-          const left = frame.querySelector<HTMLElement>('.lemon-half-l');
-          const right = frame.querySelector<HTMLElement>('.lemon-half-r');
-          if (left && right) parts.push({ frame, left, right });
-        });
-        if (parts.length === 0) return;
-        const signal = pageSignal();
-        let ticking = false;
-        const update = () => {
-          ticking = false;
-          for (const { frame, left, right } of parts) {
-            const p = Math.min(1, Math.max(0, window.scrollY / Math.max(1, frame.offsetHeight)));
-            left.style.transform = p === 0 ? '' : `translate(${-26 * p}px, ${18 * p}px)`;
-            right.style.transform = p === 0 ? '' : `translate(${26 * p}px, ${-18 * p}px)`;
-          }
-        };
-        const onScroll = () => {
-          if (!ticking) {
-            ticking = true;
-            requestAnimationFrame(update);
-          }
-        };
-        window.addEventListener('scroll', onScroll, { passive: true, signal });
-        window.addEventListener('resize', onScroll, { signal });
-        update();
-      };
-      initLemonScroll();
-      document.addEventListener('astro:after-swap', initLemonScroll);
     </script>
   </body>
 </html>

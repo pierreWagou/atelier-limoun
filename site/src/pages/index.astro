@@ -1,7 +1,7 @@
 ---
 import ArtWall from '../components/ArtWall.astro';
 import CtaContact from '../components/CtaContact.astro';
-import LemonImage from '../components/LemonImage.astro';
+import HeroImage from '../components/HeroImage.astro';
 import LivreOr from '../components/LivreOr.astro';
 import PrestationCard from '../components/PrestationCard.astro';
 import Base from '../layouts/Base.astro';
@@ -80,7 +80,7 @@ const stageImages =
     >
       {
         hero && (
-          <LemonImage
+          <HeroImage
             src={hero}
             alt={home.heroImage?.alternativeText ?? title}
             eager

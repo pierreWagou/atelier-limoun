@@ -6,7 +6,7 @@ import { excerptOf } from '../lib/seo';
 import { getFolderFiles, mediaUrl, type StrapiEntity, type StrapiPrestation } from '../lib/strapi';
 import Carousel from './Carousel.astro';
 import CtaContact from './CtaContact.astro';
-import LemonImage from './LemonImage.astro';
+import HeroImage from './HeroImage.astro';
 import Offres from './Offres.astro';
 import Steps from './Steps.astro';
 
@@ -80,7 +80,7 @@ if (folder) {
       {
         hero && (
           <span class="group relative block aspect-[4/3]">
-            <LemonImage
+            <HeroImage
               src={hero}
               alt={prestation.title ?? ''}
               class="block h-full"

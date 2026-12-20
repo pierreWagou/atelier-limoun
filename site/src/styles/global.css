@@ -1363,28 +1363,6 @@ body[data-fit] > main > section {
         filter: var(--wash-to);
       }
     }
-
-    /* Lemon arrival animates on the shared wrapper (.lemon-arrive), not
-       per half: filtering each half separately fringes its clipped edge
-       into a visible line along the seam. The imgs stay plain so no
-       second animation or filter doubles up. */
-    .js .img-frame-lemon img {
-      opacity: 1;
-      filter: none;
-    }
-
-    .js .img-frame-lemon img.img-loaded {
-      animation: none;
-    }
-
-    .js .img-frame-lemon .lemon-arrive {
-      opacity: 0;
-      filter: var(--wash-from);
-    }
-
-    .js .img-frame-lemon:has(img.img-loaded) .lemon-arrive {
-      animation: img-arrive 1.1s ease-out both;
-    }
   }
 
   /* Placeholder on the frame, not the img: a background on a loading
@@ -1418,54 +1396,22 @@ body[data-fit] > main > section {
     border-radius: 999px 999px 10px 10px;
   }
 
-  /* Lemon hero frames: one photo inside the lemon clip, developing
-     from the pastel wash into its chalky grade once loaded, and no
-     arch placeholder. While pending, the static cream lemon frame
-     (shared gradient) shows alone. */
+  /* Hero frames: no arch placeholder. While pending, the static cream
+     frame (shared gradient) shows alone. */
   .img-frame-pastel::before {
     display: none;
   }
 
-  /* Pastel frames develop into the chalky grade instead of neutral. */
+  /* Pastel frames develop into the chalky grade instead of neutral.
+     One hero size everywhere: capped at 480px wide, scaling down
+     proportionally in narrower containers. */
   .img-frame-pastel {
+    width: min(30rem, 100%);
     --wash-to: saturate(0.94) contrast(0.97) brightness(1.02);
   }
 
   .img-frame.img-frame-pastel img.img-loaded {
     filter: saturate(0.94) contrast(0.97) brightness(1.02);
-  }
-
-  /* Lemon tips need a cusp elliptical radii cannot make (adjacent
-     corner ellipses always meet with vertical tangents), so the outer
-     ends are polygon-clipped instead — flat edge at the gap. */
-  /* Diagonal lemon (reference: fat body, small nubs at the SW and NE
-     ends): the outline is the provided SVG's outer contour, normalized
-     to objectBoundingBox (#lemon-clip in Base.astro) so it scales with
-     the frame. One image inside. */
-  .img-frame-lemon {
-    /* One lemon size everywhere: capped at the Penpot hero box
-       (480px wide, aspect handled by the frame classes), scaling down
-       proportionally in narrower containers. */
-    width: min(30rem, 100%);
-    clip-path: url(#lemon-clip);
-  }
-
-  /* Halves clip at the center seam, cut perpendicular to the lemon's
-     long axis; the scroll script translates them apart along that
-     axis, so the gap opens evenly along the whole cut. Endpoints are
-     for the fixed 4/3 frame and are orthogonal to the script's drift
-     direction. The left half overlaps the seam slightly so no
-     antialiasing hairline shows when sealed. */
-  .lemon-half {
-    will-change: transform;
-  }
-
-  .lemon-half-l {
-    clip-path: polygon(0 0, 24.4% 0, 76.4% 100%, 0 100%);
-  }
-
-  .lemon-half-r {
-    clip-path: polygon(24% 0, 100% 0, 100% 100%, 76% 100%);
   }
 
   @media (prefers-reduced-motion: no-preference) {
@@ -1485,8 +1431,8 @@ body[data-fit] > main > section {
     }
   }
 
-  /* Once loaded the placeholder gradient clears, so the lemon split
-     gap shows the page/band behind the frame instead of the gradient. */
+  /* Once loaded the placeholder gradient clears, so the image sits
+     directly on the page/band behind the frame instead of the gradient. */
   .img-frame:has(img.img-loaded) {
     background: transparent;
   }

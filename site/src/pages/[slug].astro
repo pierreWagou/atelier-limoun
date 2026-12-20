@@ -1,5 +1,5 @@
 ---
-import LemonImage from '../components/LemonImage.astro';
+import HeroImage from '../components/HeroImage.astro';
 import PrestationPage from '../components/PrestationPage.astro';
 import Base from '../layouts/Base.astro';
 import { renderCmsContent } from '../lib/markdown';
@@ -64,7 +64,7 @@ const hero = page ? (mediaUrl(page.heroImage) ?? undefined) : undefined;
       {/* Penpot puts the photo on cream above the band on mobile, floated inside it on desktop. */}
       {hero && (
         <figure class="m-0 mb-6 max-md:mt-10 md:hidden">
-          <LemonImage
+          <HeroImage
             src={hero}
             alt={page?.title ?? ''}
           />
@@ -72,7 +72,7 @@ const hero = page ? (mediaUrl(page.heroImage) ?? undefined) : undefined;
       )}
       <section class="band bg-gold px-[calc(50vw_-_50%)] pt-12 pb-14 md:grid md:grid-cols-[30rem_minmax(0,1fr)] md:items-center md:gap-8" aria-label={page?.title ?? 'Page'}>
         {hero && (
-          <LemonImage
+          <HeroImage
             src={hero}
             alt=""
             class="hidden aspect-[4/3] md:block"

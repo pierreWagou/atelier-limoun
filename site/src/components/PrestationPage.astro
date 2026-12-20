@@ -80,10 +80,13 @@ if (folder) {
       {
         hero && (
           <span class="group relative block aspect-[4/3]">
+            {/* TEMPORARY shape test: square hero on /toiles only — drop the
+                shape prop to revert to the lemon everywhere. */}
             <LemonImage
               src={hero}
               alt={prestation.title ?? ''}
               class="block h-full"
+              shape={prestation.slug === 'toiles' ? 'square' : 'lemon'}
             />
           </span>
         )

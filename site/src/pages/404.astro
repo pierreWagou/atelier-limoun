@@ -9,7 +9,7 @@ const lemonFile = await getUploadFile('404').catch(() => undefined);
 const lemonUrl = lemonFile?.name?.toLowerCase() === '404' ? mediaUrl(lemonFile) : undefined;
 ---
 
-<Base title="Page introuvable" fitViewport>
+<Base title="Page introuvable" fitViewport noindex>
   <section class="flex flex-col items-center text-center">
     {/* Penpot 404: giant 4s straddling the lemon. The uploaded PNG is a wide
         transparent frame, so the lemon is shown zoom-cropped like in Penpot

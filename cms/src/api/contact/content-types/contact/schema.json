@@ -35,6 +35,24 @@
       "repeatable": false,
       "component": "contact.acknowledgement-email",
       "description": "Email de confirmation envoyé au visiteur après l'envoi du formulaire ; vide = aucun email."
+    },
+    "seoTitle": {
+      "type": "string",
+      "description": "Titre pour l'onglet et Google, sans le nom du site (ajouté automatiquement). Vide = « Contact »."
+    },
+    "seoDescription": {
+      "type": "text",
+      "description": "Description pour Google et les réseaux sociaux (environ 150 caractères)."
+    },
+    "seoImage": {
+      "type": "media",
+      "allowedTypes": ["images"],
+      "description": "Image pour Google et les partages sociaux."
+    },
+    "seoNoIndex": {
+      "type": "boolean",
+      "default": false,
+      "description": "Cochez pour empêcher l'indexation de la page Contact par les moteurs de recherche."
     }
   }
 }

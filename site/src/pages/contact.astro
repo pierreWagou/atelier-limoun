@@ -1,7 +1,7 @@
 ---
 import ContactForm from '../components/ContactForm.astro';
 import Base from '../layouts/Base.astro';
-import { getContact, STRAPI_URL } from '../lib/strapi';
+import { getContact, mediaUrl, STRAPI_URL } from '../lib/strapi';
 
 const contact = await getContact().catch(() => null);
 const fields = contact?.fields ?? [];
@@ -9,7 +9,12 @@ const heading = contact?.title ?? 'Contact';
 const submitUrl = `${STRAPI_URL}/api/contact/submit`;
 ---
 
-<Base title="Contact">
+<Base
+  title={contact?.seoTitle || 'Contact — Devis Live Painting & Papeterie'}
+  description={contact?.seoDescription || 'Une question, un devis ? Écrivez à Atelier Limoun pour votre toile de mariage en live painting ou votre papeterie sur mesure.'}
+  image={mediaUrl(contact?.seoImage, 'large')}
+  noindex={contact?.seoNoIndex}
+>
   <h1 class="section-title relative z-[1] -mb-[1.4rem] text-[2.5rem] md:text-[3.5rem] leading-[1.05]">{heading}</h1>
 
   {

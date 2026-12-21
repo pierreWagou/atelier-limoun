@@ -19,6 +19,14 @@ test('toggle switches theme and persists across reload', async ({ page }) => {
   await expect(page.locator('html')).not.toHaveAttribute('data-theme', 'atelier-dark');
 });
 
+test('toggle stays clickable on the wallpaper gallery page', async ({ page }) => {
+  // /galerie headers are pointer-events:none so the wall can be dragged
+  // underneath; the toggle must opt back in (global.css [data-wallpaper]).
+  await page.goto('/galerie');
+  await page.getByRole('button', { name: 'Activer le mode sombre' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'atelier-dark');
+});
+
 test('reduced motion flips instantly without the reveal transition', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');

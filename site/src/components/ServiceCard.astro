@@ -1,5 +1,5 @@
 ---
-import { mediaUrl, type StrapiService } from '../lib/strapi';
+import { mediaUrl, type StrapiService, srcSetFor } from '../lib/strapi';
 
 interface Props {
   service: StrapiService;
@@ -8,6 +8,7 @@ interface Props {
 
 const { service, moreLabel } = Astro.props;
 const cover = mediaUrl(service.heroImage);
+const coverSrcset = srcSetFor(service.heroImage);
 // Card heading is shorter than the page H1: dedicated CMS title first,
 // then the menu label, then the page title as last resort.
 const cardTitle = service.cardTitle || service.navLabel || service.title;
@@ -19,7 +20,7 @@ const cardTitle = service.cardTitle || service.navLabel || service.title;
       {
         cover ? (
           <span class="img-frame relative block aspect-[4/3] overflow-hidden rounded">
-            <img src={cover} alt={service.title ?? ''} loading="lazy" class="absolute inset-0 h-full w-full object-cover" />
+            <img src={cover} srcset={coverSrcset} sizes="(min-width: 1024px) 25vw, 80vw" width={service.heroImage?.width} height={service.heroImage?.height} alt={service.title ?? ''} loading="lazy" class="absolute inset-0 h-full w-full object-cover" />
           </span>
         ) : (
           <span class="block w-full aspect-[4/3] object-cover rounded bg-hairline" aria-hidden="true" />

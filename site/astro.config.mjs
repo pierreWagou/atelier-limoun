@@ -12,7 +12,13 @@ export default defineConfig({
   // see site/Dockerfile (node runtime, not nginx).
   adapter: node({ mode: 'standalone' }),
   server: { host: true },
-  integrations: [sitemap()],
+  integrations: [
+    sitemap({
+      // Draft preview (secret-gated, 404s publicly) and the legal notice
+      // (noindex) must never be advertised to crawlers.
+      filter: (page) => !page.includes('/preview') && !page.includes('/mentions-legales'),
+    }),
+  ],
   vite: {
     plugins: [tailwindcss()],
   },

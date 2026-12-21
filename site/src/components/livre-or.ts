@@ -1,4 +1,4 @@
-import { animate, motionValue } from 'motion';
+import { type AnimationPlaybackControls, animate, motionValue } from 'motion';
 import { onPageCleanup, pageSignal } from '../lib/page-lifecycle';
 
 export type TurnDir = 1 | -1;
@@ -150,6 +150,11 @@ function initLivreOr(root: HTMLElement, signal: AbortSignal): void {
   // and yields to the flight strip after mid-turn.
   let coverGlowSide: 'is-r' | 'is-l' | null = null;
   let peek: { index: number; dir: TurnDir } | null = null;
+  // Hover-peel lift, spring-followed toward the cursor target (see the
+  // peek section below); declared here so flights can stop it too.
+  const peekMV = motionValue(0);
+  let peekControls: AnimationPlaybackControls | null = null;
+  let peekTarget = 0;
   let controls: { stop: () => void } | null = null;
   // Fold progress in px, driven by motion (drag gesture or turn animation).
   // Rotation + shading derive from it every frame, so shading can never
@@ -449,7 +454,7 @@ function initLivreOr(root: HTMLElement, signal: AbortSignal): void {
   const startFlight = (dir: TurnDir) => {
     controls?.stop();
     peek = null;
-    scrubbing = false;
+    stopPeek();
     layout();
     // Cover flights touch a closed cover (open/close): the resting
     // shadow (glow when shut, frame when open) holds through the first
@@ -627,6 +632,14 @@ function initLivreOr(root: HTMLElement, signal: AbortSignal): void {
     const p = Math.min(1, Math.abs(event.clientX - startX) / span);
     const go = commit && (p > 0.35 || v > 0.55);
     mv.set(p * span * dir);
+    // The scrub itself is direct manipulation (1:1 under the finger,
+    // like the walls' drags), but the release settle is a stock
+    // animation — under reduced motion it lands instantly, as turn()
+    // already does for button-driven turns.
+    if (reduceMotion()) {
+      finalize(go);
+      return;
+    }
     const c = animate(mv, go ? dir * span : 0, {
       type: 'spring',
       duration: go ? 0.8 : 0.5,
@@ -660,53 +673,51 @@ function initLivreOr(root: HTMLElement, signal: AbortSignal): void {
   });
 
   // Hover peel: the fore-edge chases the cursor — deeper into the edge
-  // zone, stronger the lift. A smoothing loop eases toward the cursor
-  // target every frame, so entering from outside the book eases in
-  // instead of snapping, and leaving eases back out. Any real gesture
-  // or turn clears it and layout() restores the resting state.
-  let peekV = 0;
-  let scrubTarget = 0;
-  let scrubbing = false;
+  // zone, stronger the lift. A spring-followed motion value eases toward
+  // the cursor target, so entering from outside the book eases in
+  // instead of snapping, leaving eases back out, and a retarget
+  // mid-chase carries its velocity. Any real gesture or turn clears it
+  // and layout() restores the resting state.
   const applyPeek = (v: number) => {
-    peekV = v;
     if (!peek) return;
     const el = sheets[peek.index] as HTMLElement;
     el.style.transform = `rotateY(${peek.dir === 1 ? -28 * v : -180 + 28 * v}deg)`;
     setShade(el, String(v * 0.35), true);
   };
-  const scrubTick = () => {
-    if (!peek) {
-      scrubbing = false;
-      return;
-    }
-    // Slew-rate limited: constant-speed chase, so entry from outside
-    // eases in over ~200ms instead of jumping, and tracking never snaps.
-    const step = Math.max(-0.05, Math.min(0.05, scrubTarget - peekV));
-    const nv = peekV + step;
-    if (Math.abs(nv - scrubTarget) < 0.004) {
-      applyPeek(scrubTarget);
-      if (scrubTarget === 0) {
-        peek = null;
-        layout();
-      }
-      scrubbing = false;
-      return;
-    }
-    applyPeek(nv);
-    requestAnimationFrame(scrubTick);
+  peekMV.on('change', applyPeek);
+  const stopPeek = () => {
+    peekControls?.stop();
+    peekControls = null;
+    peekTarget = 0;
+    peekMV.set(0);
   };
   const scrubTo = (t: number) => {
-    scrubTarget = t;
-    if (!scrubbing) {
-      scrubbing = true;
-      requestAnimationFrame(scrubTick);
+    if (t === peekTarget && peekControls) return;
+    peekTarget = t;
+    const c = animate(peekMV, t, {
+      type: 'spring',
+      duration: 0.35,
+      bounce: 0,
+      velocity: peekMV.getVelocity(),
+    });
+    peekControls = c;
+    if (t === 0) {
+      c.then(
+        () => {
+          if (peekControls === c && peek && peekMV.get() === 0) {
+            peek = null;
+            layout();
+          }
+        },
+        () => {},
+      );
     }
   };
   const clearPeek = (instant: boolean) => {
-    if (!peek && !scrubbing) return;
+    if (!peek && !peekControls) return;
     if (instant) {
       peek = null;
-      scrubbing = false;
+      stopPeek();
       layout();
       return;
     }

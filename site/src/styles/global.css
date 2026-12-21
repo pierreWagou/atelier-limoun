@@ -130,6 +130,21 @@ html.theme-revealing::view-transition-new(root) {
   }
 }
 
+/* Museum recenter nudge: symmetric wiggle while a painting is focused,
+   inviting the glide back to the whole wall. */
+@keyframes museum-nudge {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-3px);
+  }
+  75% {
+    transform: translateX(3px);
+  }
+}
+
 /* Atelier skin over daisyUI's .btn. daisy ships its components in the
    utilities layer, so these overrides live there too, after the plugin,
    to win at equal specificity. Sizing scale, focus ring and disabled
@@ -449,14 +464,37 @@ html.theme-revealing::view-transition-new(root) {
     color: var(--color-ink);
   }
 
-  .museum-toolbar .btn:hover {
-    border-color: var(--color-gold);
-    background-color: color-mix(in srgb, var(--color-gold) 25%, var(--color-cream));
-    color: var(--color-ink);
-  }
-
   .museum-toolbar .btn:active {
     transform: scale(0.92);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .museum-toolbar .btn.is-nudging {
+      animation: museum-nudge 0.9s ease-in-out infinite;
+    }
+
+    .museum-toolbar .btn.is-nudging:active {
+      animation: none;
+    }
+
+    /* Hover grows only the icon, never the button chrome (the nudge and
+       :active scale above own the button transform). */
+    .museum-toolbar .btn svg {
+      transition: transform 0.18s ease;
+    }
+
+    .museum-toolbar .btn:hover svg,
+    .museum-toolbar .btn:focus-visible svg {
+      transform: scale(1.18);
+    }
+  }
+
+  /* Focused painting (museum-focused on <html>, set by MuseumWall): the
+     page chrome collapses (JS animates measured heights in MuseumWall)
+     so the camera's free zone grows; main padding shrinks to match. */
+  html.museum-focused main {
+    padding-top: 1rem;
+    padding-bottom: 1rem;
   }
 
   /* Offres cards share five internal rows (name, media, kicker,
@@ -510,7 +548,7 @@ html.theme-revealing::view-transition-new(root) {
 
 /* Design tokens — single source of truth (see site/DESIGN.md).
    Utilities derive from these names: bg-cream, text-ink, border-hairline,
-   font-display, max-w-shell, text-hero, animate-marquee. */
+   font-display, max-w-shell, text-hero, animate-step-in-r. */
 @theme {
   --color-cream: #faf7f2;
   --color-ink: #24201d;
@@ -535,13 +573,6 @@ html.theme-revealing::view-transition-new(root) {
   --text-hero--line-height: 1.05;
 
   --default-border-color: var(--color-hairline);
-
-  --animate-marquee: marquee 60s linear infinite;
-  @keyframes marquee {
-    to {
-      transform: translateX(-50%);
-    }
-  }
 
   --animate-step-in-r: step-in-right 0.35s ease-out both;
   @keyframes step-in-right {
@@ -1210,10 +1241,6 @@ body[data-fit] > main > section {
     .livreor-cover-name {
       font-size: 0.6875rem;
     }
-  }
-
-  .gallery-marquee.marquee-paused {
-    animation-play-state: paused;
   }
 
   /* Day picker cells are built by inline script, so their styles live here. */
@@ -1949,6 +1976,7 @@ body[data-fit] > main > section {
   }
 
   body[data-wallpaper] > header a,
+  body[data-wallpaper] > header #theme-toggle,
   body[data-wallpaper] > footer a {
     pointer-events: auto;
   }
@@ -2213,6 +2241,14 @@ body[data-fit] > main > section {
   @media (prefers-reduced-motion: reduce) {
     .museum-piece {
       transition: none;
+    }
+
+    .museum-frame {
+      transition: none;
+    }
+
+    .museum-frame:hover {
+      transform: none;
     }
   }
 

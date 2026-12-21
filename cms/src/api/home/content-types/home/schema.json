@@ -13,11 +13,11 @@
     "title": {
       "type": "string",
       "required": true,
-      "description": "Titre de l'accueil pour l'onglet du navigateur et Google (le grand titre visible se règle dans heroTitle)."
+      "description": "Nom de l'accueil pour l'onglet du navigateur (le grand titre visible se règle dans heroTitle)."
     },
     "subtitle": {
       "type": "text",
-      "description": "Phrase sous le grand titre ; sert aussi de description Google de l'accueil."
+      "description": "Phrase affichée sous le grand titre sur la page d'accueil."
     },
     "heroImage": {
       "type": "media",
@@ -48,6 +48,24 @@
     "storiesLinkLabel": {
       "type": "string",
       "description": "Texte du lien vers la galerie complète."
+    },
+    "seoTitle": {
+      "type": "string",
+      "description": "Titre pour l'onglet et Google, sans le nom du site (ajouté automatiquement)."
+    },
+    "seoDescription": {
+      "type": "text",
+      "description": "Description de l'accueil pour Google et les réseaux sociaux (environ 150 caractères)."
+    },
+    "seoImage": {
+      "type": "media",
+      "allowedTypes": ["images"],
+      "description": "Image pour Google et les partages sociaux. Vide = image d'ouverture de la page."
+    },
+    "seoNoIndex": {
+      "type": "boolean",
+      "default": false,
+      "description": "Cochez pour empêcher l'indexation de la page d'accueil par les moteurs de recherche."
     }
   }
 }

@@ -31,13 +31,19 @@ test('toggle switches theme and persists across reload', async ({ page }) => {
 
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'atelier-dark');
-  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  // Scrolling down hides the cluster; nudge up (with a frame between, so
+  // the rAF-throttled handler sees both deltas) so it returns for the click.
+  await page.evaluate(async () => {
+    window.scrollTo(0, document.body.scrollHeight);
+    await new Promise(requestAnimationFrame);
+    window.scrollTo(0, window.scrollY - 200);
+  });
 
   await page.getByRole('button', { name: 'Activer le mode clair' }).click();
   await expect(page.locator('html')).not.toHaveAttribute('data-theme', 'atelier-dark');
 });
 
-test('toggle colours adapt to the theme', async ({ page }) => {
+test('toggle colours stay pinned across themes', async ({ page }) => {
   await page.goto('/toiles');
   const light = await page.locator('#theme-toggle').evaluate((el) => {
     const style = getComputedStyle(el);
@@ -50,14 +56,55 @@ test('toggle colours adapt to the theme', async ({ page }) => {
     const style = getComputedStyle(el);
     return { color: style.color, background: style.backgroundColor };
   });
-  // Light: cream pill, ink icon. Dark: inverted (ink pill, cream icon).
-  // Background compared semantically (differs, same 0.7 alpha): the exact
-  // computed serialization (oklab precision, rgb vs oklab) varies across
-  // Chromium versions, which broke CI while passing locally.
+  // Pinned hex (not theme tokens): identical pill + icon in both themes.
+  // The two values are compared within the same browser run, so exact
+  // equality is serialization-safe (unlike cross-version oklab strings).
   expect(light.color).toBe('rgb(36, 32, 29)');
-  expect(dark.color).toBe('rgb(250, 247, 242)');
-  expect(dark.background).not.toBe(light.background);
+  expect(dark.color).toBe('rgb(36, 32, 29)');
+  expect(dark.background).toBe(light.background);
   expect(dark.background.trim()).toMatch(/0\.7\)$/);
+});
+
+test('controls cluster auto-hides on scroll down at any width', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 700 });
+  await page.goto('/toiles');
+  const cluster = page.locator('#controls-cluster');
+  await expect(cluster).not.toHaveClass(/controls-hidden/);
+
+  await page.evaluate(() => window.scrollTo(0, 600));
+  await expect(cluster).toHaveClass(/controls-hidden/);
+
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(cluster).not.toHaveClass(/controls-hidden/);
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.evaluate(() => window.scrollTo(0, 600));
+  await expect(cluster).toHaveClass(/controls-hidden/);
+
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(cluster).not.toHaveClass(/controls-hidden/);
+});
+
+test('mur wall keeps light colours in dark mode', async ({ page }) => {
+  const colours = () =>
+    page.evaluate(() => {
+      const stage = document.querySelector('[data-artwall]');
+      const title = document.querySelector('.artwall-title');
+      if (!(stage instanceof HTMLElement) || !(title instanceof HTMLElement)) return null;
+      return {
+        stage: getComputedStyle(stage).backgroundColor,
+        title: getComputedStyle(title).color,
+      };
+    });
+  await page.goto('/');
+  const light = await colours();
+  await page.evaluate(() => localStorage.setItem('atelier-theme', 'dark'));
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'atelier-dark');
+  const dark = await colours();
+  expect(dark).toEqual(light);
+  expect(light?.stage).toBe('rgb(250, 247, 242)');
+  expect(light?.title).toBe('rgb(36, 32, 29)');
 });
 
 test('toggle stays clickable on the wallpaper gallery page', async ({ page }) => {
@@ -71,8 +118,18 @@ test('toggle stays clickable on the wallpaper gallery page', async ({ page }) =>
 test('reduced motion flips instantly without the reveal transition', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
-  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-  await page.getByRole('button', { name: 'Activer le mode sombre' }).click();
+  // Scrolling down hides the cluster; nudge up (with a frame between, so
+  // the rAF-throttled handler sees both deltas) so it returns for the click.
+  await page.evaluate(async () => {
+    window.scrollTo(0, document.body.scrollHeight);
+    await new Promise(requestAnimationFrame);
+    window.scrollTo(0, window.scrollY - 200);
+  });
+  // Dispatch: Playwright's scroll-into-view for the fixed toggle lands
+  // over main content that intercepts the click point, so a real click
+  // never reaches the button (hit-testing is covered by the
+  // wallpaper-gallery test).
+  await page.locator('#theme-toggle').dispatchEvent('click');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'atelier-dark');
   await expect(page.locator('html')).not.toHaveClass(/theme-revealing/);
   await page.reload();

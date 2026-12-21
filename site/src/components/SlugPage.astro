@@ -1,10 +1,10 @@
 ---
 import Base from '../layouts/Base.astro';
-import { paintingsFromPaintings, paintingsFromStationeries } from '../lib/gallery';
 import { type Locale, localeOf, stringsFor } from '../lib/i18n';
 import { renderCmsContent } from '../lib/markdown';
 import { excerptOf } from '../lib/seo';
-import { getGalleries, getGlobal, getHome, getPage, getPaintings, getService, getServiceSettings, getStationeries, mediaAlt, mediaUrl, srcSetFor } from '../lib/strapi';
+import { resolveSlugPage } from '../lib/slug-page';
+import { mediaAlt, mediaUrl, srcSetFor } from '../lib/strapi';
 import HeroImage from './HeroImage.astro';
 import ServicePage from './ServicePage.astro';
 
@@ -17,23 +17,9 @@ const t = stringsFor(locale);
 const opts = { locale };
 
 const { slug } = Astro.params;
-// Service wins on slug collision: nav and cards link `/{slug}` to the service.
-const service = slug ? await getService(slug, opts).catch(() => null) : null;
-const page = service || !slug ? null : await getPage(slug, opts).catch(() => null);
+const { service, page, global, serviceSettings, galleries, home, carouselPaintings } =
+  await resolveSlugPage(slug, opts);
 if (!service && !page) Astro.response.status = 404;
-const global = service ? await getGlobal(opts).catch(() => null) : null;
-const serviceSettings = service ? await getServiceSettings(opts).catch(() => null) : null;
-const galleries = service ? await getGalleries(opts).catch(() => []) : [];
-const home = service ? await getHome(opts).catch(() => null) : null;
-// Carousel source by slug pair (the folder field is unset in prod):
-// toiles/paintings hang Painting entries, papeterie/stationery hang
-// Stationery entries — never raw media-folder files.
-const carouselPaintings =
-  service?.slug === 'toiles' || service?.slug === 'paintings'
-    ? paintingsFromPaintings(await getPaintings(opts).catch(() => []))
-    : service?.slug === 'papeterie' || service?.slug === 'stationery'
-      ? paintingsFromStationeries(await getStationeries(opts).catch(() => []))
-      : undefined;
 const hero = page ? (mediaUrl(page.heroImage) ?? undefined) : undefined;
 ---
 
@@ -77,7 +63,7 @@ const hero = page ? (mediaUrl(page.heroImage) ?? undefined) : undefined;
           />
         </figure>
       )}
-      <section class="band bg-gold text-ink dark:text-[#24201d] px-[calc(50vw_-_50%)] pt-12 pb-14 md:grid md:grid-cols-[30rem_minmax(0,1fr)] md:items-center md:gap-8" aria-label={page?.title ?? 'Page'}>
+      <section class="band bg-gold text-ink dark:text-cream px-[calc(50vw_-_50%)] pt-12 pb-14 md:grid md:grid-cols-[30rem_minmax(0,1fr)] md:items-center md:gap-8" aria-label={page?.title ?? 'Page'}>
         {hero && (
           <HeroImage
             src={hero}

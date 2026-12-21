@@ -1,0 +1,11 @@
+meta {
+  name: Get Service by Slug
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/services?filters[slug][$eq]=toiles&populate[heroImage]=true&populate[seoImage]=true&populate[steps]=*&populate[formules][populate]=*&populate[details]=true
+  body: none
+  authmode: none
+}

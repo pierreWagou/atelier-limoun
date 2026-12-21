@@ -26,11 +26,11 @@ Astro 7 static site (`site/`) + Strapi 5 headless CMS (`cms/`) on a single VPS b
 ### Language & content
 
 - All repo artifacts (docs, comments, commit messages, tooling) are in English.
-- The **website content** (Strapi seed data, hardcoded UI strings in `site/src/pages/`) is French for now and will move to English through the CMS later — do not "fix" it.
+- The **website content** is French-first with English localizations live (`site/src/pages/en/**`, CMS-localized fields, plus UI strings in `site/src/lib/i18n.ts` — not in `pages/`). French editorial copy stays verbatim — do not "fix" it into English.
 
 ### CMS contract
 
-- The site reads `/api/global`, `/api/home`, `/api/pages`, `/api/galleries`, `/api/services`, `/api/service-setting`, `/api/testimonials`, `/api/contact`, `/folder-media`, and `/upload/files` through `site/src/lib/strapi.ts` — that client is the contract (see the `cms` skill for the full content model).
+- The site reads `/api/global`, `/api/home`, `/api/pages`, `/api/galleries`, `/api/services`, `/api/service-setting`, `/api/testimonials`, `/api/contact`, `/api/paintings`, `/api/stationeries`, `/api/weddings`, `POST /api/contact/submit`, `/folder-media`, and `/upload/files` through `site/src/lib/strapi.ts` — that client is the contract (see the `cms` skill for the full content model).
 - Any content-type schema change must update, in the same change: that client, the bootstrap seed (`cms/src/index.ts`), and the E2E specs if they touch the affected content. Deploy in waves: CMS live first (new types + public grants), verify the endpoints, then rebuild the site — the build bakes the live CMS, so build order alone can't guarantee compatibility.
 - Public API permissions are read-only (granted in bootstrap) — never grant write access to the public role.
 - E2E specs assert plumbing against the demo seed content ("Exemple de galerie", "a-propos"); keep them independent of editorial content the owner changes weekly.
@@ -56,6 +56,6 @@ Astro 7 static site (`site/`) + Strapi 5 headless CMS (`cms/`) on a single VPS b
 
 ### Node
 
-- The root `.node-version` is the repo-wide default (nearest file wins for fnm/mise); only `docs/` currently overrides it. Bump per app deliberately — add an app-level file when one must differ.
+- The root `.node-version` is the repo-wide default (nearest file wins for fnm/mise); no app currently overrides it. Bump per app deliberately — add an app-level file only when one must differ.
 - `engines.node` in an app's `package.json` is the deployer-visible floor (enforced by npm at install; the Docker base image pins the exact version). Keep it honest: it must satisfy the strictest dep requirement. Apps without a Docker deploy (docs/) may omit it.
 - `engine-strict` is on in each app's `.npmrc`; do not bypass it.

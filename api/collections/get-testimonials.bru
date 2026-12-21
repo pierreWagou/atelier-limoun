@@ -1,0 +1,11 @@
+meta {
+  name: Get Testimonials
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/api/testimonials?sort=order:asc&populate=image
+  body: none
+  authmode: none
+}

@@ -1,0 +1,11 @@
+meta {
+  name: Get Stationeries
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/api/stationeries?populate[wedding]=true&populate[image]=true&sort=createdAt:asc
+  body: none
+  authmode: none
+}

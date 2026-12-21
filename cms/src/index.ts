@@ -20,8 +20,9 @@ const PUBLIC_READ_ACTIONS = [
   'api::gallery.gallery.findOne',
   'api::painting.painting.find',
   'api::painting.painting.findOne',
-  'api::wedding.wedding.find',
-  'api::wedding.wedding.findOne',
+  // Weddings are intentionally not public: the site reads them only via
+  // painting/stationery relations. Grants are additive-only, so existing
+  // DBs keep the old wedding grants until revoked manually.
   'api::stationery.stationery.find',
   'api::stationery.stationery.findOne',
   'api::contact.contact.find',
@@ -820,8 +821,6 @@ async function seedServices({ strapi }: { strapi: Core.Strapi }) {
       seoDescription:
         'Une toile peinte en direct le jour de votre mariage, sous vos yeux et ceux de vos invités : un souvenir unique créé sur mesure.',
       kicker: 'Live painting ● commandes',
-      folder: 'toiles',
-      showInGallery: true,
       steps: [
         { title: 'Premier contact', text: 'Parlez-nous de votre projet et de vos envies.' },
         { title: 'Croquis', text: 'Nous préparons une esquisse sur mesure.' },
@@ -858,8 +857,6 @@ async function seedServices({ strapi }: { strapi: Core.Strapi }) {
       seoDescription:
         'Faire-part et papeterie de mariage sur mesure, illustrés à la main pour raconter votre histoire : invitations, menus et marque-places assortis.',
       kicker: 'Faire-part ● sur mesure',
-      folder: 'papeterie',
-      showInGallery: false,
       steps: [
         { title: 'Premier contact', text: 'Parlez-nous de votre projet et de vos envies.' },
         { title: 'Maquette', text: 'Nous préparons une maquette personnalisée.' },

@@ -1,0 +1,11 @@
+meta {
+  name: Get Services (list, sorted)
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/services?fields=title,slug,navLabel,cardTitle,intro,excerpt,kicker,order&sort=order:asc&populate=heroImage
+  body: none
+  authmode: none
+}

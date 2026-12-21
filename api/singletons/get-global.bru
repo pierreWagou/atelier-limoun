@@ -1,0 +1,11 @@
+meta {
+  name: Get Global
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/global?populate=socialLinks&populate=logo&populate=defaultSeoImage
+  body: none
+  authmode: none
+}

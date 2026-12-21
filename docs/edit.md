@@ -24,7 +24,7 @@ Cliquez **Save** pour enregistrer, puis **Publish** pour mettre le site à jour.
 
 ## Ajouter une entrée à la galerie
 
-Les entrées de la galerie (réalisations, créations) se gèrent dans le menu **Content** → **Galleries**.
+Les entrées de la galerie (réalisations, créations) se gèrent dans le menu **Content** → **Gallery**.
 
 ### 1. Créer
 
@@ -62,7 +62,7 @@ Tant que le bouton indique **Unpublish**, l'entrée est en ligne. S'il indique *
 
 ## Les peintures de la galerie (salle « Peintures »)
 
-Chaque peinture accrochée dans la galerie a sa propre entrée dans **Content** → **Paintings** — elle apparaît aussi dans le carrousel de la page Toiles :
+Chaque peinture accrochée dans la galerie a sa propre entrée dans **Content** → **Painting** — elle apparaît aussi dans le carrousel de la page Toiles :
 
 - **title** — le titre affiché sur le cartel
 - **type** — live (peint en direct le jour du mariage, icône palette) ou atelier (peint à l'atelier d'après photos, icône chevalet)
@@ -75,13 +75,13 @@ Les photos déjà présentes dans le dossier `toiles` de la médiathèque ont é
 
 ## Les mariages et la papeterie
 
-Dès qu'une pièce est publiée, la page Papeterie l'affiche dans son carrousel (avec le nom du mariage en sous-titre) ; tant qu'il n'y a aucune pièce, la page montre le carrousel du dossier `papeterie`. Chaque mariage est une entrée dans **Content** → **Weddings** : **title** (les noms des mariés), **date** (MM/AA), **place** (le lieu). Chaque pièce de papeterie est une entrée dans **Content** → **Papeterie** : choisissez le mariage, le **type** (faire-part, invitation, illustration, nom, menu, plan de table…), la photo, et un titre seulement si le nom du type ne suffit pas. Cliquez **Publish** sur les deux entrées.
+Dès qu'une pièce est publiée, la page Papeterie l'affiche dans son carrousel (avec le nom du mariage en sous-titre) ; tant qu'il n'y a aucune pièce, la page montre le carrousel du dossier `papeterie`. Chaque mariage est une entrée dans **Content** → **Wedding** : **title** (les noms des mariés), **date** (MM/AA), **place** (le lieu). Chaque pièce de papeterie est une entrée dans **Content** → **Papeterie** : choisissez le mariage, le **type** (faire-part, invitation, illustration, nom, menu, plan de table…), la photo, et un titre seulement si le nom du type ne suffit pas. Cliquez **Publish** sur les deux entrées.
 
 Pour remplacer les photos du dossier par vos entrées, publiez chaque pièce au fur et à mesure.
 
 ## Modifier une page
 
-Les pages classiques (comme « À propos ») se gèrent dans **Content** → **Pages**. Le fonctionnement est le même que pour les entrées de la galerie :
+Les pages classiques (comme « À propos ») se gèrent dans **Content** → **Page**. Le fonctionnement est le même que pour les entrées de la galerie :
 
 - **title** et **slug** pour le nom
 - **navLabel** pour le nom dans le menu (facultatif — vide = utilise le titre)
@@ -92,15 +92,14 @@ Pensez à **Publish** après chaque modification importante.
 
 ## Les prestations (Toiles et Papeterie)
 
-Les pages **Toiles** et **Papeterie** se modifient dans **Content** → **Services** (cliquez sur l'entrée voulue) :
+Les pages **Toiles** et **Papeterie** se modifient dans **Content** → **Service** (cliquez sur l'entrée voulue) :
 
 - **excerpt** — la courte description affichée sur la carte d'accueil
 - **intro** — le texte de présentation sous le titre
 - **heroImage** — l'image d'ouverture
-- **folder** — le dossier de la médiathèque dont les photos défilent sur la page (laisser vide reprend le nom de la page)
 - **steps** — les étapes du fonctionnement, dans l'ordre (cliquez **+** pour ajouter, glissez pour réordonner)
 - **formules** — les cartes de prix : **name**, **description** (le texte et la liste du contenu), **price** (ex : « À partir de 120 € »), et une **image** facultative par formule
-- **details** — les points pratiques sous les formules : un **titre** + un **texte** + une **image** facultative par point, dans l'ordre (cliquez **+** pour ajouter, glissez pour réordonner)
+- **details** — les points pratiques sous les formules : un **titre** + un **texte** + une **image** facultative par point, dans l'ordre (cliquez **+** pour ajouter, glissez pour réordonner ; l'image est conservée dans le CMS mais n'est pas encore affichée sur le site)
 
 Cliquez **Save** puis **Publish** pour mettre le site à jour.
 
@@ -118,7 +117,7 @@ Le logo qui apparaît en haut de chaque page se choisit dans **Content** → **G
 
 ## Les témoignages du livre d'or
 
-Les mots d'amour affichés sur le site viennent de **Content** → **Testimonials** (un par entrée) : **quote** (le texte), **author** (les prénoms + date, ex : « Julie et Thomas — décembre 2026 »), une **image** facultative (la photo du couple) et un champ **order** pour contrôler l'affichage. Cliquez **Save** puis **Publish** pour mettre le site à jour.
+Les mots d'amour affichés sur le site viennent de **Content** → **Testimonial** (un par entrée) : **quote** (le texte), **author** (les prénoms + date, ex : « Julie et Thomas — décembre 2026 »), une **image** facultative (la photo du couple) et un champ **order** pour contrôler l'affichage. Cliquez **Save** puis **Publish** pour mettre le site à jour.
 
 ## La couverture du livre d'or
 
@@ -151,9 +150,9 @@ Si après 5 minutes rien n'a changé, contactez Pierre.
 | Je veux… | Je vais dans… | Je clique sur… |
 | --- | --- | --- |
 | Modifier l'accueil | **Home** | Save (brouillon) puis Publish |
-| Ajouter une entrée galerie | **Content** → **Galleries** → Create new entry | Publish |
-| Cacher une entrée galerie | **Content** → **Galleries** → l'entrée | Unpublish |
-| Modifier une page | **Content** → **Pages** → la page | Save (brouillon) puis Publish |
-| Ajouter un témoignage | **Content** → **Testimonials** → Create new entry | Save puis Publish |
+| Ajouter une entrée galerie | **Content** → **Gallery** → Create new entry | Publish |
+| Cacher une entrée galerie | **Content** → **Gallery** → l'entrée | Unpublish |
+| Modifier une page | **Content** → **Page** → la page | Save (brouillon) puis Publish |
+| Ajouter un témoignage | **Content** → **Testimonial** → Create new entry | Save puis Publish |
 | Voir une page telle qu'elle est en ligne | le contenu (brouillon ou publié) → bouton **Preview** | (lecture seule, rien n'est publié) |
 | Lire un message du formulaire | **Content Manager** → **Message de contact** → l'entrée | (lecture seule, rien à publier) |

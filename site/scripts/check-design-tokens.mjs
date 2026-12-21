@@ -13,7 +13,58 @@ const normalize = (hex) => {
 
 const hexOnLine = (line) => line.match(/#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})\b/g) ?? [];
 
-const allowed = new Set(hexOnLine(readFileSync(globalCss, 'utf8')).map(normalize));
+// Blank out comments so hex-like text in prose never counts (or allowlists):
+// block and HTML comments first (newlines kept, so line numbers survive),
+// then `//` line comments — a `//` after whitespace/`;`/line start, so
+// `https://` URLs inside strings are left alone.
+const stripComments = (text) => {
+  const blank = (match) => match.replace(/[^\n]/g, ' ');
+  return text
+    .replace(/<!--[\s\S]*?-->/g, blank)
+    .replace(/\/\*[\s\S]*?\*\//g, blank)
+    .split('\n')
+    .map((line) => line.replace(/(^|[\s;])\/\/.*$/, '$1'))
+    .join('\n');
+};
+
+// Token blocks only: `@theme { ... }` and `@plugin ".../theme" { ... }` in
+// global.css. Hexes elsewhere in that file (pinned dark daisy contents,
+// livre d'or paper) must not self-certify template usage. Brace counting
+// walks nesting (@keyframes inside @theme).
+const themeBlocks = (css) => {
+  const blocks = [];
+  let cursor = 0;
+  for (const match of css.matchAll(/@(theme|plugin)\b[^{]*\{/g)) {
+    // A header inside an already-consumed block is not a token block.
+    if (match.index < cursor) continue;
+    let depth = 0;
+    let end = match.index + match[0].length - 1;
+    for (; end < css.length; end += 1) {
+      if (css[end] === '{') depth += 1;
+      else if (css[end] === '}') {
+        depth -= 1;
+        if (depth === 0) break;
+      }
+    }
+    blocks.push({
+      header: match[0],
+      theme: match[1] === 'theme',
+      body: css.slice(match.index + match[0].length, end),
+    });
+    cursor = end + 1;
+  }
+  return blocks;
+};
+
+const css = readFileSync(globalCss, 'utf8');
+const blocks = themeBlocks(css);
+const allowed = new Set(
+  blocks.flatMap((block) => hexOnLine(stripComments(block.body))).map(normalize),
+);
+if (allowed.size === 0) {
+  console.error('No hex tokens found in any @theme/@plugin block in src/styles/global.css.');
+  process.exit(1);
+}
 
 const targets = [];
 const walk = (dir) => {
@@ -21,7 +72,7 @@ const walk = (dir) => {
     const full = join(dir, entry);
     if (statSync(full).isDirectory()) {
       walk(full);
-    } else if (full.endsWith('.astro') || full.endsWith('.css')) {
+    } else if (full.endsWith('.astro') || full.endsWith('.css') || full.endsWith('.ts')) {
       if (full !== globalCss) targets.push(full);
     }
   }
@@ -30,13 +81,13 @@ walk(srcDir);
 
 let violations = 0;
 for (const file of targets) {
-  const lines = readFileSync(file, 'utf8').split('\n');
+  const lines = stripComments(readFileSync(file, 'utf8')).split('\n');
   lines.forEach((line, index) => {
     for (const hex of hexOnLine(line)) {
       if (!allowed.has(normalize(hex))) {
         violations += 1;
         console.error(
-          `${relative(root, file)}:${index + 1}: ${hex} not in src/styles/global.css allowlist`,
+          `${relative(root, file)}:${index + 1}: ${hex} not in a @theme/@plugin token block in src/styles/global.css`,
         );
       }
     }
@@ -45,7 +96,7 @@ for (const file of targets) {
 
 // The theme-color meta in Base.astro cannot read CSS vars, so it duplicates
 // --color-cream by hand — assert the copy still equals the token.
-const themeBlock = readFileSync(globalCss, 'utf8').match(/@theme\s*\{([\s\S]*?)^\}/m)?.[1];
+const themeBlock = blocks.find((block) => block.theme)?.body;
 const creamToken = themeBlock?.match(/--color-cream:\s*(#[0-9a-fA-F]{3,6})\b/)?.[1];
 const themeMeta = readFileSync(join(srcDir, 'layouts', 'Base.astro'), 'utf8').match(
   /<meta name="theme-color" content="(#[0-9a-fA-F]{3,6})"\s*\/?>/,
@@ -59,11 +110,11 @@ if (!creamToken || !themeMeta || normalize(creamToken) !== normalize(themeMeta))
 
 if (violations > 0) {
   console.error(
-    `\n${violations} hardcoded color(s) outside the token file. Reuse a token from src/styles/global.css (see site/DESIGN.md).`,
+    `\n${violations} hardcoded color(s) outside the token blocks. Reuse a token from src/styles/global.css (see site/DESIGN.md).`,
   );
   process.exit(1);
 }
 
 console.log(
-  `Design tokens OK: no hardcoded hex outside src/styles/global.css (${targets.length} files scanned).`,
+  `Design tokens OK: no hardcoded hex outside the @theme/@plugin token blocks in src/styles/global.css (${targets.length} files scanned).`,
 );

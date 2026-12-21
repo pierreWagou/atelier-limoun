@@ -1,0 +1,19 @@
+meta {
+  name: Get Home Draft (preview token)
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/home?populate=heroImage&populate=seoImage&status=draft
+  body: none
+  authmode: bearer
+}
+
+auth {
+  mode: bearer
+}
+
+auth:bearer {
+  token: {{previewToken}}
+}

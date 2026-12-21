@@ -1,0 +1,11 @@
+meta {
+  name: Get Paintings
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/api/paintings?populate[image]=true&populate[wedding]=true&sort=createdAt:asc
+  body: none
+  authmode: none
+}

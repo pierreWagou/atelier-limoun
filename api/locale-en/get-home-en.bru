@@ -1,0 +1,11 @@
+meta {
+  name: Get Home (en)
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/home?locale=en&populate=heroImage&populate=seoImage
+  body: none
+  authmode: none
+}

@@ -1,0 +1,11 @@
+meta {
+  name: Get Services (en)
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/services?locale=en&fields=title,slug,navLabel,cardTitle,intro,excerpt,kicker,order&sort=order:asc&populate=heroImage
+  body: none
+  authmode: none
+}

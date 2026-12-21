@@ -1,0 +1,11 @@
+meta {
+  name: Get Pages (list)
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/api/pages?fields=title,slug,navLabel
+  body: none
+  authmode: none
+}

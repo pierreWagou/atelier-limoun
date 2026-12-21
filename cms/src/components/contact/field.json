@@ -18,7 +18,7 @@
     "name": {
       "type": "string",
       "required": true,
-      "description": "Nom technique du champ (lettres sans accent) : utilisé pour enregistrer les messages — ne pas renommer après usage."
+      "description": "Nom technique du champ (lettres sans accent) : utilisé pour enregistrer les messages, ne pas renommer après usage."
     },
     "kind": {
       "type": "enumeration",

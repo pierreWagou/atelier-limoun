@@ -193,7 +193,7 @@ describe('paintingsFromPaintings', () => {
     ]);
     expect(paintings[0]).toMatchObject({
       date: '09/26',
-      description: 'Huile sur toile — Provence',
+      description: 'Huile sur toile ● Provence',
     });
     expect(paintings[0]?.wedding).toBe(true);
     // The painting's own date still wins over the wedding's.
@@ -228,7 +228,7 @@ describe('paintingsFromStationeries', () => {
       'Aquarelle du château',
       'Menu',
     ]);
-    expect(paintings[0]?.description).toBe('Sophie & Marc — 09/26 · Provence');
+    expect(paintings[0]?.description).toBe('Sophie & Marc ● 09/26 · Provence');
     expect(paintings[4]?.description).toBeUndefined();
   });
 

@@ -1827,6 +1827,8 @@ body[data-fit] > main > section {
 
   .artwall-title {
     margin: 0;
+    font-family: var(--font-display);
+    font-weight: 400;
     text-wrap: balance;
     font-size: clamp(2.75rem, 9vw, 7rem);
     line-height: 1;

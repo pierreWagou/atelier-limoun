@@ -46,7 +46,7 @@
     },
     "heroBaseline": {
       "type": "string",
-      "description": "Petite phrase sous l'intro, ex : Basée en Provence — disponible partout.",
+      "description": "Petite phrase sous l'intro, ex : Basée en Provence ● disponible partout.",
       "pluginOptions": {
         "i18n": {
           "localized": true

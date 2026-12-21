@@ -22,7 +22,7 @@
     },
     "navLabel": {
       "type": "string",
-      "description": "Nom dans le menu — vide = utilise le titre.",
+      "description": "Nom dans le menu, vide = utilise le titre.",
       "pluginOptions": {
         "i18n": {
           "localized": true

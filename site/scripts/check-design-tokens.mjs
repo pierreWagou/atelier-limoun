@@ -45,9 +45,8 @@ for (const file of targets) {
 
 // The theme-color meta in Base.astro cannot read CSS vars, so it duplicates
 // --color-cream by hand — assert the copy still equals the token.
-const creamToken = readFileSync(globalCss, 'utf8').match(
-  /--color-cream:\s*(#[0-9a-fA-F]{3,6})\b/,
-)?.[1];
+const themeBlock = readFileSync(globalCss, 'utf8').match(/@theme\s*\{([\s\S]*?)^\}/m)?.[1];
+const creamToken = themeBlock?.match(/--color-cream:\s*(#[0-9a-fA-F]{3,6})\b/)?.[1];
 const themeMeta = readFileSync(join(srcDir, 'layouts', 'Base.astro'), 'utf8').match(
   /<meta name="theme-color" content="(#[0-9a-fA-F]{3,6})"\s*\/?>/,
 )?.[1];

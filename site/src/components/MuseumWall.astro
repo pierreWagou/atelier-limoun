@@ -128,7 +128,7 @@ const hasPaintings = sections.some((section) => section.paintings.length > 0);
                     {(painting.description || painting.date) && (
                       <span class="museum-cartel-text">
                         {painting.description}
-                        {painting.description && painting.date ? ' — ' : ''}
+                        {painting.description && painting.date ? ' ● ' : ''}
                         {painting.date}
                       </span>
                     )}

@@ -47,7 +47,7 @@
       "type": "uid",
       "targetField": "title",
       "required": true,
-      "description": "Adresse de la page (…/toiles). Généré depuis le titre — ne plus modifier après publication : casserait les liens et le référencement.",
+      "description": "Adresse de la page (…/toiles). Généré depuis le titre, ne plus modifier après publication : casserait les liens et le référencement.",
       "pluginOptions": {
         "i18n": {
           "localized": true
@@ -74,7 +74,7 @@
     },
     "kicker": {
       "type": "string",
-      "description": "Petite phrase au-dessus du titre sur la carte d'accueil, ex : Live painting — commandes.",
+      "description": "Petite phrase au-dessus du titre sur la carte d'accueil, ex : Live painting ● commandes.",
       "pluginOptions": {
         "i18n": {
           "localized": true

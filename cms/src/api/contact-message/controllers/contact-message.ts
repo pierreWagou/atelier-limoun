@@ -476,8 +476,8 @@ export default factories.createCoreController(
       const en = locale === 'en';
       const t = {
         tooMany: en
-          ? 'Too many attempts — please try again in a few minutes.'
-          : 'Trop de tentatives — réessayez dans quelques minutes.',
+          ? 'Too many attempts, please try again in a few minutes.'
+          : 'Trop de tentatives, réessayez dans quelques minutes.',
         invalid: en ? 'Invalid request.' : 'Requête invalide.',
         unavailable: en
           ? 'The form is currently unavailable.'
@@ -788,7 +788,7 @@ export default factories.createCoreController(
           // the same thread even if the visitor never replies.
           await emailService.sendTemplatedEmail(
             {
-              from: 'Atelier Limoun — Chloé <chloe@atelierlimoun.fr>',
+              from: 'Atelier Limoun ● Chloé <chloe@atelierlimoun.fr>',
               to: data.email,
               ...(ownerEmail ? { replyTo: ownerEmail } : {}),
               ...(bccRecipients.length ? { bcc: bccRecipients } : {}),

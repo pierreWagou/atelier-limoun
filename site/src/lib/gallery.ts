@@ -137,7 +137,7 @@ export function paintingsFromPaintings(
     const entryType = entry.type === 'live' || entry.type === 'atelier' ? entry.type : undefined;
     const subtitle = entry.description?.trim() || base.description || undefined;
     const place = entry.wedding?.place?.trim() || undefined;
-    const description = [subtitle, place].filter(Boolean).join(' — ') || null;
+    const description = [subtitle, place].filter(Boolean).join(' ● ') || null;
     return [
       {
         ...base,
@@ -249,7 +249,7 @@ export function paintingsFromStationeries(
             [wedding.date?.trim(), wedding.place?.trim()].filter(Boolean).join(' · '),
           ]
             .filter(Boolean)
-            .join(' — ')
+            .join(' ● ')
         : '';
       return [
         {

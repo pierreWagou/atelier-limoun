@@ -6,18 +6,22 @@ test('toggle switches theme and persists across reload', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('html')).not.toHaveAttribute('data-theme', 'atelier-dark');
 
-  // Hidden while the #mur hero fills the screen.
-  await expect(page.getByRole('button', { name: 'Activer le mode sombre' })).toHaveClass(
-    /theme-toggle-hidden/,
-  );
-  // The guided exit (arrow) brings it back at the top of the content,
-  // without any scrolling.
-  // Force: the arrow bobs by design, so it never passes Playwright's
-  // stability check (same caveat as the museum nudge button).
-  await page.getByRole('link', { name: 'Défiler vers le contenu' }).click({ force: true });
-  await expect(page.getByRole('button', { name: 'Activer le mode sombre' })).not.toHaveClass(
-    /theme-toggle-hidden/,
-  );
+  // Hidden while the #mur hero fills the screen. The wall only renders
+  // when the CMS has imagery (absent on the seeded CI database), so the
+  // hiding assertions run only when it did.
+  if (await page.locator('[data-artwall]').count()) {
+    await expect(page.getByRole('button', { name: 'Activer le mode sombre' })).toHaveClass(
+      /theme-toggle-hidden/,
+    );
+    // The guided exit (arrow) brings it back at the top of the content,
+    // without any scrolling.
+    // Force: the arrow bobs by design, so it never passes Playwright's
+    // stability check (same caveat as the museum nudge button).
+    await page.getByRole('link', { name: 'Défiler vers le contenu' }).click({ force: true });
+    await expect(page.getByRole('button', { name: 'Activer le mode sombre' })).not.toHaveClass(
+      /theme-toggle-hidden/,
+    );
+  }
 
   await page.getByRole('button', { name: 'Activer le mode sombre' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'atelier-dark');

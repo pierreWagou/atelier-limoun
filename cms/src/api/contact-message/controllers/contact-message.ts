@@ -614,6 +614,18 @@ export default factories.createCoreController(
           const uniqueSubject = `${subject} #${reference}`;
           const partnerPrenomRaw = extra.partenairePrenom;
           const partnerPrenom = typeof partnerPrenomRaw === 'string' ? partnerPrenomRaw.trim() : '';
+          // Copy the partner on the acknowledgement when they gave an email:
+          // format-checked and deduped so a bad address can never sink the
+          // main send, and the submitter/owner are not duplicated.
+          const partnerEmailRaw = extra.partenaireEmail;
+          const partnerEmail = typeof partnerEmailRaw === 'string' ? partnerEmailRaw.trim() : '';
+          const partnerBcc =
+            EMAIL_RE.test(partnerEmail) &&
+            partnerEmail.toLowerCase() !== data.email.toLowerCase() &&
+            partnerEmail.toLowerCase() !== ownerEmail?.toLowerCase()
+              ? partnerEmail
+              : undefined;
+          const bccRecipients = [ownerEmail, partnerBcc].filter(Boolean) as string[];
           const firstNames = [data.prenom, partnerPrenom].filter(Boolean).join(' et ');
           const greeting = firstNames ? `Bonjour ${firstNames},` : 'Bonjour,';
           const recapText = recapEntries.length
@@ -654,7 +666,8 @@ export default factories.createCoreController(
             {
               from: 'Atelier Limoun — Chloé <chloe@atelierlimoun.fr>',
               to: data.email,
-              ...(ownerEmail ? { replyTo: ownerEmail, bcc: ownerEmail } : {}),
+              ...(ownerEmail ? { replyTo: ownerEmail } : {}),
+              ...(bccRecipients.length ? { bcc: bccRecipients } : {}),
               ...(attachments.length ? { attachments } : {}),
             },
             {

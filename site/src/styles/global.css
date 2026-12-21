@@ -621,6 +621,11 @@ html.theme-revealing::view-transition-new(root) {
   --color-gold: #e4b93a;
   --color-hairline: #d9d3cc;
   --color-error: #9c2b2b;
+  /* Language-selector flag circles (Base.astro dropdown). */
+  --color-flag-fr-blue: #0055a4;
+  --color-flag-fr-red: #ef4135;
+  --color-flag-gb-blue: #012169;
+  --color-flag-gb-red: #c8102e;
 
   --font-sans: Manrope, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-display: Gloock, Georgia, "Times New Roman", serif;

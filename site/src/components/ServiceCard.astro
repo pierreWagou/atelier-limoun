@@ -1,5 +1,8 @@
 ---
+import { localeOf, localePath } from '../lib/i18n';
 import { mediaUrl, type StrapiService, srcSetFor } from '../lib/strapi';
+
+const locale = localeOf(Astro.currentLocale);
 
 interface Props {
   service: StrapiService;
@@ -15,7 +18,7 @@ const cardTitle = service.cardTitle || service.navLabel || service.title;
 ---
 
 <article class="bg-cream rounded p-5 h-full flex flex-col">
-  <a class="flex flex-col no-underline text-inherit text-left flex-1" href={`/${service.slug}`}>
+  <a class="flex flex-col no-underline text-inherit text-left flex-1" href={localePath(locale, `/${service.slug}`)}>
     <figure class="m-0 mb-4">
       {
         cover ? (
@@ -34,7 +37,7 @@ const cardTitle = service.cardTitle || service.navLabel || service.title;
   <span class="block pt-4 mt-auto">
   <a
     class="btn btn-primary w-full"
-    href={`/${service.slug}`}
+    href={localePath(locale, `/${service.slug}`)}
   >
     {moreLabel}
   </a>

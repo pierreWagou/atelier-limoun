@@ -12,7 +12,12 @@
   "attributes": {
     "title": {
       "type": "string",
-      "description": "Titre de la peinture, affiché sur le cartel dans la galerie."
+      "description": "Titre de la peinture, affiché sur le cartel dans la galerie.",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
     },
     "type": {
       "type": "enumeration",
@@ -21,7 +26,12 @@
     },
     "description": {
       "type": "text",
-      "description": "Sous-titre du cartel (ex : technique, lieu du mariage…)."
+      "description": "Sous-titre du cartel (ex : technique, lieu du mariage…).",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
     },
     "date": {
       "type": "string",
@@ -38,6 +48,11 @@
       "target": "api::wedding.wedding",
       "inversedBy": "paintings",
       "description": "Mariage associé : sa date et son lieu s'affichent sur le cartel si la peinture n'a pas les siens."
+    }
+  },
+  "pluginOptions": {
+    "i18n": {
+      "localized": true
     }
   }
 }

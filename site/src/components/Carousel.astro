@@ -1,6 +1,9 @@
 ---
 import type { Painting } from '../lib/gallery';
+import { localeOf, stringsFor } from '../lib/i18n';
 import TypeIcon from './TypeIcon.astro';
+
+const t = stringsFor(localeOf(Astro.currentLocale));
 
 interface Props {
   paintings: Painting[];
@@ -29,7 +32,7 @@ const cards = paintings
     <section aria-label={title}>
       <h2 class="section-title mb-10 text-[3rem] leading-[1.05]">{title}</h2>
       <div class="flex items-center gap-5" data-carousel>
-        <button class="btn btn-circle btn-atelier-icon flex-none text-ink leading-none" type="button" data-scroll="prev" aria-label="Précédent">
+        <button class="btn btn-circle btn-atelier-icon flex-none text-ink leading-none" type="button" data-scroll="prev" aria-label={t.carouselPrev}>
           <span class="arrow-glyph">‹</span>
         </button>
         <div class="overflow-x-auto flex-1 min-w-0" data-carousel-viewport>
@@ -70,7 +73,7 @@ const cards = paintings
             })}
           </ul>
         </div>
-        <button class="btn btn-circle btn-atelier-icon flex-none text-ink leading-none" type="button" data-scroll="next" aria-label="Suivant">
+        <button class="btn btn-circle btn-atelier-icon flex-none text-ink leading-none" type="button" data-scroll="next" aria-label={t.carouselNext}>
           <span class="arrow-glyph">›</span>
         </button>
       </div>

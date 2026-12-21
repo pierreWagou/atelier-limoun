@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import { type Painting, paintingsFromFiles, roomsFromGalleries } from '../lib/gallery';
+import { type Locale, localeOf, localePath, stringsFor } from '../lib/i18n';
 import { renderCmsContent } from '../lib/markdown';
 import { excerptOf } from '../lib/seo';
 import { getFolderFiles, mediaUrl, type StrapiEntity, type StrapiService, srcSetFor } from '../lib/strapi';
@@ -31,6 +32,7 @@ interface Props {
   previewGlobal?: StrapiEntity | null;
   previewPages?: StrapiEntity[];
   previewServices?: StrapiService[];
+  locale?: Locale;
 }
 
 const {
@@ -51,14 +53,12 @@ const {
   previewPages,
   previewServices,
 } = Astro.props;
+const locale: Locale = Astro.props.locale ?? localeOf(Astro.currentLocale);
+const t = stringsFor(locale);
 const hero = mediaUrl(service.heroImage);
 // Keyword-rich SERP titles per service until the owner sets seoTitle in the CMS.
-const SERVICE_SEO_TITLES: Record<string, string> = {
-  toiles: 'Peinture de Mariage en Direct — Toile Personnalisée',
-  papeterie: 'Papeterie de Mariage sur Mesure — Faire-part Illustré',
-};
 const seoTitle =
-  service.seoTitle || SERVICE_SEO_TITLES[service.slug ?? ''] || service.navLabel || service.title || 'Prestation';
+  service.seoTitle || t.serviceSeoTitles[service.slug ?? ''] || service.navLabel || service.title || t.serviceFallbackTitle;
 const seoDescription = service.seoDescription || service.excerpt || excerptOf(service.intro);
 // Folder-driven carousel: each service hangs its media-library folder
 // (folder field, slug by default). Falls back to the gallery entries when
@@ -80,6 +80,7 @@ if (!carouselPaintings && folder) {
   previewGlobal={previewGlobal}
   previewPages={previewPages}
   previewServices={previewServices}
+  locale={locale}
 >
   <section class="band bg-gold text-ink dark:text-[#24201d] px-[calc(50vw_-_50%)] pt-12 pb-14">
     <div
@@ -125,9 +126,9 @@ if (!carouselPaintings && folder) {
     paintings={paintings}
     title={storiesTitle}
     linkLabel={storiesLinkLabel}
-    linkHref="/galerie"
+    linkHref={localePath(locale, '/galerie')}
   />
 
-  <CtaContact title={ctaTitle} subtitle={ctaSubtitle} buttonLabel={ctaButtonLabel} buttonHref="/contact" />
+  <CtaContact title={ctaTitle} subtitle={ctaSubtitle} buttonLabel={ctaButtonLabel} buttonHref={localePath(locale, '/contact')} />
 
 </Base>

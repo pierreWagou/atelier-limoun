@@ -8,7 +8,12 @@
     "label": {
       "type": "string",
       "required": true,
-      "description": "Texte affiché au-dessus du champ."
+      "description": "Texte affiché au-dessus du champ.",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
     },
     "name": {
       "type": "string",
@@ -28,11 +33,26 @@
     },
     "placeholder": {
       "type": "string",
-      "description": "Exemple affiché en grisé dans le champ vide."
+      "description": "Exemple affiché en grisé dans le champ vide.",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
     },
     "options": {
       "type": "text",
-      "description": "Choix des cases à cocher, un par ligne : Étiquette | valeur. Une ligne sans | crée un titre de groupe (sans case) ; les choix suivants s'y rattachent jusqu'au prochain titre."
+      "description": "Choix des cases à cocher, un par ligne : Étiquette | valeur. Une ligne sans | crée un titre de groupe (sans case) ; les choix suivants s'y rattachent jusqu'au prochain titre.",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
+    }
+  },
+  "pluginOptions": {
+    "i18n": {
+      "localized": true
     }
   }
 }

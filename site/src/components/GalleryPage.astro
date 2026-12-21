@@ -1,0 +1,37 @@
+---
+import Base from '../layouts/Base.astro';
+import { galleryWallRooms, paintingsFromPaintings } from '../lib/gallery';
+import { type Locale, localeOf, stringsFor } from '../lib/i18n';
+import { getGalleries, getGlobal, getPaintings } from '../lib/strapi';
+import { getCitronWallpaper } from '../lib/wallpaper';
+import MuseumWall from './MuseumWall.astro';
+
+interface Props {
+  locale?: Locale;
+}
+
+const locale: Locale = Astro.props.locale ?? localeOf(Astro.currentLocale);
+const t = stringsFor(locale);
+const opts = { locale };
+
+const galleries = await getGalleries(opts);
+const global = await getGlobal(opts).catch(() => null);
+const title = global?.galleryTitle ?? t.galleryHeading;
+// Gallery entries hang first, then the Peintures room (service-folder
+// photos are no longer hung on the gallery — they live on the service pages).
+const paintingEntries = await getPaintings(opts).catch(() => []);
+const rooms = galleryWallRooms(galleries, paintingsFromPaintings(paintingEntries));
+// Fullscreen wall: the heading stays for assistive tech, the staggered
+// citron tile wallpapers the whole page behind the hang.
+const wallpaper = await getCitronWallpaper(opts);
+---
+
+<Base
+  title={global?.gallerySeoTitle || t.gallerySeoTitle}
+  description={global?.gallerySeoDescription || t.gallerySeoDescription}
+  wallpaper={wallpaper ?? null}
+  locale={locale}
+>
+  <h1 class="sr-only">{title}</h1>
+  <MuseumWall rooms={rooms} locale={locale} />
+</Base>

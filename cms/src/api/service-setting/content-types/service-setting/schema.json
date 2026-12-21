@@ -12,23 +12,53 @@
   "attributes": {
     "stepsTitle": {
       "type": "string",
-      "description": "Titre de la section Fonctionnement sur les pages Toiles et Papeterie."
+      "description": "Titre de la section Fonctionnement sur les pages Toiles et Papeterie.",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
     },
     "formulesTitle": {
       "type": "string",
-      "description": "Titre de la section des prix sur les pages Toiles et Papeterie."
+      "description": "Titre de la section des prix sur les pages Toiles et Papeterie.",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
     },
     "detailsTitle": {
       "type": "string",
-      "description": "Titre de la section des détails pratiques."
+      "description": "Titre de la section des détails pratiques.",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
     },
     "pricePrefix": {
       "type": "string",
-      "description": "Texte affiché devant les prix, ex : À partir de."
+      "description": "Texte affiché devant les prix, ex : À partir de.",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
     },
     "includesLabel": {
       "type": "string",
-      "description": "Titre de la liste du contenu des formules, ex : Comprend :."
+      "description": "Titre de la liste du contenu des formules, ex : Comprend :.",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
+    }
+  },
+  "pluginOptions": {
+    "i18n": {
+      "localized": true
     }
   }
 }

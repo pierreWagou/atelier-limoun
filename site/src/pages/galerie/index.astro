@@ -1,27 +1,5 @@
 ---
-import MuseumWall from '../../components/MuseumWall.astro';
-import Base from '../../layouts/Base.astro';
-import { galleryWallRooms, paintingsFromPaintings } from '../../lib/gallery';
-import { getGalleries, getGlobal, getPaintings } from '../../lib/strapi';
-import { getCitronWallpaper } from '../../lib/wallpaper';
-
-const galleries = await getGalleries();
-const global = await getGlobal().catch(() => null);
-const title = global?.galleryTitle ?? 'Galerie';
-// Gallery entries hang first, then the Peintures room (service-folder
-// photos are no longer hung on /galerie — they live on the service pages).
-const paintingEntries = await getPaintings().catch(() => []);
-const rooms = galleryWallRooms(galleries, paintingsFromPaintings(paintingEntries));
-// Fullscreen wall: the heading stays for assistive tech, the staggered
-// citron tile wallpapers the whole page behind the hang.
-const wallpaper = await getCitronWallpaper();
+import GalleryPage from '../../components/GalleryPage.astro';
 ---
 
-<Base
-  title={global?.gallerySeoTitle || 'Galerie — Peintures et Papeteries de Mariage'}
-  description={global?.gallerySeoDescription || 'Découvrez les peintures réalisées en direct et les papeteries de mariage sur mesure créées par Atelier Limoun.'}
-  wallpaper={wallpaper ?? null}
->
-  <h1 class="sr-only">{title}</h1>
-  <MuseumWall rooms={rooms} />
-</Base>
+<GalleryPage locale="fr" />

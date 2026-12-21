@@ -5,7 +5,10 @@ import jade2 from '../assets/blobs/jade2.png';
 import jade3 from '../assets/blobs/jade3.png';
 import jade4 from '../assets/blobs/jade4.png';
 import threadSvg from '../assets/path.svg?raw';
+import { localeOf, stringsFor } from '../lib/i18n';
 import type { StrapiStep } from '../lib/strapi';
+
+const t = stringsFor(localeOf(Astro.currentLocale));
 
 interface Props {
   steps: StrapiStep[];
@@ -66,7 +69,7 @@ const trail = steps.length === 4;
                 </ol>
               </div>
               <p class="steps-hint" aria-hidden="true">
-                Faites défiler <span class="steps-hint-arrow">↓</span>
+                {t.scrollHint} <span class="steps-hint-arrow">↓</span>
               </p>
             </div>
           </div>

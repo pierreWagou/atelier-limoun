@@ -52,6 +52,29 @@ test('JSON-LD sameAs only contains profile URLs', async ({ page }) => {
   for (const url of sameAs) expect(url).toMatch(/^https?:\/\//);
 });
 
+test('english pages carry lang, hreflang and a working switcher', async ({ page }) => {
+  const response = await page.goto('/en/');
+  test.skip(!response?.ok(), 'no english home in this seed');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(page.locator('meta[property="og:locale"]')).toHaveAttribute('content', 'en_US');
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/en\/$/);
+  const alternates = page.locator('link[rel="alternate"][hreflang]');
+  await expect(alternates).toHaveCount(3);
+  const frAlternate = page.locator('link[rel="alternate"][hreflang="fr"]');
+  await expect(frAlternate).toHaveAttribute('href', /\/$/);
+  const switcherFr = page.locator('a[hreflang="fr"]');
+  await expect(switcherFr).toHaveAttribute('href', '/');
+
+  // Slug pages: the switcher must land on the French slug, not a 404.
+  const service = await page.goto('/en/paintings');
+  test.skip(!service?.ok(), 'no english paintings page in this seed');
+  await expect(page.locator('a[hreflang="fr"]')).toHaveAttribute('href', '/toiles');
+  await expect(page.locator('link[rel="alternate"][hreflang="fr"]')).toHaveAttribute(
+    'href',
+    /\/toiles$/,
+  );
+});
+
 test('legal notice is noindexed when present', async ({ page }) => {
   const response = await page.goto('/mentions-legales');
   test.skip(!response?.ok(), 'no legal page in this seed');
@@ -78,4 +101,5 @@ test('robots and sitemap are served', async ({ request }) => {
   expect(pagesBody).toContain('/toiles');
   expect(pagesBody).not.toContain('/preview');
   expect(pagesBody).not.toContain('/mentions-legales');
+  expect(pagesBody).not.toContain('/legal-notice');
 });

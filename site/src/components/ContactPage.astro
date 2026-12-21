@@ -1,0 +1,42 @@
+---
+import Base from '../layouts/Base.astro';
+import { type Locale, localeOf, stringsFor } from '../lib/i18n';
+import { getContact, mediaUrl, STRAPI_URL } from '../lib/strapi';
+import ContactForm from './ContactForm.astro';
+
+interface Props {
+  locale?: Locale;
+}
+
+const locale: Locale = Astro.props.locale ?? localeOf(Astro.currentLocale);
+const t = stringsFor(locale);
+
+const contact = await getContact({ locale }).catch(() => null);
+const fields = contact?.fields ?? [];
+const heading = contact?.title ?? t.contactHeading;
+const submitUrl = `${STRAPI_URL}/api/contact/submit`;
+---
+
+<Base
+  title={contact?.seoTitle || t.contactSeoTitle}
+  description={contact?.seoDescription || t.contactSeoDescription}
+  image={mediaUrl(contact?.seoImage, 'large')}
+  noindex={contact?.seoNoIndex}
+  locale={locale}
+>
+  <h1 class="section-title relative z-[1] -mb-[1.4rem] text-[2.5rem] md:text-[3.5rem] leading-[1.05]">{heading}</h1>
+
+  {
+    fields.length > 0 && submitUrl ? (
+      <ContactForm
+        fields={fields}
+        submitUrl={submitUrl}
+        submitLabel={contact?.submitLabel ?? t.submit}
+        successMessage={contact?.successMessage}
+        locale={locale}
+      />
+    ) : (
+      <p>{t.formPreparing}</p>
+    )
+  }
+</Base>

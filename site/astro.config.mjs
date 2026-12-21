@@ -12,11 +12,25 @@ export default defineConfig({
   // see site/Dockerfile (node runtime, not nginx).
   adapter: node({ mode: 'standalone' }),
   server: { host: true },
+  // French stays unprefixed; English lives under /en/ (same domain).
+  i18n: {
+    defaultLocale: 'fr',
+    locales: ['fr', 'en'],
+    routing: { prefixDefaultLocale: false },
+  },
   integrations: [
     sitemap({
+      // No sitemap i18n alternates: slugs differ per locale (/toiles vs
+      // /en/paintings), which the plugin cannot pair up. The HTML
+      // hreflang tags in Base.astro carry the alternates instead.
       // Draft preview (secret-gated, 404s publicly) and the legal notice
-      // (noindex) must never be advertised to crawlers.
-      filter: (page) => !page.includes('/preview') && !page.includes('/mentions-legales'),
+      // (noindex, both locales) must never be advertised to crawlers.
+      filter: (page) =>
+        !page.includes('/preview') &&
+        !page.includes('/mentions-legales') &&
+        !page.includes('/legal-notice') &&
+        !page.endsWith('/404/') &&
+        !page.endsWith('/404'),
     }),
   ],
   vite: {

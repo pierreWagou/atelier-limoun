@@ -1,0 +1,10 @@
+---
+import SlugPage from '../../components/SlugPage.astro';
+import { slugPaths } from '../../lib/static-paths';
+
+export async function getStaticPaths() {
+  return slugPaths('en');
+}
+---
+
+<SlugPage locale="en" />

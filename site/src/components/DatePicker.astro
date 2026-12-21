@@ -1,4 +1,6 @@
 ---
+import { localeOf, stringsFor } from '../lib/i18n';
+
 interface Props {
   name: string;
   required?: boolean;
@@ -6,25 +8,20 @@ interface Props {
 }
 
 const { name, required, label } = Astro.props;
+const t = stringsFor(localeOf(Astro.currentLocale));
 ---
 
 <div data-datepicker>
   <input type="hidden" name={name} required={required} data-datepicker-value />
   <div class="flex items-center justify-between gap-4">
-    <button class="btn btn-ghost btn-circle btn-plain text-ink leading-none" type="button" data-datepicker-prev aria-label="Mois précédent">‹</button>
+    <button class="btn btn-ghost btn-circle btn-plain text-ink leading-none" type="button" data-datepicker-prev aria-label={t.monthPrev}>‹</button>
     <p class="datepicker-month" data-datepicker-label aria-live="polite"></p>
-    <button class="btn btn-ghost btn-circle btn-plain text-ink leading-none" type="button" data-datepicker-next aria-label="Mois suivant">›</button>
+    <button class="btn btn-ghost btn-circle btn-plain text-ink leading-none" type="button" data-datepicker-next aria-label={t.monthNext}>›</button>
   </div>
   <fieldset class="datepicker-fieldset">
-    <legend class="sr-only">{label ?? 'Choisir des jours'}</legend>
+    <legend class="sr-only">{label ?? t.chooseDays}</legend>
     <div class="datepicker-weekdays" aria-hidden="true">
-      <span>Lu</span>
-      <span>Ma</span>
-      <span>Me</span>
-      <span>Je</span>
-      <span>Ve</span>
-      <span>Sa</span>
-      <span>Di</span>
+      {t.weekdayShort.map((day) => <span>{day}</span>)}
     </div>
     <div class="datepicker-grid" data-datepicker-grid>
     </div>
@@ -63,8 +60,9 @@ const { name, required, label } = Astro.props;
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     let cursor = new Date(today.getFullYear(), today.getMonth(), 1);
-    const monthLabel = new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' });
-    const dayLabel = new Intl.DateTimeFormat('fr-FR', { weekday: 'short' });
+    const localeTag = document.documentElement.lang === 'en' ? 'en' : 'fr-FR';
+    const monthLabel = new Intl.DateTimeFormat(localeTag, { month: 'long', year: 'numeric' });
+    const dayLabel = new Intl.DateTimeFormat(localeTag, { weekday: 'short' });
 
     const render = () => {
       const year = cursor.getFullYear();

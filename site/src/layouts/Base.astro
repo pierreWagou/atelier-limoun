@@ -4,6 +4,7 @@ import manropeUrl from '@fontsource-variable/manrope/files/manrope-latin-wght-no
 import '../styles/global.css';
 import { ClientRouter } from 'astro:transitions';
 import SocialLinks from '../components/SocialLinks.astro';
+import { alternatePath, type Locale, localeOf, localePath, stringsFor, stripLocalePrefix } from '../lib/i18n';
 import type { StrapiEntity, StrapiService } from '../lib/strapi';
 import { getGlobal, getPages, getServices, mediaUrl } from '../lib/strapi';
 import { TILE_H, TILE_W } from '../lib/wallpaper';
@@ -29,6 +30,9 @@ interface Props {
   previewGlobal?: StrapiEntity | null;
   previewPages?: StrapiEntity[];
   previewServices?: StrapiService[];
+  // Preview route only: /preview has no locale prefix, so the target
+  // page's locale is passed explicitly (static pages use Astro's).
+  locale?: Locale;
 }
 
 interface NavItem {
@@ -37,7 +41,10 @@ interface NavItem {
 }
 
 const { title, description, image, noindex, type = 'website', wallpaper, fitViewport } = Astro.props;
-const global = Astro.props.previewGlobal !== undefined ? Astro.props.previewGlobal : await getGlobal().catch(() => null);
+const locale: Locale = Astro.props.locale ?? localeOf(Astro.currentLocale);
+const t = stringsFor(locale);
+const fetchOpts = { locale };
+const global = Astro.props.previewGlobal !== undefined ? Astro.props.previewGlobal : await getGlobal(fetchOpts).catch(() => null);
 const siteName = global?.siteName ?? 'Atelier Limoun';
 const logo = global?.logo ? mediaUrl(global.logo) : null;
 const metaDescription = description ?? global?.tagline ?? undefined;
@@ -55,44 +62,56 @@ const websiteJsonLd = {
   '@type': 'WebSite',
   name: siteName,
   url: Astro.site ?? 'https://atelierlimoun.fr',
+  inLanguage: locale,
 };
 const jsonLd = {
   '@context': 'https://schema.org',
   '@type': 'LocalBusiness',
   name: siteName,
   url: Astro.site ?? 'https://atelierlimoun.fr',
+  inLanguage: locale,
   ...(logo && { logo, image: logo }),
   ...(global?.contactEmail && { email: global.contactEmail }),
   ...(global?.contactPhone && { telephone: global.contactPhone }),
   ...(global?.address && { address: global.address }),
   ...(socialUrls.length > 0 && { sameAs: socialUrls }),
 };
-const pages = Astro.props.previewPages ?? (await getPages().catch(() => []));
-const services = Astro.props.previewServices ?? (await getServices().catch(() => []));
-const contactHref = '/contact';
+const pages = Astro.props.previewPages ?? (await getPages(fetchOpts).catch(() => []));
+const services = Astro.props.previewServices ?? (await getServices(fetchOpts).catch(() => []));
+const contactHref = localePath(locale, '/contact');
 const footerYear = new Date().getFullYear();
 const creditName = 'WagouCorp';
 const creditUrl = 'https://github.com/pierreWagou';
 
 // Labels come from the CMS (page/service nav labels, with titles as
-// fallback); order, casing and the fixed `Accueil` entry are presentation.
-const navPage = (slug: string) => pages.find((page) => page.slug === slug);
-const aPropos = navPage('a-propos');
+// fallback); order, casing and the fixed home entry are presentation.
+// Slugs are locale-specific (CMS-localized), so the about/legal pages
+// are looked up under either locale's slug.
+const navPage = (...slugs: string[]) => pages.find((page) => slugs.includes(page.slug ?? ''));
+const aPropos = navPage('a-propos', 'about');
+const legalPage = navPage('mentions-legales', 'legal-notice');
 const navItems: NavItem[] = [
-  { href: '/#contenu', label: 'Accueil' },
+  { href: `${localePath(locale, '/')}#contenu`, label: t.navHome },
   ...services
     .filter((service) => service.slug)
     .map((service) => ({
-      href: `/${service.slug}`,
+      href: localePath(locale, `/${service.slug}`),
       label: service.navLabel || service.title || service.slug || '',
     })),
-  { href: contactHref, label: 'Contact' },
+  { href: contactHref, label: t.navContact },
   {
-    href: `/${aPropos?.slug ?? 'a-propos'}`,
-    label: aPropos?.navLabel || aPropos?.title || 'À propos',
+    href: localePath(locale, `/${aPropos?.slug ?? (locale === 'en' ? 'about' : 'a-propos')}`),
+    label: aPropos?.navLabel || aPropos?.title || t.navAbout,
   },
-  { href: '/galerie', label: global?.galleryTitle ?? 'Galerie' },
+  { href: localePath(locale, '/galerie'), label: global?.galleryTitle ?? t.navGallery },
 ];
+// Hreflang alternates: French unprefixed (also x-default), English /en/.
+// Slugs differ per locale, so alternatePath translates the segment.
+const barePath = stripLocalePrefix(Astro.url.pathname);
+const siteOrigin = Astro.site ?? new URL('https://atelierlimoun.fr');
+const frUrl = new URL(locale === 'fr' ? barePath : alternatePath(locale, Astro.url.pathname), siteOrigin).href;
+const enUrl = new URL(locale === 'en' ? localePath('en', barePath) : alternatePath(locale, Astro.url.pathname), siteOrigin).href;
+const switchHref = alternatePath(locale, Astro.url.pathname);
 const currentPath = Astro.url.pathname;
 const isPreview = Astro.props.previewGlobal !== undefined;
 const hasWall = Astro.slots.has('wall');
@@ -103,7 +122,7 @@ const fullTitle = title.trim() === siteName ? siteName : `${siteName} • ${titl
 ---
 
 <!doctype html>
-<html lang="fr">
+<html lang={locale}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -121,6 +140,13 @@ const fullTitle = title.trim() === siteName ? siteName : `${siteName} • ${titl
     {metaDescription && <meta name="description" content={metaDescription} />}
     {noindex && <meta name="robots" content="noindex" />}
     <link rel="canonical" href={canonical} />
+    {!noindex && !isPreview && (
+      <>
+        <link rel="alternate" hreflang="fr" href={frUrl} />
+        <link rel="alternate" hreflang="en" href={enUrl} />
+        <link rel="alternate" hreflang="x-default" href={frUrl} />
+      </>
+    )}
     <!-- Preload the faces the steps section typesets in: with font-display: swap
          they would otherwise arrive after first paint on slow mobile networks
          and visibly re-wrap the shaped cards. -->
@@ -131,7 +157,8 @@ const fullTitle = title.trim() === siteName ? siteName : `${siteName} • ${titl
     <meta property="og:title" content={fullTitle} />
     {metaDescription && <meta property="og:description" content={metaDescription} />}
     <meta property="og:url" content={canonical} />
-    <meta property="og:locale" content="fr_FR" />
+    <meta property="og:locale" content={locale === 'en' ? 'en_US' : 'fr_FR'} />
+    <meta property="og:locale:alternate" content={locale === 'en' ? 'fr_FR' : 'en_US'} />
     {socialImage && <meta property="og:image" content={socialImage} />}
     <meta name="twitter:card" content={socialImage ? 'summary_large_image' : 'summary'} />
     <meta name="twitter:title" content={fullTitle} />
@@ -166,28 +193,49 @@ const fullTitle = title.trim() === siteName ? siteName : `${siteName} • ${titl
       id={hasWall ? 'contenu' : undefined}
       class="relative flex flex-col items-center gap-10 max-w-shell mx-auto px-5 pt-[30px] pb-5"
     >
-      <a href="/#mur" data-astro-prefetch="viewport" class="inline-block text-[1.6rem] no-underline text-ink font-display">
+      <a href={`${localePath(locale, '/')}#mur`} data-astro-prefetch="viewport" class="inline-block text-[1.6rem] no-underline text-ink font-display">
         {logo ? (
           <img src={logo} alt={siteName} width="180" height="60" fetchpriority="high" class="site-logo block max-h-[3.5rem] w-auto" />
         ) : (
           siteName
         )}
       </a>
+      <nav
+        class="fixed top-4 left-3 z-50 flex items-center gap-1 rounded-full bg-[#faf7f2]/70 px-2 py-1 text-[0.75rem] font-bold uppercase tracking-[0.04em] text-[#24201d] backdrop-blur-sm"
+        aria-label={t.language}
+      >
+        {
+          (['fr', 'en'] as const).map((loc) =>
+            loc === locale ? (
+              <span aria-current="true" class="px-1.5 py-0.5 underline underline-offset-2">
+                {loc}
+              </span>
+            ) : (
+              <a href={switchHref} hreflang={loc} class="px-1.5 py-0.5 no-underline hover:underline">
+                {loc}
+              </a>
+            ),
+          )
+        }
+      </nav>
       <button
         id="theme-toggle"
         type="button"
         class="btn btn-circle btn-ghost fixed top-4 right-3 z-50 border-0 bg-[#faf7f2]/70 text-[#24201d] backdrop-blur-sm"
         aria-pressed="false"
-        aria-label="Activer le mode sombre"
+        aria-label={t.themeDark}
       >
         <svg class="theme-icon-sun h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v2" /><path d="M12 20v2" /><path d="m4.93 4.93 1.41 1.41" /><path d="m17.66 17.66 1.41 1.41" /><path d="M2 12h2" /><path d="M20 12h2" /><path d="m6.34 17.66-1.41 1.41" /><path d="m19.07 4.93-1.41 1.41" /><circle cx="12" cy="12" r="4" /></svg>
         <svg class="theme-icon-moon h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></svg>
       </button>
-      <nav class="flex flex-wrap justify-center gap-x-5 gap-y-3 md:gap-x-10 md:gap-y-2" aria-label="Principal">
+      <nav class="flex flex-wrap justify-center gap-x-5 gap-y-3 md:gap-x-10 md:gap-y-2" aria-label={t.navMain}>
         {navItems.map((item) => {
           const path = item.href.split('#')[0] || '/';
+          const homePath = localePath(locale, '/');
           const active =
-            path === '/' ? currentPath === '/' : currentPath.startsWith(path);
+            path === homePath
+              ? currentPath === homePath || currentPath === homePath.replace(/\/$/, '')
+              : currentPath.startsWith(path);
           return (
             <a
               href={item.href}
@@ -223,22 +271,22 @@ const fullTitle = title.trim() === siteName ? siteName : `${siteName} • ${titl
     <footer class="py-4 text-[9px] text-ink md:text-sm">
       <div class="flex flex-col items-center gap-4">
         {logo && (
-          <a href="/#mur" aria-label={siteName}>
+          <a href={`${localePath(locale, '/')}#mur`} aria-label={siteName}>
             <img src={logo} alt="" width="94" height="36" loading="lazy" class="site-logo block h-9 w-auto" />
           </a>
         )}
         <div class="grid w-full max-w-shell mx-auto grid-cols-[1fr_auto_1fr] items-center gap-x-4 gap-y-2 px-5">
           <p class="m-0 min-w-0 text-left">
             © {footerYear} {siteName}<span class="hidden md:inline"> · </span><br class="md:hidden" />{global?.footerText ??
-              'Tous droits réservés'}
+              t.rightsReserved}
           </p>
           <div class="flex items-center gap-[5px] md:gap-2.5">
             <SocialLinks links={global?.socialLinks} />
           </div>
-          <a href="/mentions-legales" class="text-right no-underline hover:underline">Mentions légales</a>
+          <a href={localePath(locale, `/${legalPage?.slug ?? t.legalSlug}`)} class="text-right no-underline hover:underline">{t.legal}</a>
         </div>
-        <p class="m-0 w-full whitespace-nowrap text-center text-taupe">
-          Réalisé avec style par <a href={creditUrl} target="_blank" rel="noopener" class="no-underline inline-block align-[-0.35em]"><img src="/wagoucorp.svg" alt={creditName} width="162" height="40" loading="lazy" class="block h-[2em] w-auto" /></a>
+        <p class="m-0 flex w-full items-center justify-center gap-2 whitespace-nowrap text-center text-taupe">
+          {t.creditBy} <a href={creditUrl} target="_blank" rel="noopener" class="no-underline"><img src="/wagoucorp.svg" alt={creditName} width="162" height="40" loading="lazy" class="block h-[2em] w-auto" /></a>
         </p>
       </div>
     </footer>
@@ -264,7 +312,10 @@ const fullTitle = title.trim() === siteName ? siteName : `${siteName} • ${titl
       document.addEventListener('astro:after-swap', initImages);
     </script>
     <script>
+      import { stringsFor } from '../lib/i18n';
       import { pageSignal } from '../lib/page-lifecycle';
+
+      const themeStrings = stringsFor(document.documentElement.lang);
 
       // Registers the router teardown (src/lib/page-lifecycle.ts) even on
       // pages whose components don't import it themselves.
@@ -278,7 +329,7 @@ const fullTitle = title.trim() === siteName ? siteName : `${siteName} • ${titl
         const toggle = document.getElementById('theme-toggle');
         if (toggle instanceof HTMLButtonElement) {
           toggle.setAttribute('aria-pressed', String(dark));
-          toggle.setAttribute('aria-label', dark ? 'Activer le mode clair' : 'Activer le mode sombre');
+          toggle.setAttribute('aria-label', dark ? themeStrings.themeLight : themeStrings.themeDark);
           if (!toggle.dataset.themeBound) {
             toggle.dataset.themeBound = 'true';
             toggle.addEventListener('click', () => {

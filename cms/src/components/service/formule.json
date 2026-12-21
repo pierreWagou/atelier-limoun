@@ -8,11 +8,21 @@
     "name": {
       "type": "string",
       "required": true,
-      "description": "Nom de la formule."
+      "description": "Nom de la formule.",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
     },
     "description": {
       "type": "richtext",
-      "description": "Texte et contenu inclus ; mis en forme automatiquement sur le site."
+      "description": "Texte et contenu inclus ; mis en forme automatiquement sur le site.",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
     },
     "price": {
       "type": "string",
@@ -20,12 +30,22 @@
     },
     "kicker": {
       "type": "string",
-      "description": "Courte accroche sous l'image, ex : Une œuvre qui naît sous vos yeux."
+      "description": "Courte accroche sous l'image, ex : Une œuvre qui naît sous vos yeux.",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
     },
     "image": {
       "type": "media",
       "allowedTypes": ["images"],
       "description": "Visuel de la carte formule."
+    }
+  },
+  "pluginOptions": {
+    "i18n": {
+      "localized": true
     }
   }
 }

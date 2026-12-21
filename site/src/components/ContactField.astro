@@ -1,6 +1,9 @@
 ---
+import { localeOf, stringsFor } from '../lib/i18n';
 import type { StrapiContactField } from '../lib/strapi';
 import DatePicker from './DatePicker.astro';
+
+const t = stringsFor(localeOf(Astro.currentLocale));
 
 interface Props {
   field: StrapiContactField;
@@ -34,26 +37,22 @@ const textareaClass = 'textarea w-full';
 const errorMessages = (f: StrapiContactField) => ({
   missing:
     f.name === 'partenairePrenom'
-      ? 'Veuillez indiquer le prénom de votre partenaire.'
+      ? t.fieldPartnerFirstMissing
       : f.name === 'partenaireNom'
-        ? 'Veuillez indiquer le nom de votre partenaire.'
+        ? t.fieldPartnerLastMissing
         : f.name === 'prenom'
-          ? 'Veuillez indiquer votre prénom.'
+          ? t.fieldFirstMissing
           : f.name === 'nom'
-            ? 'Veuillez indiquer votre nom.'
+            ? t.fieldLastMissing
             : f.name === 'lieu'
-              ? 'Veuillez indiquer le lieu du mariage.'
+              ? t.fieldPlaceMissing
               : f.kind === 'email'
-                ? 'Veuillez indiquer votre email.'
+                ? t.fieldEmailMissing
                 : f.kind === 'textarea'
-                  ? 'Veuillez nous en dire un peu plus.'
-                  : 'Veuillez remplir ce champ.',
+                  ? t.fieldTextareaMissing
+                  : t.fieldGenericMissing,
   invalid:
-    f.kind === 'email'
-      ? 'Veuillez saisir une adresse email valide.'
-      : f.kind === 'tel'
-        ? 'Ce numéro semble incorrect.'
-        : 'Ce format semble incorrect.',
+    f.kind === 'email' ? t.fieldEmailInvalid : f.kind === 'tel' ? t.fieldTelInvalid : t.fieldGenericInvalid,
 });
 const messages = errorMessages(field);
 const errorId = `error-${field.name ?? 'field'}`;

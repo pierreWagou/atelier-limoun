@@ -75,31 +75,31 @@ const partnerFields = fields.filter((field) => PARTNER_NAMES.includes(field.name
             class:list={['contact-wizard-step', index === 0 && 'is-active']}
             aria-label={title}
           >
-            <h2 tabindex="-1" class="mb-6 font-display text-[1.75rem] leading-tight focus:outline-none">
+            <h2 tabindex="-1" class="mb-4 font-display text-[1.75rem] leading-tight focus:outline-none">
               {title}
             </h2>
             {index === 0 ? (
               <>
-                <div class="grid gap-5 md:grid-cols-2">
+                <div class="grid gap-x-5 gap-y-3 md:grid-cols-2">
                   {stepFields[index].map((field) => (
                     <ContactField field={field} />
                   ))}
                 </div>
                 {partnerFields.length > 0 && (
-                  <label class="mt-6 flex w-fit cursor-pointer items-center gap-2.5 rounded-sm has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-gold">
+                  <label class="mt-4 flex w-fit cursor-pointer items-center gap-2.5 rounded-sm has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-gold">
                     <input type="checkbox" data-partner-toggle class="checkbox checkbox-secondary shrink-0" />
                     <span class="text-sm font-semibold">Ajouter mon/ma partenaire</span>
                   </label>
                 )}
               </>
             ) : index === 1 && partnerFields.length > 0 ? (
-              <div data-partner-fields class="grid gap-5 md:grid-cols-2">
+              <div data-partner-fields class="grid gap-x-5 gap-y-3 md:grid-cols-2">
                 {partnerFields.map((field) => (
                   <ContactField field={field} />
                 ))}
               </div>
             ) : (
-              <div class:list={['grid grid-cols-1 gap-5', index === 2 && 'mx-auto w-full max-w-[21.5rem]']}>
+              <div class:list={['grid grid-cols-1 gap-y-3', index === 2 && 'mx-auto w-full max-w-[21.5rem]']}>
                 {stepFields[index].map((field) => (
                   <ContactField field={field} />
                 ))}
@@ -138,9 +138,10 @@ const partnerFields = fields.filter((field) => PARTNER_NAMES.includes(field.name
         <button
           type="button"
           data-wizard-prev
-          class="btn btn-atelier-ghost mr-auto"
+          class="btn btn-atelier-ghost group mr-auto"
         >
-          ← Retour
+          <span class="inline-block transition-transform duration-150 motion-safe:group-hover:-translate-x-1" aria-hidden="true">←</span>
+          Retour
         </button>
         <button
           type="button"
@@ -491,7 +492,7 @@ const partnerFields = fields.filter((field) => PARTNER_NAMES.includes(field.name
       }, 380);
     };
 
-    // One-shot gold confetti burst from the card's bottom edge, lazy-loaded
+    // One-shot gold confetti burst from the card's centre, lazy-loaded
     // so it costs nothing until submit. Slow and wide, in brand token
     // colors read at runtime.
     const launchConfetti = async () => {
@@ -512,7 +513,7 @@ const partnerFields = fields.filter((field) => PARTNER_NAMES.includes(field.name
         origin: rect
           ? {
               x: (rect.left + rect.width / 2) / window.innerWidth,
-              y: rect.bottom / window.innerHeight,
+              y: (rect.top + rect.height / 2) / window.innerHeight,
             }
           : { x: 0.5, y: 0.9 },
         colors: [gold, gold, sage],
@@ -533,6 +534,16 @@ const partnerFields = fields.filter((field) => PARTNER_NAMES.includes(field.name
         });
         renderChrome();
         hideError();
+        // Reset the nav button's pressed/focused look on every step change:
+        // a tap leaves it focused on mobile, and the heading focus below
+        // does not always take on touch browsers.
+        if (
+          document.activeElement === nextButton ||
+          document.activeElement === prevButton ||
+          document.activeElement === submitButton
+        ) {
+          (document.activeElement as HTMLElement).blur();
+        }
         if (focusHeading) steps[current]?.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
       });
     };

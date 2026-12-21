@@ -1,0 +1,34 @@
+{
+  "kind": "singleType",
+  "collectionName": "prestation_settings",
+  "info": {
+    "displayName": "Service settings",
+    "singularName": "service-setting",
+    "pluralName": "service-settings"
+  },
+  "options": {
+    "draftAndPublish": true
+  },
+  "attributes": {
+    "stepsTitle": {
+      "type": "string",
+      "description": "Titre de la section Fonctionnement sur les pages Toiles et Papeterie."
+    },
+    "formulesTitle": {
+      "type": "string",
+      "description": "Titre de la section des prix sur les pages Toiles et Papeterie."
+    },
+    "detailsTitle": {
+      "type": "string",
+      "description": "Titre de la section des détails pratiques."
+    },
+    "pricePrefix": {
+      "type": "string",
+      "description": "Texte affiché devant les prix, ex : À partir de."
+    },
+    "includesLabel": {
+      "type": "string",
+      "description": "Titre de la liste du contenu des formules, ex : Comprend :."
+    }
+  }
+}

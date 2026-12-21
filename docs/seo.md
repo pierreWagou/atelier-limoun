@@ -40,7 +40,7 @@ Guarded by `site/e2e/seo.spec.ts`: canonical/OG/JSON-LD presence, per-page descr
 | CMS field | Becomes |
 |---|---|
 | `title` (all types) | `<title>`, `<h1>`, nav label |
-| `subtitle` (home), `excerpt` (prestation), `description` (galerie), `intro`/`content` (pages, contact) | `<meta description>`, OG description |
+| `subtitle` (home), `excerpt` (prestation), `description` (galerie), `intro`/`content` (pages) | `<meta description>`, OG description |
 | `slug` | URL path and canonical |
 | `heroImage` / `coverImage` (+ `alternativeText` in the media library) | OG image, `<img>` + `alt` |
 | `siteName`, `tagline`, contact fields, `address`, `socialLinks` (global) | title suffix, description fallback, JSON-LD |

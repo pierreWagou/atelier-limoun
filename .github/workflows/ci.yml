@@ -213,7 +213,7 @@ jobs:
           SEED_DEMO_MEDIA: '1'
         run: |
           npm start > "$RUNNER_TEMP/strapi.log" 2>&1 &
-          npx --yes wait-on http://localhost:1337/api/galeries -t 120000
+          npx --yes wait-on http://localhost:1337/api/galleries -t 120000
 
       - name: Dump Strapi log on failure
         if: failure()

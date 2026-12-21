@@ -24,7 +24,7 @@ Cliquez **Save** pour enregistrer, puis **Publish** pour mettre le site à jour.
 
 ## Ajouter une entrée à la galerie
 
-Les entrées de la galerie (réalisations, créations) se gèrent dans le menu **Content** → **Galeries**.
+Les entrées de la galerie (réalisations, créations) se gèrent dans le menu **Content** → **Galleries**.
 
 ### 1. Créer
 
@@ -60,6 +60,25 @@ Quand tout est prêt, cliquez **Publish**.
 Tant que le bouton indique **Unpublish**, l'entrée est en ligne. S'il indique **Publish**, elle est encore invisible.
 :::
 
+## Les peintures de la galerie (salle « Peintures »)
+
+Chaque peinture accrochée dans la galerie a sa propre entrée dans **Content** → **Paintings** — elle apparaît aussi dans le carrousel de la page Toiles :
+
+- **title** — le titre affiché sur le cartel
+- **type** — live (peint en direct le jour du mariage, icône palette) ou atelier (peint à l'atelier d'après photos, icône chevalet)
+- **description** — le sous-titre du cartel
+- **date** — au format MM/AA (ex : 09/26), affichée sur le cartel
+- **image** — la photo de la peinture
+- **wedding** — le mariage associé (facultatif) : sa date et son lieu s'affichent sur le cartel si la peinture n'a pas les siens
+
+Les photos déjà présentes dans le dossier `toiles` de la médiathèque ont été transformées en entrées : retrouvez-les, complétez leur date, et supprimez celles que vous ne voulez pas voir dans la galerie. Pour ajouter une nouvelle peinture : déposez la photo dans la médiathèque, créez l'entrée, reliez l'image, remplissez titre et date, puis **Publish**.
+
+## Les mariages et la papeterie
+
+Dès qu'une pièce est publiée, la page Papeterie l'affiche dans son carrousel (avec le nom du mariage en sous-titre) ; tant qu'il n'y a aucune pièce, la page montre le carrousel du dossier `papeterie`. Chaque mariage est une entrée dans **Content** → **Weddings** : **title** (les noms des mariés), **date** (MM/AA), **place** (le lieu). Chaque pièce de papeterie est une entrée dans **Content** → **Papeterie** : choisissez le mariage, le **type** (faire-part, invitation, illustration, nom, menu, plan de table…), la photo, et un titre seulement si le nom du type ne suffit pas. Cliquez **Publish** sur les deux entrées.
+
+Pour remplacer les photos du dossier par vos entrées, publiez chaque pièce au fur et à mesure.
+
 ## Modifier une page
 
 Les pages classiques (comme « À propos ») se gèrent dans **Content** → **Pages**. Le fonctionnement est le même que pour les entrées de la galerie :
@@ -73,11 +92,13 @@ Pensez à **Publish** après chaque modification importante.
 
 ## Les prestations (Toiles et Papeterie)
 
-Les pages **Toiles** et **Papeterie** se modifient dans **Content** → **Prestations** (cliquez sur l'entrée voulue) :
+Les pages **Toiles** et **Papeterie** se modifient dans **Content** → **Services** (cliquez sur l'entrée voulue) :
 
 - **excerpt** — la courte description affichée sur la carte d'accueil
 - **intro** — le texte de présentation sous le titre
 - **heroImage** — l'image d'ouverture
+- **folder** — le dossier de la médiathèque dont les photos défilent sur la page (laisser vide reprend le nom de la page)
+- **showInGallery** — afficher aussi les photos de ce dossier dans la page Galerie (décocher pour les masquer de la galerie seulement)
 - **steps** — les étapes du fonctionnement, dans l'ordre (cliquez **+** pour ajouter, glissez pour réordonner)
 - **formules** — les cartes de prix : **name**, **description** (le texte et la liste du contenu), **price** (ex : « À partir de 120 € »), et une **image** facultative par formule
 - **details** — les points pratiques sous les formules : un **titre** + un **texte** + une **image** facultative par point, dans l'ordre (cliquez **+** pour ajouter, glissez pour réordonner)
@@ -112,7 +133,7 @@ Les icônes du pied de page se gèrent aussi dans **Content** → **Global setti
 
 Chaque envoi du formulaire de contact arrive dans votre boîte email **et** dans **Content Manager** → **Message de contact** : cliquez une entrée pour lire tous les champs. Ne supprimez que les spams évidents — le reste est votre carnet de prospects.
 
-Le visiteur reçoit aussi un email de confirmation, envoyé à votre nom (`chloe@atelierlimoun.fr`) avec le récapitulatif de son message ; vous en recevez une copie dans votre boîte. Si le visiteur ne répond pas à cette confirmation, répondez à cette copie (**Répondre à tous**, retirez votre propre adresse du champ « À ») : votre réponse partira dans la même conversation. Les emails automatiques (confirmation et votre notification de nouvelle demande, envoyée depuis `notifications@atelierlimoun.fr`) peuvent se filtrer dans un dossier « Demandes du site ». L'objet et les textes de la confirmation se modifient dans **Content** → **Contact form** (champs d'email de confirmation) ; si vous les videz, plus aucun email n'est envoyé au visiteur. Dans la liste des messages, **notifiedAt** rempli signifie que votre email de notification est bien parti (vide = il a échoué, mais le message reste enregistré ici) ; **acknowledgedAt** dit la même chose pour l'email envoyé au visiteur.
+Le visiteur reçoit aussi un email de confirmation, envoyé à votre nom (`chloe@atelierlimoun.fr`) avec le récapitulatif de son message ; vous en recevez une copie dans votre boîte. Si le visiteur ne répond pas à cette confirmation, répondez à cette copie (**Répondre à tous**, retirez votre propre adresse du champ « À ») : votre réponse partira dans la même conversation. Les emails automatiques (confirmation et votre notification de nouvelle demande, envoyée depuis `notifications@atelierlimoun.fr`) peuvent se filtrer dans un dossier « Demandes du site ». L'objet et les textes de la confirmation se modifient dans **Content** → **Contact form**, dans l'objet « Email de confirmation » ; si vous les videz, plus aucun email n'est envoyé au visiteur. Dans la liste des messages, **notifiedAt** rempli signifie que votre email de notification est bien parti (vide = il a échoué, mais le message reste enregistré ici) ; **acknowledgedAt** dit la même chose pour l'email envoyé au visiteur.
 
 ## Prévisualiser une page
 
@@ -131,8 +152,8 @@ Si après 5 minutes rien n'a changé, contactez Pierre.
 | Je veux… | Je vais dans… | Je clique sur… |
 | --- | --- | --- |
 | Modifier l'accueil | **Home** | Save (brouillon) puis Publish |
-| Ajouter une entrée galerie | **Content** → **Galeries** → Create new entry | Publish |
-| Cacher une entrée galerie | **Content** → **Galeries** → l'entrée | Unpublish |
+| Ajouter une entrée galerie | **Content** → **Galleries** → Create new entry | Publish |
+| Cacher une entrée galerie | **Content** → **Galleries** → l'entrée | Unpublish |
 | Modifier une page | **Content** → **Pages** → la page | Save (brouillon) puis Publish |
 | Ajouter un témoignage | **Content** → **Testimonials** → Create new entry | Save puis Publish |
 | Voir une page telle qu'elle est en ligne | le contenu (brouillon ou publié) → bouton **Preview** | (lecture seule, rien n'est publié) |

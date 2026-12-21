@@ -1,0 +1,21 @@
+{
+  "collectionName": "components_contact_acknowledgement_emails",
+  "info": {
+    "displayName": "Confirmation email",
+    "icon": "envelope"
+  },
+  "attributes": {
+    "subject": {
+      "type": "string",
+      "description": "Objet de l'email de confirmation envoyé au visiteur après l'envoi du formulaire ; vide = aucun email. Le numéro de la demande (#id) est ajouté automatiquement à la fin."
+    },
+    "intro": {
+      "type": "text",
+      "description": "Début de l'email de confirmation, avant le récapitulatif du message."
+    },
+    "outro": {
+      "type": "text",
+      "description": "Fin de l'email de confirmation, après le récapitulatif (délai de réponse, signature)."
+    }
+  }
+}

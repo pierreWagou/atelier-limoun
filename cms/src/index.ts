@@ -10,12 +10,20 @@ const PUBLIC_READ_ACTIONS = [
   'api::home.home.findOne',
   'api::page.page.find',
   'api::page.page.findOne',
-  'api::prestation.prestation.find',
-  'api::prestation.prestation.findOne',
+  'api::service.service.find',
+  'api::service.service.findOne',
+  'api::service-setting.service-setting.find',
+  'api::service-setting.service-setting.findOne',
   'api::testimonial.testimonial.find',
   'api::testimonial.testimonial.findOne',
-  'api::galerie.galerie.find',
-  'api::galerie.galerie.findOne',
+  'api::gallery.gallery.find',
+  'api::gallery.gallery.findOne',
+  'api::painting.painting.find',
+  'api::painting.painting.findOne',
+  'api::wedding.wedding.find',
+  'api::wedding.wedding.findOne',
+  'api::stationery.stationery.find',
+  'api::stationery.stationery.findOne',
   'api::contact.contact.find',
   'api::contact.contact.findOne',
   // Media metadata (name/url/dims only): the site resolves wallpaper and
@@ -105,12 +113,7 @@ async function seedDemoContent({ strapi }: { strapi: Core.Strapi }) {
             "J'ai hâte d'en savoir plus sur votre histoire\net de découvrir ce que nous pourrions imaginer ensemble !",
           ctaButtonLabel: 'Parlons de votre projet',
           moreLabel: 'En savoir +',
-          stepsTitle: 'Fonctionnement',
-          formulesTitle: 'Formules',
-          detailsTitle: 'Détails pratiques',
           testimonialsTitle: "Les mots d'amour de nos mariés",
-          pricePrefix: 'À partir de',
-          includesLabel: 'Comprend :',
         },
       });
       await strapi.documents('api::global.global').publish({ documentId: global.documentId });
@@ -124,12 +127,7 @@ async function seedDemoContent({ strapi }: { strapi: Core.Strapi }) {
           "J'ai hâte d'en savoir plus sur votre histoire\net de découvrir ce que nous pourrions imaginer ensemble !",
         ctaButtonLabel: 'Parlons de votre projet',
         moreLabel: 'En savoir +',
-        stepsTitle: 'Fonctionnement',
-        formulesTitle: 'Formules',
-        detailsTitle: 'Détails pratiques',
         testimonialsTitle: "Les mots d'amour de nos mariés",
-        pricePrefix: 'À partir de',
-        includesLabel: 'Comprend :',
       });
       if (patched) {
         const current = await strapi.documents('api::global.global').findMany({ limit: 1 });
@@ -148,7 +146,7 @@ async function seedDemoContent({ strapi }: { strapi: Core.Strapi }) {
           intro: "<p>Bienvenue à l'Atelier Limoun. Découvrez nos créations et notre galerie.</p>",
           heroTitle: 'Donner vie à votre plus belle histoire',
           heroBaseline: 'Basée en Provence — disponible partout',
-          prestationsTitle: 'Prestations',
+          servicesTitle: 'Prestations',
           storiesTitle: 'Découvrez leurs histoires',
           storiesLinkLabel: 'Découvrir la galerie',
         },
@@ -159,7 +157,7 @@ async function seedDemoContent({ strapi }: { strapi: Core.Strapi }) {
       const patched = await backfillEmpty(strapi, 'api::home.home', {
         heroTitle: 'Donner vie à votre plus belle histoire',
         heroBaseline: 'Basée en Provence — disponible partout',
-        prestationsTitle: 'Prestations',
+        servicesTitle: 'Prestations',
         storiesTitle: 'Découvrez leurs histoires',
         storiesLinkLabel: 'Découvrir la galerie',
       });
@@ -171,85 +169,123 @@ async function seedDemoContent({ strapi }: { strapi: Core.Strapi }) {
       }
     }
 
-    // Demo fixture photos (brand icons reused as layout stand-ins): the
-    // wall, the galerie mosaic and the prestation stories all need at
-    // least one image to render, and E2E asserts against this seeded entry.
-    // Uploads ONLY run with SEED_DEMO_MEDIA=1 (CI's throwaway DB) — never
-    // on dev, staging or prod, so the fixtures can never leak into (or
-    // resurrect inside) a real media library. Only the demo galerie
-    // (slug-gated) is ever touched — owner entries keep whatever the
-    // owner uploaded, including nothing.
-    const DEMO_FIXTURES = ['demo-wall-1.png', 'demo-wall-2.png', 'demo-wall-3.png'];
-    const demoGalerie = (await strapi.documents('api::galerie.galerie').findMany({
-      filters: { slug: 'exemple-de-galerie' },
-      populate: { coverImage: true, gallery: true },
-    })) as unknown as Record<string, unknown>[];
-    let demoDocumentId = demoGalerie[0]?.documentId as string | undefined;
-    if (!demoDocumentId) {
-      const galerie = await strapi.documents('api::galerie.galerie').create({
-        data: {
-          title: 'Exemple de galerie',
-          slug: 'exemple-de-galerie',
-          description: 'Un exemple de démonstration — remplacez-le depuis le CMS.',
-          order: 1,
-        },
-      });
-      demoDocumentId = galerie.documentId;
+    // Service-generic labels (moved out of Global): seed defaults on
+    // empty databases, backfill empties otherwise — never touch owner copy.
+    const SERVICE_SETTINGS_DEFAULTS = {
+      stepsTitle: 'Fonctionnement',
+      formulesTitle: 'Formules',
+      detailsTitle: 'Détails pratiques',
+      pricePrefix: 'À partir de',
+      includesLabel: 'Comprend :',
+    };
+    const hasServiceSettings = await strapi
+      .documents('api::service-setting.service-setting')
+      .findMany({ limit: 1 });
+    if (hasServiceSettings.length === 0) {
+      const settings = await strapi
+        .documents('api::service-setting.service-setting')
+        .create({ data: { ...SERVICE_SETTINGS_DEFAULTS } });
+      await strapi
+        .documents('api::service-setting.service-setting')
+        .publish({ documentId: settings.documentId });
       seeded = true;
-    }
-    const demoEntry = (
-      await strapi.documents('api::galerie.galerie').findMany({
-        filters: { slug: 'exemple-de-galerie' },
-        populate: { coverImage: true, gallery: true },
-      })
-    )[0] as unknown as Record<string, unknown> | undefined;
-    const demoGallery = demoEntry?.gallery as unknown[] | undefined;
-    if (
-      process.env.SEED_DEMO_MEDIA === '1' &&
-      demoEntry &&
-      !demoEntry.coverImage &&
-      (!demoGallery || demoGallery.length === 0)
-    ) {
-      const fixturePaths = DEMO_FIXTURES.map((name) =>
-        path.join(process.cwd(), 'seed', name),
-      ).filter((filePath) => {
-        if (existsSync(filePath)) return true;
-        strapi.log.warn(
-          `Skipping demo galerie image (no seed fixture): ${path.basename(filePath)}`,
-        );
-        return false;
-      });
-      if (fixturePaths.length > 0) {
-        try {
-          const uploaded = await strapi
-            .plugin('upload')
-            .service('upload')
-            .upload({
-              data: {},
-              files: fixturePaths.map((filePath) => ({
-                filepath: filePath,
-                originalFilename: path.basename(filePath),
-                mimetype: 'image/png',
-                size: statSync(filePath).size,
-              })),
-            });
-          const ids = (Array.isArray(uploaded) ? uploaded : [uploaded]).map(
-            (file) => (file as unknown as { id: number }).id,
-          );
-          await strapi.documents('api::galerie.galerie').update({
-            documentId: demoDocumentId,
-            data: { coverImage: ids[0], gallery: ids.slice(1) },
-          });
-          seeded = true;
-        } catch (err) {
-          strapi.log.warn(`Skipping demo galerie images: ${(err as Error).message}`);
-        }
+    } else {
+      const patched = await backfillEmpty(
+        strapi,
+        'api::service-setting.service-setting',
+        SERVICE_SETTINGS_DEFAULTS,
+      );
+      if (patched) {
+        const current = await strapi
+          .documents('api::service-setting.service-setting')
+          .findMany({ limit: 1 });
+        const documentId = (current[0] as unknown as Record<string, unknown> | undefined)
+          ?.documentId as string | undefined;
+        if (documentId)
+          await strapi.documents('api::service-setting.service-setting').publish({ documentId });
       }
     }
-    if (demoDocumentId) {
-      await strapi.documents('api::galerie.galerie').publish({
-        documentId: demoDocumentId,
-      });
+
+    // Demo gallery fixture (CI only): the entry and its photos exist solely
+    // so E2E has images to render on CI's throwaway DB (SEED_DEMO_MEDIA=1)
+    // — never created on dev, staging, or prod, so it cannot clutter a real
+    // media library or resurrect after deletion there. Fixture photos are
+    // brand icons reused as layout stand-ins; only the demo gallery
+    // (slug-gated) is ever touched — owner entries keep whatever the
+    // owner uploaded, including nothing.
+    if (process.env.SEED_DEMO_MEDIA === '1') {
+      const DEMO_FIXTURES = ['demo-wall-1.png', 'demo-wall-2.png', 'demo-wall-3.png'];
+      const demoGallery = (await strapi.documents('api::gallery.gallery').findMany({
+        filters: { slug: 'exemple-de-galerie' },
+        populate: { coverImage: true, gallery: true },
+      })) as unknown as Record<string, unknown>[];
+      let demoDocumentId = demoGallery[0]?.documentId as string | undefined;
+      if (!demoDocumentId) {
+        const galleryEntry = await strapi.documents('api::gallery.gallery').create({
+          data: {
+            title: 'Exemple de galerie',
+            slug: 'exemple-de-galerie',
+            description: 'Un exemple de démonstration — remplacez-le depuis le CMS.',
+            order: 1,
+          },
+        });
+        demoDocumentId = galleryEntry.documentId;
+        seeded = true;
+      }
+      const demoEntry = (
+        await strapi.documents('api::gallery.gallery').findMany({
+          filters: { slug: 'exemple-de-galerie' },
+          populate: { coverImage: true, gallery: true },
+        })
+      )[0] as unknown as Record<string, unknown> | undefined;
+      const demoGalleryMedia = demoEntry?.gallery as unknown[] | undefined;
+      if (
+        process.env.SEED_DEMO_MEDIA === '1' &&
+        demoEntry &&
+        !demoEntry.coverImage &&
+        (!demoGalleryMedia || demoGalleryMedia.length === 0)
+      ) {
+        const fixturePaths = DEMO_FIXTURES.map((name) =>
+          path.join(process.cwd(), 'seed', name),
+        ).filter((filePath) => {
+          if (existsSync(filePath)) return true;
+          strapi.log.warn(
+            `Skipping demo gallery image (no seed fixture): ${path.basename(filePath)}`,
+          );
+          return false;
+        });
+        if (fixturePaths.length > 0) {
+          try {
+            const uploaded = await strapi
+              .plugin('upload')
+              .service('upload')
+              .upload({
+                data: {},
+                files: fixturePaths.map((filePath) => ({
+                  filepath: filePath,
+                  originalFilename: path.basename(filePath),
+                  mimetype: 'image/png',
+                  size: statSync(filePath).size,
+                })),
+              });
+            const ids = (Array.isArray(uploaded) ? uploaded : [uploaded]).map(
+              (file) => (file as unknown as { id: number }).id,
+            );
+            await strapi.documents('api::gallery.gallery').update({
+              documentId: demoDocumentId,
+              data: { coverImage: ids[0], gallery: ids.slice(1) },
+            });
+            seeded = true;
+          } catch (err) {
+            strapi.log.warn(`Skipping demo gallery images: ${(err as Error).message}`);
+          }
+        }
+      }
+      if (demoDocumentId) {
+        await strapi.documents('api::gallery.gallery').publish({
+          documentId: demoDocumentId,
+        });
+      }
     }
 
     const demoPage = await strapi.documents('api::page.page').findMany({
@@ -274,9 +310,10 @@ async function seedDemoContent({ strapi }: { strapi: Core.Strapi }) {
     await backfillContactProjectGroups({ strapi });
     await backfillContactSuccessMessage({ strapi });
     await backfillContactMessageOptional({ strapi });
-    await backfillPrestationKickers({ strapi });
-    await backfillPrestationDetails({ strapi });
-    if (await seedPrestations({ strapi })) seeded = true;
+    await backfillServiceKickers({ strapi });
+    await backfillServiceDetails({ strapi });
+    await backfillToilesPaintings({ strapi });
+    if (await seedServices({ strapi })) seeded = true;
     if (await seedTestimonials({ strapi })) seeded = true;
 
     if (seeded) strapi.log.info('Demo content seeded');
@@ -366,10 +403,10 @@ async function seedDemoPages({ strapi }: { strapi: Core.Strapi }) {
 // defaults; the submit controller skips the acknowledgement while any of
 // these is empty, which doubles as the owner's off-switch.
 const ACKNOWLEDGEMENT_DEFAULTS = {
-  acknowledgementSubject: 'Atelier Limoun — Demande',
-  acknowledgementIntro:
+  subject: 'Atelier Limoun — Demande',
+  intro:
     'Merci pour votre message ! Je l’ai bien reçu — je reviens vers vous sous 2–3 jours ouvrés.',
-  acknowledgementOutro:
+  outro:
     'Vous pouvez répondre directement à cet email pour ajouter des précisions.\n\nÀ très vite,\nAtelier Limoun',
 };
 
@@ -450,38 +487,49 @@ async function seedContactForm({ strapi }: { strapi: Core.Strapi }) {
       ],
       submitLabel: 'Envoyer',
       successMessage: CONTACT_SUCCESS_MESSAGE,
-      ...ACKNOWLEDGEMENT_DEFAULTS,
+      acknowledgementEmail: { ...ACKNOWLEDGEMENT_DEFAULTS },
     },
   });
   await strapi.documents('api::contact.contact').publish({ documentId: contact.documentId });
   return true;
 }
 
-// Existing databases predate the acknowledgement fields: fill whichever is
-// still empty with the seed defaults so acks start on deploy, without ever
-// overwriting copy the owner may have edited or cleared on purpose.
+// Fill any empty acknowledgement component field with the seed default so
+// acks start on deploy, without ever overwriting copy the owner edited.
 async function backfillContactAcknowledgement({ strapi }: { strapi: Core.Strapi }) {
-  const entries = await strapi.documents('api::contact.contact').findMany({ limit: 1 });
-  const entry = entries[0] as unknown as Record<string, unknown> | undefined;
-  if (!entry) return;
+  const entries = await strapi.documents('api::contact.contact').findMany({
+    populate: ['acknowledgementEmail'],
+    limit: 1,
+  });
+  const entry = entries[0] as unknown as
+    | {
+        documentId?: string;
+        acknowledgementEmail?: { subject?: string; intro?: string; outro?: string } | null;
+      }
+    | undefined;
+  if (!entry?.documentId) return;
+  const component = entry.acknowledgementEmail ?? {};
+  const resolved = {
+    subject: component.subject?.trim() || ACKNOWLEDGEMENT_DEFAULTS.subject,
+    intro: component.intro?.trim() || ACKNOWLEDGEMENT_DEFAULTS.intro,
+    outro: component.outro?.trim() || ACKNOWLEDGEMENT_DEFAULTS.outro,
+  };
   const data: {
-    acknowledgementSubject?: string;
-    acknowledgementIntro?: string;
-    acknowledgementOutro?: string;
+    acknowledgementEmail?: typeof resolved;
   } = {};
-  if (!entry.acknowledgementSubject)
-    data.acknowledgementSubject = ACKNOWLEDGEMENT_DEFAULTS.acknowledgementSubject;
-  if (!entry.acknowledgementIntro)
-    data.acknowledgementIntro = ACKNOWLEDGEMENT_DEFAULTS.acknowledgementIntro;
-  if (!entry.acknowledgementOutro)
-    data.acknowledgementOutro = ACKNOWLEDGEMENT_DEFAULTS.acknowledgementOutro;
+  if (
+    component.subject !== resolved.subject ||
+    component.intro !== resolved.intro ||
+    component.outro !== resolved.outro
+  )
+    data.acknowledgementEmail = resolved;
   if (Object.keys(data).length === 0) return;
   await strapi.documents('api::contact.contact').update({
-    documentId: entry.documentId as string,
+    documentId: entry.documentId,
     data,
   });
   await strapi.documents('api::contact.contact').publish({
-    documentId: entry.documentId as string,
+    documentId: entry.documentId,
   });
 }
 
@@ -607,31 +655,31 @@ async function backfillContactMessageOptional({ strapi }: { strapi: Core.Strapi 
   await strapi.documents('api::contact.contact').publish({ documentId: contact.documentId });
 }
 
-async function backfillPrestationKickers({ strapi }: { strapi: Core.Strapi }) {
+async function backfillServiceKickers({ strapi }: { strapi: Core.Strapi }) {
   const defaults: Record<string, string> = {
     toiles: 'Live painting — commandes',
     papeterie: 'Faire-part — sur mesure',
   };
   for (const [slug, kicker] of Object.entries(defaults)) {
-    const entries = await strapi.documents('api::prestation.prestation').findMany({
+    const entries = await strapi.documents('api::service.service').findMany({
       filters: { slug },
     });
     const entry = entries[0] as unknown as Record<string, unknown> | undefined;
     if (!entry) continue;
     if (!entry.kicker) {
-      await strapi.documents('api::prestation.prestation').update({
+      await strapi.documents('api::service.service').update({
         documentId: entry.documentId as string,
         data: { kicker },
       });
     }
     // Entries are published: push the backfill to the published version too.
-    const published = await strapi.documents('api::prestation.prestation').findMany({
+    const published = await strapi.documents('api::service.service').findMany({
       status: 'published',
       filters: { slug },
     });
     const pubEntry = published[0] as unknown as Record<string, unknown> | undefined;
     if (pubEntry && !pubEntry.kicker) {
-      await strapi.documents('api::prestation.prestation').publish({
+      await strapi.documents('api::service.service').publish({
         documentId: entry.documentId as string,
       });
     }
@@ -641,7 +689,7 @@ async function backfillPrestationKickers({ strapi }: { strapi: Core.Strapi }) {
 // richtext blob is dropped with the schema change, so restore its paragraphs
 // as structured items (owner copy kept verbatim). Only fills entries whose
 // details are still empty — never touches owner-edited items.
-async function backfillPrestationDetails({ strapi }: { strapi: Core.Strapi }) {
+async function backfillServiceDetails({ strapi }: { strapi: Core.Strapi }) {
   const defaults: Record<string, { title: string; text: string }[]> = {
     toiles: [
       {
@@ -650,7 +698,7 @@ async function backfillPrestationDetails({ strapi }: { strapi: Core.Strapi }) {
       },
       {
         title: 'Délais et livraison',
-        text: 'Après le mariage, je travaille votre toile en atelier, précise les détails et assure la cohérence de votre œuvre. J’applique un vernis et vous expédie la toile dans un délai de 6 à 8 semaines après la prestation.',
+        text: 'Après le mariage, je travaille votre toile en atelier, je précise les détails et assure la cohérence de votre œuvre. J’applique un vernis et vous expédie la toile dans un délai de 6 à 8 semaines après la prestation.',
       },
       {
         title: 'Déplacement et hébergement',
@@ -669,7 +717,7 @@ async function backfillPrestationDetails({ strapi }: { strapi: Core.Strapi }) {
     ],
   };
   for (const [slug, details] of Object.entries(defaults)) {
-    const entries = await strapi.documents('api::prestation.prestation').findMany({
+    const entries = await strapi.documents('api::service.service').findMany({
       filters: { slug },
       populate: ['details'],
     });
@@ -677,19 +725,61 @@ async function backfillPrestationDetails({ strapi }: { strapi: Core.Strapi }) {
     if (!entry) continue;
     const current = entry.details as unknown[] | undefined;
     if (current && current.length > 0) continue;
-    await strapi.documents('api::prestation.prestation').update({
+    await strapi.documents('api::service.service').update({
       documentId: entry.documentId as string,
       data: { details },
     });
     // Entries are published: push the backfill to the published version too.
-    await strapi.documents('api::prestation.prestation').publish({
+    await strapi.documents('api::service.service').publish({
       documentId: entry.documentId as string,
     });
   }
 }
-async function seedPrestations({ strapi }: { strapi: Core.Strapi }) {
+// One-time migration into the Painting collection: when no painting entry
+// exists yet, turn every image of the `toiles` media folder into a published
+// entry (title from the media alt text or humanized file name, description
+// from its caption; date left for the owner to fill). Never runs again once
+// entries exist, so owner deletions/edits are never resurrected.
+async function backfillToilesPaintings({ strapi }: { strapi: Core.Strapi }) {
+  const existing = await strapi.documents('api::painting.painting').findMany({ limit: 1 });
+  if (existing.length > 0) return;
+  const folder = (await strapi.db
+    .query('plugin::upload.folder')
+    .findOne({ where: { name: 'toiles' } })) as unknown as { id: number } | null;
+  if (!folder) return;
+  const files = (await strapi.db.query('plugin::upload.file').findMany({
+    where: { folder: folder.id, mime: { $startsWith: 'image/' } },
+    orderBy: { createdAt: 'asc' },
+  })) as unknown as Array<{
+    id: number;
+    name: string;
+    alternativeText?: string | null;
+    caption?: string | null;
+  }>;
+  for (const file of files) {
+    const base = file.name.replace(/\.[a-z0-9]+$/i, '');
+    const words = base
+      .split(/[_-]+/)
+      .filter(Boolean)
+      .filter((part) => !/^[0-9a-f]{6,}$/i.test(part));
+    const humanized = words.join(' ').trim();
+    const title =
+      file.alternativeText?.trim() ||
+      (humanized ? humanized.charAt(0).toUpperCase() + humanized.slice(1) : undefined);
+    const entry = await strapi.documents('api::painting.painting').create({
+      data: {
+        title,
+        description: file.caption?.trim() || undefined,
+        image: file.id,
+      } as never,
+    });
+    await strapi.documents('api::painting.painting').publish({ documentId: entry.documentId });
+  }
+}
+
+async function seedServices({ strapi }: { strapi: Core.Strapi }) {
   // Per-slug guards keep existing editorial content untouched while still
-  // backfilling demo prestations missing from the database.
+  // backfilling demo services missing from the database.
 
   const seeds = [
     {
@@ -698,6 +788,8 @@ async function seedPrestations({ strapi }: { strapi: Core.Strapi }) {
       order: 1,
       excerpt: 'Une toile créée en direct, sous vos yeux et ceux de vos invités.',
       kicker: 'Live painting — commandes',
+      folder: 'toiles',
+      showInGallery: true,
       steps: [
         { title: 'Premier contact', text: 'Parlez-nous de votre projet et de vos envies.' },
         { title: 'Croquis', text: 'Nous préparons une esquisse sur mesure.' },
@@ -731,6 +823,8 @@ async function seedPrestations({ strapi }: { strapi: Core.Strapi }) {
       navLabel: 'Papeterie',
       excerpt: 'Faire-part et papeterie de mariage, dessinés sur mesure.',
       kicker: 'Faire-part — sur mesure',
+      folder: 'papeterie',
+      showInGallery: false,
       steps: [
         { title: 'Premier contact', text: 'Parlez-nous de votre projet et de vos envies.' },
         { title: 'Maquette', text: 'Nous préparons une maquette personnalisée.' },
@@ -766,7 +860,7 @@ async function seedPrestations({ strapi }: { strapi: Core.Strapi }) {
 
   let seeded = false;
   for (const data of seeds) {
-    const existing = await strapi.documents('api::prestation.prestation').findMany({
+    const existing = await strapi.documents('api::service.service').findMany({
       filters: { slug: data.slug },
     });
     if (existing.length > 0) {
@@ -774,19 +868,17 @@ async function seedPrestations({ strapi }: { strapi: Core.Strapi }) {
       // order once; owner reorders afterwards are never touched.
       const entry = existing[0] as unknown as { documentId: string; order?: number | null };
       if (entry.order == null) {
-        await strapi.documents('api::prestation.prestation').update({
+        await strapi.documents('api::service.service').update({
           documentId: entry.documentId,
           data: { order: data.order },
         });
-        await strapi
-          .documents('api::prestation.prestation')
-          .publish({ documentId: entry.documentId });
+        await strapi.documents('api::service.service').publish({ documentId: entry.documentId });
         seeded = true;
       }
       continue;
     }
-    const entry = await strapi.documents('api::prestation.prestation').create({ data });
-    await strapi.documents('api::prestation.prestation').publish({
+    const entry = await strapi.documents('api::service.service').create({ data });
+    await strapi.documents('api::service.service').publish({
       documentId: entry.documentId,
     });
     seeded = true;
@@ -795,7 +887,7 @@ async function seedPrestations({ strapi }: { strapi: Core.Strapi }) {
 }
 
 // Single source of truth for the livre d'or: one `testimonial` collection
-// read everywhere. One-time migration: copy embedded prestation
+// read everywhere. One-time migration: copy embedded service
 // testimonials (owner copy kept verbatim) when the collection is empty,
 // then seed demo entries on a fresh database.
 async function seedTestimonials({ strapi }: { strapi: Core.Strapi }) {
@@ -808,7 +900,7 @@ async function seedTestimonials({ strapi }: { strapi: Core.Strapi }) {
   if (existing.length > 0) return false;
 
   // Demo entries on a fresh database only — the collection is the single
-  // source of truth since the embedded prestation component was removed
+  // source of truth since the embedded service component was removed
   // (its one-time migration shipped 2026-12 and is gone with it).
   const demo = [
     { quote: 'Une toile magnifique, merci !', author: 'Marie' },
@@ -905,8 +997,8 @@ const NO_REBUILD_UIDS = new Set(['api::contact-message.contact-message']);
 
 // One subscriber for every content type, present and future. Replaces the old
 // per-type lifecycles.ts files (which silently missed new types).
-// - entry.publish fires for draft-and-publish types (Page, Galerie,
-//   Prestation, and the Home, Global, Contact singletons). Draft saves carry
+// - entry.publish fires for draft-and-publish types (Page, Gallery,
+//   Service, and the Home, Global, Contact singletons). Draft saves carry
 //   no publishedAt, so the create/update guard below skips them: saving a
 //   draft never rebuilds, only Publish does.
 async function subscribePublishRebuild({ strapi }: { strapi: Core.Strapi }) {

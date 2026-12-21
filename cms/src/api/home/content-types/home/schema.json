@@ -37,7 +37,7 @@
       "type": "string",
       "description": "Grand titre visible en haut de l'accueil."
     },
-    "prestationsTitle": {
+    "servicesTitle": {
       "type": "string",
       "description": "Titre de la section des prestations sur l'accueil."
     },

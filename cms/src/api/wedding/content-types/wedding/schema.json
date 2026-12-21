@@ -1,0 +1,38 @@
+{
+  "kind": "collectionType",
+  "collectionName": "weddings",
+  "info": {
+    "displayName": "Wedding",
+    "singularName": "wedding",
+    "pluralName": "weddings"
+  },
+  "options": {
+    "draftAndPublish": true
+  },
+  "attributes": {
+    "title": {
+      "type": "string",
+      "description": "Nom des mariés, ex : Sophie & Marc."
+    },
+    "date": {
+      "type": "string",
+      "description": "Date du mariage au format MM/AA, ex : 09/26."
+    },
+    "place": {
+      "type": "string",
+      "description": "Lieu du mariage, ex : Provence."
+    },
+    "stationeries": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::stationery.stationery",
+      "mappedBy": "wedding"
+    },
+    "paintings": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::painting.painting",
+      "mappedBy": "wedding"
+    }
+  }
+}

@@ -1,5 +1,6 @@
 ---
-import type { Painting, Room } from '../lib/galerie';
+import type { Painting, Room } from '../lib/gallery';
+import TypeIcon from './TypeIcon.astro';
 
 interface Props {
   rooms: Room[];
@@ -87,6 +88,7 @@ const hasPaintings = sections.some((section) => section.paintings.length > 0);
                   ]}
                   style={`margin-top:${painting.drop}px`}
                   data-museum-piece={painting.index}
+                  data-wedding={painting.wedding || undefined}
                 >
                   <button
                     type="button"
@@ -94,7 +96,7 @@ const hasPaintings = sections.some((section) => section.paintings.length > 0);
                     style={`width:${painting.dw}px;aspect-ratio:${painting.width ?? 4} / ${painting.height ?? 3}`}
                     data-museum-open={painting.index}
                     aria-pressed="false"
-                    aria-label={`Zoomer sur : ${painting.title}`}
+                    aria-label={`Zoomer sur : ${painting.title}${painting.type ? ` (${painting.type === 'live' ? 'en direct' : 'en atelier'})` : ''}`}
                   >
                     <img
                       src={painting.src}
@@ -110,11 +112,18 @@ const hasPaintings = sections.some((section) => section.paintings.length > 0);
                     class="museum-cartel"
                     data-museum-open={painting.index}
                     aria-pressed="false"
-                    aria-label={`Zoomer sur : ${painting.title}`}
+                    aria-label={`Zoomer sur : ${painting.title}${painting.type ? ` (${painting.type === 'live' ? 'en direct' : 'en atelier'})` : ''}`}
                   >
-                    <span class="museum-cartel-title">{painting.title}</span>
-                    {painting.description && (
-                      <span class="museum-cartel-text">{painting.description}</span>
+                    <span class="museum-cartel-title">
+                      {painting.type && <TypeIcon type={painting.type} />}
+                      {painting.title}
+                    </span>
+                    {(painting.description || painting.date) && (
+                      <span class="museum-cartel-text">
+                        {painting.description}
+                        {painting.description && painting.date ? ' — ' : ''}
+                        {painting.date}
+                      </span>
                     )}
                   </button>
                 </li>
@@ -332,7 +341,7 @@ const hasPaintings = sections.some((section) => section.paintings.length > 0);
       // Home rests the hang in the free zone between the fixed bars —
       // never parked behind them. Short hangs center; taller ones pin
       // their top to the zone rim (the rest is a pan away). The middle
-      // work anchors the horizontal middle.
+      // wedding-linked work (else the middle work) anchors the centre.
       const edge = zoneTop + RIM;
       const freeH = vh - zoneTop - zoneBottom;
       // Fit a tall hang into a short free zone (small screens): shrink
@@ -347,7 +356,11 @@ const hasPaintings = sections.some((section) => section.paintings.length > 0);
       if (!Number.isFinite(top)) top = 0;
       if (w * s <= vw && h * s <= freeH)
         return { scale: s, tx: (vw - w * s) / 2, ty: edge + (freeH - edge - h * s) / 2 };
-      const mid = pieces[Math.floor(count / 2)];
+      // Wedding-linked paintings anchor the spawn view when there are any;
+      // otherwise the median piece overall keeps the historical centre.
+      const linked = pieces.filter((piece) => piece instanceof HTMLElement && piece.dataset.wedding !== undefined);
+      const pool = linked.length > 0 ? linked : pieces;
+      const mid = pool[Math.floor(pool.length / 2)];
       if (mid instanceof HTMLElement) {
         const cx = mid.offsetLeft + mid.offsetWidth / 2;
         return { scale: s, tx: vw / 2 - cx * s, ty: edge - top * s };

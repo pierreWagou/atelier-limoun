@@ -4,8 +4,8 @@ import manropeUrl from '@fontsource-variable/manrope/files/manrope-latin-wght-no
 import '../styles/global.css';
 import { ClientRouter } from 'astro:transitions';
 import SocialLinks from '../components/SocialLinks.astro';
-import type { StrapiEntity, StrapiPrestation } from '../lib/strapi';
-import { getGlobal, getPages, getPrestations, mediaUrl } from '../lib/strapi';
+import type { StrapiEntity, StrapiService } from '../lib/strapi';
+import { getGlobal, getPages, getServices, mediaUrl } from '../lib/strapi';
 import { TILE_H, TILE_W } from '../lib/wallpaper';
 
 interface Props {
@@ -13,7 +13,7 @@ interface Props {
   description?: string;
   image?: string;
   type?: 'website' | 'article';
-  // Full-page citron wallpaper (galerie): body carries the motif so it
+  // Full-page citron wallpaper (gallery): body carries the motif so it
   // shows behind the header, the wall and the footer alike.
   wallpaper?: string | null;
   // Single-viewport page (404): body locks to the viewport height with no
@@ -26,7 +26,7 @@ interface Props {
   // and Base fetches published content itself.
   previewGlobal?: StrapiEntity | null;
   previewPages?: StrapiEntity[];
-  previewPrestations?: StrapiPrestation[];
+  previewServices?: StrapiService[];
 }
 
 interface NavItem {
@@ -59,21 +59,21 @@ const jsonLd = {
   ...(socialUrls.length > 0 && { sameAs: socialUrls }),
 };
 const pages = Astro.props.previewPages ?? (await getPages().catch(() => []));
-const prestations = Astro.props.previewPrestations ?? (await getPrestations().catch(() => []));
+const services = Astro.props.previewServices ?? (await getServices().catch(() => []));
 const contactHref = '/contact';
 const footerYear = new Date().getFullYear();
 
-// Labels come from the CMS (page/prestation nav labels, with titles as
+// Labels come from the CMS (page/service nav labels, with titles as
 // fallback); order, casing and the fixed `Accueil` entry are presentation.
 const navPage = (slug: string) => pages.find((page) => page.slug === slug);
 const aPropos = navPage('a-propos');
 const navItems: NavItem[] = [
   { href: '/#contenu', label: 'Accueil' },
-  ...prestations
-    .filter((prestation) => prestation.slug)
-    .map((prestation) => ({
-      href: `/${prestation.slug}`,
-      label: prestation.navLabel || prestation.title || prestation.slug || '',
+  ...services
+    .filter((service) => service.slug)
+    .map((service) => ({
+      href: `/${service.slug}`,
+      label: service.navLabel || service.title || service.slug || '',
     })),
   { href: contactHref, label: 'Contact' },
   {
@@ -188,7 +188,7 @@ const fullTitle = isHome
         // <script> tags between sections in <main>, which would break
         // adjacency and silently drop the standard section spacing.
         '[&>section~section]:mt-16 md:[&>section~section]:mt-20',
-        // Galerie breaks out of the content shell and fills the viewport;
+        // Gallery breaks out of the content shell and fills the viewport;
         // ordinary pages keep the standard in-flow header and footer.
         // Bottom padding is the surface gap to the footer (Penpot: 60/20).
         wallpaper
@@ -206,7 +206,10 @@ const fullTitle = isHome
           </a>
         )}
         <div class="grid w-full max-w-shell mx-auto grid-cols-[1fr_auto_1fr] items-center gap-x-4 gap-y-2 px-5">
-          <p class="m-0 min-w-0 text-left">© {footerYear} {siteName} · {global?.footerText ?? 'Tous droits réservés'}</p>
+          <p class="m-0 min-w-0 text-left">
+            © {footerYear} {siteName}<span class="hidden md:inline"> · </span><br class="md:hidden" />{global?.footerText ??
+              'Tous droits réservés'}
+          </p>
           <div class="flex items-center gap-[5px] md:gap-2.5">
             <SocialLinks links={global?.socialLinks} />
           </div>

@@ -1,5 +1,5 @@
 ---
-import type { Painting } from '../lib/galerie';
+import type { Painting } from '../lib/gallery';
 import { type FolderFile, mediaUrl, type StrapiImage, type StrapiTestimonial } from '../lib/strapi';
 
 interface Props {
@@ -7,13 +7,13 @@ interface Props {
   title: string;
   coverFront?: FolderFile | null;
   coverBack?: FolderFile | null;
-  /** Galerie fallback when a testimonial has no photo of its own. */
+  /** Gallery fallback when a testimonial has no photo of its own. */
   fallbackPaintings?: Painting[];
 }
 
 const { testimonials, title, coverFront, coverBack, fallbackPaintings = [] } = Astro.props;
 
-// Photo for a sheet: the testimonial's own image, else a galerie fallback
+// Photo for a sheet: the testimonial's own image, else a gallery fallback
 // cycled by position so every spread hangs something.
 const photoFor = (image: StrapiImage | null | undefined, i: number) => {
   const direct = image ? mediaUrl(image) : undefined;

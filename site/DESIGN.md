@@ -38,11 +38,11 @@ Keep one mapping, reuse instead of reinventing. New component only when nothing 
 
 - Header / nav / footer -> `src/layouts/Base.astro` (+ `SocialLinks.astro`); on home the header renders below the wall as the first content block
 - Fullscreen draggable art wall (home hero, logo + title over photos by explicit request) -> `src/components/ArtWall.astro` (+ `.artwall-*` in `global.css`)
-- Hero split (image + text) -> grid sections in `src/pages/index.astro`, `src/components/PrestationPage.astro`, `src/pages/[slug].astro` (image via `src/components/HeroImage.astro`)
+- Hero split (image + text) -> grid sections in `src/pages/index.astro`, `src/components/ServicePage.astro`, `src/pages/[slug].astro` (image via `src/components/HeroImage.astro`)
 - Hero band (mustard) -> `.band bg-gold` full-bleed section (see below)
 - Full-bleed band -> `.band` + `bg-sage` / `bg-gold` / `bg-taupe` with `pt-12 pb-14` padding (only full-bleed pattern; every band shares that padding)
-- Prestation card -> `src/components/PrestationCard.astro` (grid in `src/pages/index.astro`)
-- Prestation page (steps + offers + testimonials + CTA) -> `src/components/PrestationPage.astro` with `Steps.astro`, `Offres.astro` (formules + détails pratiques in one band), `LivreOr.astro`, `CtaContact.astro`
+- Service card -> `src/components/ServiceCard.astro` (grid in `src/pages/index.astro`)
+- Service page (steps + offers + testimonials + CTA) -> `src/components/ServicePage.astro` with `Steps.astro`, `Offres.astro` (formules + détails pratiques in one band), `LivreOr.astro`, `CtaContact.astro`
 - Gallery carousel -> `src/components/Carousel.astro`
 - Contact wizard (4 steps: coordonnées (case « partenaire ») / événement / projet / message; ticking the partner checkbox on step 1 inserts a conditional partner step — and its breadcrumb segment — into the flow; the post-submit success panel shows an animated confirmation and a return-to-home CTA; fields grouped by CMS name/kind in `ContactForm.astro`, each field rendered by `ContactField.astro`, date range via `DatePicker.astro`) -> `src/components/ContactForm.astro` inside the contact page; without JS all steps render as one long form
 - Gallery mosaic -> museum wall (`src/components/MuseumWall.astro` + `.museum-*` in `global.css`, rooms via `src/lib/galerie.ts`); fullscreen staggered citron tile across the page via `wallpaper` on `Base.astro` + `body[data-wallpaper]` (tile composed at build time in `src/lib/wallpaper.ts`)

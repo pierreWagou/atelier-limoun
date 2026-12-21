@@ -30,7 +30,7 @@ Astro 7 static site (`site/`) + Strapi 5 headless CMS (`cms/`) on a single VPS b
 
 ### CMS contract
 
-- The site reads `/api/global`, `/api/home`, `/api/pages`, `/api/galeries`, `/api/prestations`, `/api/testimonials`, `/api/contact`, `/folder-media`, and `/upload/files` through `site/src/lib/strapi.ts` — that client is the contract (see the `cms` skill for the full content model).
+- The site reads `/api/global`, `/api/home`, `/api/pages`, `/api/galleries`, `/api/services`, `/api/service-setting`, `/api/testimonials`, `/api/contact`, `/folder-media`, and `/upload/files` through `site/src/lib/strapi.ts` — that client is the contract (see the `cms` skill for the full content model).
 - Any content-type schema change must update, in the same change: that client, the bootstrap seed (`cms/src/index.ts`), and the E2E specs if they touch the affected content. Deploy in waves: CMS live first (new types + public grants), verify the endpoints, then rebuild the site — the build bakes the live CMS, so build order alone can't guarantee compatibility.
 - Public API permissions are read-only (granted in bootstrap) — never grant write access to the public role.
 - E2E specs assert plumbing against the demo seed content ("Exemple de galerie", "a-propos"); keep them independent of editorial content the owner changes weekly.

@@ -1,5 +1,18 @@
 import type { Schema, Struct } from '@strapi/strapi';
 
+export interface ContactAcknowledgementEmail extends Struct.ComponentSchema {
+  collectionName: 'components_contact_acknowledgement_emails';
+  info: {
+    displayName: 'Confirmation email';
+    icon: 'envelope';
+  };
+  attributes: {
+    intro: Schema.Attribute.Text;
+    outro: Schema.Attribute.Text;
+    subject: Schema.Attribute.String;
+  };
+}
+
 export interface ContactField extends Struct.ComponentSchema {
   collectionName: 'components_contact_fields';
   info: {
@@ -19,7 +32,7 @@ export interface ContactField extends Struct.ComponentSchema {
   };
 }
 
-export interface PrestationDetail extends Struct.ComponentSchema {
+export interface ServiceDetail extends Struct.ComponentSchema {
   collectionName: 'components_prestation_details';
   info: {
     displayName: 'Detail';
@@ -32,10 +45,10 @@ export interface PrestationDetail extends Struct.ComponentSchema {
   };
 }
 
-export interface PrestationFormule extends Struct.ComponentSchema {
+export interface ServiceFormule extends Struct.ComponentSchema {
   collectionName: 'components_prestation_formules';
   info: {
-    displayName: 'Formule';
+    displayName: 'Formula';
     icon: 'tag';
   };
   attributes: {
@@ -47,7 +60,7 @@ export interface PrestationFormule extends Struct.ComponentSchema {
   };
 }
 
-export interface PrestationStep extends Struct.ComponentSchema {
+export interface ServiceStep extends Struct.ComponentSchema {
   collectionName: 'components_prestation_steps';
   info: {
     displayName: 'Step';
@@ -77,10 +90,11 @@ export interface SharedSocialLink extends Struct.ComponentSchema {
 declare module '@strapi/strapi' {
   export namespace Public {
     export interface ComponentSchemas {
+      'contact.acknowledgement-email': ContactAcknowledgementEmail;
       'contact.field': ContactField;
-      'prestation.detail': PrestationDetail;
-      'prestation.formule': PrestationFormule;
-      'prestation.step': PrestationStep;
+      'service.detail': ServiceDetail;
+      'service.formule': ServiceFormule;
+      'service.step': ServiceStep;
       'shared.social-link': SharedSocialLink;
     }
   }

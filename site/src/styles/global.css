@@ -132,18 +132,23 @@
     background-color: transparent;
     border: 1px solid var(--color-hairline);
     color: var(--color-taupe);
+    transition:
+      background-color 0.18s ease,
+      border-color 0.18s ease,
+      color 0.18s ease;
   }
 
-  .btn-atelier-ghost:hover {
-    --btn-bg: color-mix(in srgb, var(--color-gold) 16%, transparent);
-    --btn-border: var(--color-gold);
-    border-color: var(--color-gold);
-    background-color: color-mix(in srgb, var(--color-gold) 16%, transparent);
+  .btn-atelier-ghost:hover,
+  .btn-atelier-ghost:focus-visible {
+    --btn-bg: color-mix(in srgb, var(--color-taupe) 12%, transparent);
+    --btn-border: var(--color-taupe);
+    border-color: var(--color-taupe);
+    background-color: color-mix(in srgb, var(--color-taupe) 12%, transparent);
     color: var(--color-ink);
   }
 
   .btn-atelier-ghost:active {
-    background-color: color-mix(in srgb, var(--color-gold) 24%, transparent);
+    background-color: color-mix(in srgb, var(--color-taupe) 20%, transparent);
   }
 
   /* Carousel arrows: daisy btn-circle, solid white disc with a hairline
@@ -2083,6 +2088,15 @@ body[data-fit] > main > section {
     font-family: var(--font-display);
     font-size: 0.5rem;
     line-height: 1.2;
+  }
+
+  .museum-cartel-icon {
+    display: inline-block;
+    width: 1.1em;
+    height: 1.1em;
+    vertical-align: -0.12em;
+    margin-right: 0.18em;
+    color: var(--color-taupe);
   }
 
   .museum-cartel-text {

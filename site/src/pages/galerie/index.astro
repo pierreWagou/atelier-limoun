@@ -1,14 +1,31 @@
 ---
 import MuseumWall from '../../components/MuseumWall.astro';
 import Base from '../../layouts/Base.astro';
-import { roomsFromGaleries } from '../../lib/galerie';
-import { getGaleries, getGlobal } from '../../lib/strapi';
+import { galleryWallRooms, paintingsFromPaintings } from '../../lib/gallery';
+import { getFolderFiles, getGalleries, getGlobal, getPaintings, getServices } from '../../lib/strapi';
 import { getCitronWallpaper } from '../../lib/wallpaper';
 
-const galeries = await getGaleries();
-const global = await getGlobal().catch(() => null);
+const galleries = await getGalleries();
+const [global, services] = await Promise.all([
+  getGlobal().catch(() => null),
+  getServices().catch(() => []),
+]);
 const title = global?.galleryTitle ?? 'Galerie';
-const rooms = roomsFromGaleries(galeries);
+// Gallery entries hang first; each service's media folder adds its own room
+// (folder field, slug by default), deduped against entry photos.
+const folders = await Promise.all(
+  services
+    .filter((s) => Boolean(s.slug) && s.showInGallery !== false)
+    .map(async (service) => {
+      const slug = service.slug ?? '';
+      return {
+        title: service.navLabel || service.title || slug,
+        files: await getFolderFiles(service.folder?.trim() || slug).catch(() => []),
+      };
+    }),
+);
+const paintingEntries = await getPaintings().catch(() => []);
+const rooms = galleryWallRooms(galleries, folders, paintingsFromPaintings(paintingEntries));
 // Fullscreen wall: the heading stays for assistive tech, the staggered
 // citron tile wallpapers the whole page behind the hang.
 const wallpaper = await getCitronWallpaper();

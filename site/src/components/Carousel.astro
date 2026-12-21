@@ -1,5 +1,6 @@
 ---
-import type { Painting } from '../lib/galerie';
+import type { Painting } from '../lib/gallery';
+import TypeIcon from './TypeIcon.astro';
 
 interface Props {
   paintings: Painting[];
@@ -10,14 +11,14 @@ interface Props {
 
 const { paintings, title, linkLabel, linkHref } = Astro.props;
 // One card per painting. Titles/captions come ready-made from the caller
-// (roomsFromGaleries for galeries, matching the museum wall).
+// (roomsFromGalleries for galleries, matching the museum wall).
 const cards = paintings
   .map((painting) => ({
     // Card-sized display: the Strapi medium format when available, else
     // the original (the museum wall keeps originals for its zoom view).
     cover: painting.thumbSrc ?? painting.src,
     title: painting.title,
-    description: painting.description,
+    type: painting.type,
   }))
   .slice(0, 6);
 ---
@@ -40,25 +41,29 @@ const cards = paintings
             class="gallery-marquee flex overflow-x-auto snap-x list-none m-0 p-0 pb-4"
             data-carousel-list
           >
-            {cards.map(({ cover, title: cardTitle, description }) => {
+            {cards.map(({ cover, title: cardTitle, type }) => {
               return (
                 <li class="flex-none snap-center w-[18rem]">
                   <span class="img-frame relative block aspect-[4/3] overflow-hidden rounded">
                     <img src={cover} alt={cardTitle ?? ''} class="absolute inset-0 h-full w-full object-cover" />
                   </span>
-                  <h3 class="mt-4 text-[1.1875rem] leading-[1.05]">{cardTitle}</h3>
-                  {description && <p class="mt-2 mb-0 text-[0.9375rem] leading-[1.6]">{description}</p>}
+                  <h3 class="mt-4 text-[1.1875rem] leading-[1.05]">
+                    {type && <TypeIcon type={type} />}
+                    {cardTitle}
+                  </h3>
                 </li>
               );
             })}
-            {cards.map(({ cover, title: cardTitle, description }) => {
+            {cards.map(({ cover, title: cardTitle, type }) => {
               return (
                 <li aria-hidden="true" class="flex-none snap-center w-[18rem]">
                   <span class="img-frame relative block aspect-[4/3] overflow-hidden rounded">
                     <img src={cover} alt="" loading="lazy" class="absolute inset-0 h-full w-full object-cover" />
                   </span>
-                  <h3 class="mt-4 text-[1.1875rem] leading-[1.05]">{cardTitle}</h3>
-                  {description && <p class="mt-2 mb-0 text-[0.9375rem] leading-[1.6]">{description}</p>}
+                  <h3 class="mt-4 text-[1.1875rem] leading-[1.05]">
+                    {type && <TypeIcon type={type} />}
+                    {cardTitle}
+                  </h3>
                 </li>
               );
             })}
@@ -68,7 +73,7 @@ const cards = paintings
           <span class="arrow-glyph">›</span>
         </button>
       </div>
-      {/* Gold pill button, mirroring the Penpot Galerie Button. */}
+      {/* Gold pill button, mirroring the Penpot Gallery Button. */}
       <p class="text-center mt-8">
         <a
           href={linkHref}

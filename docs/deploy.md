@@ -243,6 +243,7 @@ are the boundary). Cloudflare SSL/TLS mode → **Full (strict)**.
 | `cms.atelierlimoun.fr` | Strapi admin (prod) |
 | `staging-cms.atelierlimoun.fr` | Strapi admin (staging — own throwaway DB, never prod's) |
 | `staging.atelierlimoun.fr` | staging site (tracks `staging`, builds against staging CMS content — nightly prod copy, so it stays representative) |
+| `staging-mail.atelierlimoun.fr` | Mailpit UI (staging mail capture — holds contact-form PII, unlinked; protected by Cloudflare Access, allowlist only) |
 | `deploy.atelierlimoun.fr` | Dokploy dashboard |
 
 Naming rule (decided 2026-10-19): environment first, service second,
@@ -475,6 +476,11 @@ deferred). Instead:
   prod, own throwaway DB (sqlite via env override, or a second postgres
   service — never prod's), so CMS code changes can be reviewed without
   touching real content. New image on push to `staging`, same as prod.
+  Mail is captured, never delivered: its SMTP env points at the
+  `staging-mailpit` Dokploy app (`axllent/mailpit`, same environment,
+  UI at `staging-mail.atelierlimoun.fr`, port 8025) — staging test
+  submissions must never reach the real `contactEmail` mailbox. Prod
+  SMTP env is unchanged and must stay that way.
 - The friend never sees staging; both lanes auto-deploy, so merging to `main`
   ships prod (rollback = previous Dokploy deployment).
 - **Schema changes ship in two waves, CMS first.** The CI DAG builds the CMS
@@ -595,7 +601,7 @@ build path must pass a per-run `REBUILD_ID` or content publishes will
 silently no-op again.
 
 Alternative (UI-only, no env): Strapi admin → Settings → Webhooks → create a
-`site-rebuild` webhook, same URL/body, events Create & Update for Page + Galerie.
+`site-rebuild` webhook, same URL/body, events Create & Update for Page + Gallery.
 
 IndexNow (push, no polling): every publish also POSTs the page URL to `https://api.indexnow.org/IndexNow` with `INDEXNOW_KEY` (`cms/src/api/shared/indexnow.ts`, same lifecycle guard as the rebuild). Staging has no key, so it stays silent; prod notifies Bing/Yandex/Naver/Seznam within minutes. No Google — it doesn't participate, Search Console covers that lane.
 
@@ -633,5 +639,5 @@ IP, no open web ports) and protected by the Strapi login. Additionally:
 ## Handover (your friend)
 
 1. Go to `cms.atelierlimoun.fr`, log in (account created by you).
-2. **Home** for the landing page, **Galerie** to add gallery entries (images via the media library), **Page** for static pages.
+2. **Home** for the landing page, **Gallery** to add gallery entries (images via the media library), **Page** for static pages.
 3. Work as **Save** (draft, invisible — no rebuild) → **Preview** (renders the draft, published or not) → **Publish**. Only Publish rebuilds the public site (a few minutes).

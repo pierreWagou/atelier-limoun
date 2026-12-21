@@ -16,10 +16,6 @@
       "required": true,
       "description": "Grand titre de la page Contact."
     },
-    "intro": {
-      "type": "richtext",
-      "description": "Texte d'introduction sous le titre ; sert aussi de description Google."
-    },
     "fields": {
       "type": "component",
       "repeatable": true,
@@ -34,17 +30,11 @@
       "type": "text",
       "description": "Message affiché après un envoi réussi."
     },
-    "acknowledgementSubject": {
-      "type": "string",
-      "description": "Objet de l'email de confirmation envoyé au visiteur après l'envoi du formulaire ; vide = aucun email. Le numéro de la demande (#id) est ajouté automatiquement à la fin."
-    },
-    "acknowledgementIntro": {
-      "type": "text",
-      "description": "Début de l'email de confirmation, avant le récapitulatif du message."
-    },
-    "acknowledgementOutro": {
-      "type": "text",
-      "description": "Fin de l'email de confirmation, après le récapitulatif (délai de réponse, signature)."
+    "acknowledgementEmail": {
+      "type": "component",
+      "repeatable": false,
+      "component": "contact.acknowledgement-email",
+      "description": "Email de confirmation envoyé au visiteur après l'envoi du formulaire ; vide = aucun email."
     }
   }
 }

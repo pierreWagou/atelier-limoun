@@ -48,15 +48,10 @@ export interface StrapiEntity {
   ctaSubtitle?: string;
   ctaButtonLabel?: string;
   moreLabel?: string;
-  stepsTitle?: string;
-  formulesTitle?: string;
-  detailsTitle?: string;
   testimonialsTitle?: string;
-  pricePrefix?: string;
-  includesLabel?: string;
   heroBaseline?: string;
   heroTitle?: string;
-  prestationsTitle?: string;
+  servicesTitle?: string;
   storiesTitle?: string;
   storiesLinkLabel?: string;
   kicker?: string;
@@ -126,7 +121,7 @@ export interface FolderFile {
 
 // Public read-only folder listing (granted in CMS bootstrap): every image
 // in a media-library folder, oldest upload first. Empty when the folder
-// is missing so pages keep rendering off their galerie entries instead.
+// is missing so pages keep rendering off their gallery entries instead.
 export async function getFolderFiles(folder: string, opts?: StrapiFetchOpts) {
   const { data } = await strapiFetch<{ data: FolderFile[] }>(
     `/folder-media?folder=${encodeURIComponent(folder)}`,
@@ -151,9 +146,25 @@ export async function getHome(opts?: StrapiFetchOpts) {
   return data;
 }
 
-export async function getGaleries(opts?: StrapiFetchOpts) {
+export interface StrapiServiceSettings {
+  stepsTitle?: string;
+  formulesTitle?: string;
+  detailsTitle?: string;
+  pricePrefix?: string;
+  includesLabel?: string;
+}
+
+export async function getServiceSettings(opts?: StrapiFetchOpts) {
+  const { data } = await strapiFetch<StrapiResponse<StrapiServiceSettings>>(
+    '/service-setting',
+    opts,
+  );
+  return data;
+}
+
+export async function getGalleries(opts?: StrapiFetchOpts) {
   const { data } = await strapiFetch<StrapiResponse<StrapiEntity[]>>(
-    '/galeries?sort=order:asc&populate=coverImage&populate=gallery',
+    '/galleries?sort=order:asc&populate=coverImage&populate=gallery',
     opts,
   );
   return data;
@@ -185,7 +196,7 @@ export interface StrapiDetail {
   image?: StrapiImage | null;
 }
 
-export interface StrapiPrestation {
+export interface StrapiService {
   documentId: string;
   title?: string;
   slug?: string;
@@ -196,6 +207,8 @@ export interface StrapiPrestation {
   excerpt?: string;
   kicker?: string;
   heroImage?: StrapiImage | null;
+  folder?: string;
+  showInGallery?: boolean;
   steps?: StrapiStep[];
   formules?: StrapiFormule[];
   details?: StrapiDetail[];
@@ -220,23 +233,68 @@ export interface StrapiContactField {
 
 interface StrapiContact {
   title?: string;
-  intro?: string;
   fields?: StrapiContactField[];
   submitLabel?: string;
   successMessage?: string;
 }
 
-export async function getPrestations(opts?: StrapiFetchOpts) {
-  const { data } = await strapiFetch<StrapiResponse<StrapiPrestation[]>>(
-    '/prestations?fields=title,slug,navLabel,cardTitle,intro,excerpt,kicker,order&sort=order:asc&populate=heroImage',
+export async function getServices(opts?: StrapiFetchOpts) {
+  const { data } = await strapiFetch<StrapiResponse<StrapiService[]>>(
+    '/services?fields=title,slug,navLabel,cardTitle,intro,excerpt,kicker,order,folder,showInGallery&sort=order:asc&populate=heroImage',
     opts,
   );
   return data;
 }
 
-export async function getPrestation(slug: string, opts?: StrapiFetchOpts) {
-  const { data } = await strapiFetch<StrapiResponse<StrapiPrestation[]>>(
-    `/prestations?filters[slug][$eq]=${encodeURIComponent(slug)}&populate[heroImage]=true&populate[steps]=*&populate[formules][populate]=*&populate[details][populate]=*`,
+export interface StrapiWedding {
+  documentId?: string;
+  title?: string;
+  date?: string;
+  place?: string;
+}
+
+export interface StrapiPainting {
+  title?: string;
+  type?: string;
+  description?: string;
+  date?: string;
+  image?: StrapiImage | null;
+  wedding?: StrapiWedding | null;
+}
+
+export async function getPaintings(opts?: StrapiFetchOpts) {
+  const { data } = await strapiFetch<StrapiResponse<StrapiPainting[]>>(
+    '/paintings?populate[image]=true&populate[wedding]=true&sort=createdAt:asc',
+    opts,
+  );
+  return data;
+}
+
+export interface StrapiWedding {
+  documentId?: string;
+  title?: string;
+  date?: string;
+  place?: string;
+}
+
+export interface StrapiStationery {
+  title?: string;
+  type?: string;
+  image?: StrapiImage | null;
+  wedding?: StrapiWedding | null;
+}
+
+export async function getStationeries(opts?: StrapiFetchOpts) {
+  const { data } = await strapiFetch<StrapiResponse<StrapiStationery[]>>(
+    '/stationeries?populate[wedding]=true&populate[image]=true&sort=createdAt:asc',
+    opts,
+  );
+  return data;
+}
+
+export async function getService(slug: string, opts?: StrapiFetchOpts) {
+  const { data } = await strapiFetch<StrapiResponse<StrapiService[]>>(
+    `/services?filters[slug][$eq]=${encodeURIComponent(slug)}&populate[heroImage]=true&populate[steps]=*&populate[formules][populate]=*&populate[details][populate]=*`,
     opts,
   );
   return data[0] ?? null;

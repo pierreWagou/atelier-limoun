@@ -1,0 +1,42 @@
+{
+  "kind": "collectionType",
+  "collectionName": "stationeries",
+  "info": {
+    "displayName": "Papeterie",
+    "singularName": "stationery",
+    "pluralName": "stationeries"
+  },
+  "options": {
+    "draftAndPublish": true
+  },
+  "attributes": {
+    "wedding": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::wedding.wedding",
+      "inversedBy": "stationeries"
+    },
+    "type": {
+      "type": "enumeration",
+      "enum": [
+        "faire-part",
+        "invitation",
+        "illustration",
+        "nom",
+        "menu",
+        "plan-de-table",
+        "remerciement",
+        "autre"
+      ]
+    },
+    "title": {
+      "type": "string",
+      "description": "Titre libre de la pièce ; vide = le type s'affiche (ex : Faire-part)."
+    },
+    "image": {
+      "type": "media",
+      "allowedTypes": ["images"],
+      "description": "Photo de la pièce."
+    }
+  }
+}

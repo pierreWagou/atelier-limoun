@@ -41,7 +41,7 @@ Hard requirements:
 - No text-on-image overlay unless explicitly requested for that section.
 - Forms stay usable without JS for reading; the date picker degrades to plain inputs.
 
-Component mapping (reuse, don't reinvent — new component only when nothing fits): header/nav/footer → `Base.astro`; hero split/band; full-bleed `band` variants; prestation card/page (`PrestationCard`, `PrestationPage` composing `Steps`, `Offres`, `LivreOr`, `CtaContact`); contact form + date picker (`ContactForm`, `DatePicker`); gallery museum wall (`MuseumWall`), art wall (`ArtWall`), carousel (`Carousel`). Full list in `site/DESIGN.md`.
+Component mapping (reuse, don't reinvent — new component only when nothing fits): header/nav/footer → `Base.astro`; hero split/band; full-bleed `band` variants; service card/page (`ServiceCard`, `ServicePage` composing `Steps`, `Offres`, `LivreOr`, `CtaContact`); contact form + date picker (`ContactForm`, `DatePicker`); gallery museum wall (`MuseumWall`), art wall (`ArtWall`), carousel (`Carousel`). Full list in `site/DESIGN.md`.
 
 ## Visual iteration workflow
 

@@ -98,7 +98,6 @@ Les pages **Toiles** et **Papeterie** se modifient dans **Content** → **Servic
 - **intro** — le texte de présentation sous le titre
 - **heroImage** — l'image d'ouverture
 - **folder** — le dossier de la médiathèque dont les photos défilent sur la page (laisser vide reprend le nom de la page)
-- **showInGallery** — afficher aussi les photos de ce dossier dans la page Galerie (décocher pour les masquer de la galerie seulement)
 - **steps** — les étapes du fonctionnement, dans l'ordre (cliquez **+** pour ajouter, glissez pour réordonner)
 - **formules** — les cartes de prix : **name**, **description** (le texte et la liste du contenu), **price** (ex : « À partir de 120 € »), et une **image** facultative par formule
 - **details** — les points pratiques sous les formules : un **titre** + un **texte** + une **image** facultative par point, dans l'ordre (cliquez **+** pour ajouter, glissez pour réordonner)

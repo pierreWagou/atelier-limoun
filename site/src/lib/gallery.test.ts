@@ -74,7 +74,7 @@ describe('roomsFromGalleries', () => {
 });
 
 describe('galleryWallRooms', () => {
-  it('hangs service-folder rooms after entries, deduped by src', () => {
+  it('hangs the Painting room after entries, deduped by src', () => {
     const rooms = galleryWallRooms(
       [
         galleryEntry({
@@ -82,27 +82,11 @@ describe('galleryWallRooms', () => {
           gallery: [{ url: '/uploads/shared.png', width: 4, height: 3 }],
         }),
       ],
-      [
-        {
-          title: 'Toiles',
-          files: [
-            { url: '/uploads/shared.png', width: 4, height: 3 },
-            { url: '/uploads/toile.png', width: 4, height: 3 },
-          ],
-        },
-        { title: 'Papeterie', files: [{ url: '/uploads/toile.png', width: 4, height: 3 }] },
-      ],
-    );
-    expect(rooms.map((room) => room.title)).toEqual(['Galerie', 'Toiles']);
-    expect(rooms[1]?.paintings).toHaveLength(1);
-    expect(rooms[1]?.paintings[0]?.src).toContain('/uploads/toile.png');
-  });
-
-  it('hangs the Painting room before folders and dedupes against it', () => {
-    const rooms = galleryWallRooms(
-      [],
-      [{ title: 'Toiles', files: [{ url: '/uploads/toile.png', width: 4, height: 3 }] }],
       paintingsFromPaintings([
+        {
+          title: 'Doublon',
+          image: { url: '/uploads/shared.png', width: 4, height: 3 },
+        },
         {
           title: 'La Baigneuse',
           description: 'Huile sur toile',
@@ -111,8 +95,9 @@ describe('galleryWallRooms', () => {
         },
       ]),
     );
-    expect(rooms.map((room) => room.title)).toEqual(['Peintures']);
-    expect(rooms[0]?.paintings[0]).toMatchObject({
+    expect(rooms.map((room) => room.title)).toEqual(['Galerie', 'Peintures']);
+    expect(rooms[1]?.paintings).toHaveLength(1);
+    expect(rooms[1]?.paintings[0]).toMatchObject({
       title: 'La Baigneuse',
       description: 'Huile sur toile',
       date: '09/26',
@@ -131,7 +116,6 @@ describe('galleryWallRooms painting order', () => {
   it('centres wedding-linked paintings among the unlinked ones', () => {
     const rooms = galleryWallRooms(
       [],
-      [],
       [
         painting('u1'),
         painting('u2'),
@@ -145,9 +129,9 @@ describe('galleryWallRooms painting order', () => {
   });
 
   it('leaves order unchanged when none or all paintings are linked', () => {
-    const unlinked = galleryWallRooms([], [], [painting('a'), painting('b'), painting('c')]);
+    const unlinked = galleryWallRooms([], [painting('a'), painting('b'), painting('c')]);
     expect(unlinked[0]?.paintings.map((p) => p.title)).toEqual(['a', 'b', 'c']);
-    const linked = galleryWallRooms([], [], [painting('a', true), painting('b', true)]);
+    const linked = galleryWallRooms([], [painting('a', true), painting('b', true)]);
     expect(linked[0]?.paintings.map((p) => p.title)).toEqual(['a', 'b']);
   });
 });

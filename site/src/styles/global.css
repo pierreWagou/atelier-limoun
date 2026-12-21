@@ -107,6 +107,18 @@
   display: none;
 }
 
+/* Language selector rides out with the wall copy on the guided exit:
+   same 1s linear fade (see ArtWall applyProgress), back in .25s once
+   the sheet has landed (class removed in collapse()). */
+[data-lang-switch] {
+  transition: opacity 0.25s ease;
+}
+body.artwall-exiting [data-lang-switch] {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 1s linear;
+}
+
 /* Theme toggle sits it out while the homepage #mur wall fills the screen. */
 #theme-toggle {
   transition:
@@ -155,7 +167,8 @@
   transform: rotateY(360deg);
 }
 @media (prefers-reduced-motion: reduce) {
-  #theme-toggle {
+  #theme-toggle,
+  [data-lang-switch] {
     transition: none;
   }
   #theme-toggle:hover,

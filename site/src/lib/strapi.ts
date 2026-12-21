@@ -6,6 +6,9 @@ type StrapiStatus = 'draft' | 'published';
 export interface StrapiFetchOpts {
   status?: StrapiStatus;
   token?: string;
+  // Site locale ('fr' | 'en'); the French default locale is requested
+  // implicitly (no param) so default-locale URLs stay unchanged.
+  locale?: string;
 }
 
 export interface StrapiImage {
@@ -66,8 +69,13 @@ export interface StrapiEntity {
 }
 
 async function strapiFetch<T>(path: string, opts?: StrapiFetchOpts): Promise<T> {
-  const withStatus =
-    opts?.status != null ? `${path}${path.includes('?') ? '&' : '?'}status=${opts.status}` : path;
+  const append = (url: string, key: string, value: string) =>
+    `${url}${url.includes('?') ? '&' : '?'}${key}=${value}`;
+  let withStatus = path;
+  if (opts?.locale && opts.locale !== 'fr' && opts.locale !== 'fr-FR') {
+    withStatus = append(withStatus, 'locale', encodeURIComponent(opts.locale));
+  }
+  if (opts?.status != null) withStatus = append(withStatus, 'status', opts.status);
   const token = opts?.token ?? STRAPI_TOKEN;
   const res = await fetch(`${STRAPI_URL}/api${withStatus}`, {
     headers: token ? { Authorization: `Bearer ${token}` } : {},
@@ -132,9 +140,10 @@ interface StrapiUploadFile {
 }
 
 export async function getUploadFile(name: string, opts?: StrapiFetchOpts) {
+  const { locale: _locale, ...sharedOpts } = opts ?? {};
   const files = await strapiFetch<StrapiUploadFile[]>(
     `/upload/files?filters[name][$containsi]=${encodeURIComponent(name)}&fields=name,url,width,height&sort=createdAt:desc`,
-    opts,
+    sharedOpts,
   );
   return files[0];
 }
@@ -144,9 +153,10 @@ export async function getUploadFile(name: string, opts?: StrapiFetchOpts) {
 // newest upload wins when several share the name. Nulls when missing
 // so callers fall back to the designed covers.
 export async function getCoverImages(opts?: StrapiFetchOpts) {
+  const { locale: _locale, ...sharedOpts } = opts ?? {};
   const files = await strapiFetch<FolderFile[]>(
     '/upload/files?filters[name][$in][0]=front&filters[name][$in][1]=back&fields=name,url,width,height,alternativeText&sort=createdAt:desc',
-    opts,
+    sharedOpts,
   ).catch(() => []);
   const byName = (n: string) => files.find((f) => f.name?.toLowerCase() === n) ?? null;
   return { front: byName('front'), back: byName('back') };
@@ -166,9 +176,10 @@ export interface FolderFile {
 // in a media-library folder, oldest upload first. Empty when the folder
 // is missing so pages keep rendering off their gallery entries instead.
 export async function getFolderFiles(folder: string, opts?: StrapiFetchOpts) {
+  const { locale: _locale, ...sharedOpts } = opts ?? {};
   const { data } = await strapiFetch<{ data: FolderFile[] }>(
     `/folder-media?folder=${encodeURIComponent(folder)}`,
-    opts,
+    sharedOpts,
   );
   return data ?? [];
 }

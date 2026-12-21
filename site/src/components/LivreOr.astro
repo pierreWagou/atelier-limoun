@@ -1,6 +1,9 @@
 ---
 import type { Painting } from '../lib/gallery';
+import { localeOf, stringsFor } from '../lib/i18n';
 import { type FolderFile, mediaUrl, type StrapiImage, type StrapiTestimonial } from '../lib/strapi';
+
+const t = stringsFor(localeOf(Astro.currentLocale));
 
 interface Props {
   testimonials: StrapiTestimonial[];
@@ -76,7 +79,7 @@ const lenClass = (quote: string | undefined) => {
             class="btn btn-ghost btn-circle btn-plain flex-none text-ink leading-none min-w-[2.75rem] min-h-[2.75rem]"
             type="button"
             data-book-nav="prev"
-            aria-label="Témoignage précédent"
+            aria-label={t.testimonialPrev}
           >
             ‹
           </button>
@@ -257,13 +260,13 @@ const lenClass = (quote: string | undefined) => {
             class="btn btn-ghost btn-circle btn-plain flex-none text-ink leading-none min-w-[2.75rem] min-h-[2.75rem]"
             type="button"
             data-book-nav="next"
-            aria-label="Témoignage suivant"
+            aria-label={t.testimonialNext}
           >
             ›
           </button>
         </div>
         <p class="sr-only" data-book-count aria-live="polite">
-          Couverture
+          {t.bookCover}
         </p>
       </div>
     </section>

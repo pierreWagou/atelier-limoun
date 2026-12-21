@@ -13,17 +13,32 @@
     "title": {
       "type": "string",
       "required": true,
-      "description": "Titre de la page (titre visible, onglet du navigateur)."
+      "description": "Titre de la page (titre visible, onglet du navigateur).",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
     },
     "navLabel": {
       "type": "string",
-      "description": "Nom dans le menu — vide = utilise le titre."
+      "description": "Nom dans le menu — vide = utilise le titre.",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
     },
     "slug": {
       "type": "uid",
       "targetField": "title",
       "required": true,
-      "description": "Adresse de la page. Ne plus modifier après publication. Ne jamais utiliser « contact » (réservé au formulaire)."
+      "description": "Adresse de la page. Ne plus modifier après publication. Ne jamais utiliser « contact » (réservé au formulaire).",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
     },
     "heroImage": {
       "type": "media",
@@ -33,15 +48,30 @@
     "content": {
       "type": "richtext",
       "required": true,
-      "description": "Texte de la page. Les notes entre ~~tildes~~ restent privées."
+      "description": "Texte de la page. Les notes entre ~~tildes~~ restent privées.",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
     },
     "seoTitle": {
       "type": "string",
-      "description": "Titre pour l'onglet et Google, sans le nom du site (ajouté automatiquement). Vide = titre de la page."
+      "description": "Titre pour l'onglet et Google, sans le nom du site (ajouté automatiquement). Vide = titre de la page.",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
     },
     "seoDescription": {
       "type": "text",
-      "description": "Description pour Google et les réseaux sociaux (environ 150 caractères). Vide = extrait du texte de la page."
+      "description": "Description pour Google et les réseaux sociaux (environ 150 caractères). Vide = extrait du texte de la page.",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
     },
     "seoImage": {
       "type": "media",
@@ -51,7 +81,17 @@
     "seoNoIndex": {
       "type": "boolean",
       "default": false,
-      "description": "Cochez pour empêcher l'indexation de cette page par les moteurs de recherche."
+      "description": "Cochez pour empêcher l'indexation de cette page par les moteurs de recherche.",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
+    }
+  },
+  "pluginOptions": {
+    "i18n": {
+      "localized": true
     }
   }
 }

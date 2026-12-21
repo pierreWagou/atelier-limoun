@@ -13,17 +13,32 @@
     "title": {
       "type": "string",
       "required": true,
-      "description": "Nom de l'entrée, affiché sur la mosaïque et en titre de sa page."
+      "description": "Nom de l'entrée, affiché sur la mosaïque et en titre de sa page.",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
     },
     "slug": {
       "type": "uid",
       "targetField": "title",
       "required": true,
-      "description": "Adresse de la page (…/galerie/mon-titre). Ne plus modifier après publication : casserait les liens et le référencement."
+      "description": "Adresse de la page (…/galerie/mon-titre). Ne plus modifier après publication : casserait les liens et le référencement.",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
     },
     "description": {
       "type": "text",
-      "description": "Courte description sous le titre ; sert aussi de description Google."
+      "description": "Courte description sous le titre ; sert aussi de description Google.",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
     },
     "coverImage": {
       "type": "media",
@@ -40,6 +55,11 @@
       "type": "integer",
       "default": 0,
       "description": "Ordre d'affichage : plus le nombre est petit, plus l'entrée apparaît en premier."
+    }
+  },
+  "pluginOptions": {
+    "i18n": {
+      "localized": true
     }
   }
 }

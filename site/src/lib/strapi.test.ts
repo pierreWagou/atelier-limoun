@@ -134,6 +134,21 @@ describe('slug queries', () => {
     await expect(getService('inconnu')).resolves.toBeNull();
   });
 
+  it('appends the locale param for non-default locales only', async () => {
+    mockFetchOnce({ data: { title: 'Welcome' } });
+    const { getHome } = await loadClient();
+    await getHome({ locale: 'en' });
+    expect(fetch).toHaveBeenCalledWith(
+      `${STRAPI}/api/home?populate=heroImage&populate=seoImage&locale=en`,
+      { headers: {} },
+    );
+    mockFetchOnce({ data: { title: 'Bienvenue' } });
+    await getHome({ locale: 'fr' });
+    expect(fetch).toHaveBeenCalledWith(`${STRAPI}/api/home?populate=heroImage&populate=seoImage`, {
+      headers: {},
+    });
+  });
+
   it('appends the status param when requested', async () => {
     mockFetchOnce({ data: { title: 'Brouillon' } });
     const { getHome } = await loadClient();

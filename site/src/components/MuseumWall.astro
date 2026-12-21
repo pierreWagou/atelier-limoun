@@ -1,12 +1,15 @@
 ---
 import type { Painting, Room } from '../lib/gallery';
+import { type Locale, localeOf, stringsFor } from '../lib/i18n';
 import TypeIcon from './TypeIcon.astro';
 
 interface Props {
   rooms: Room[];
+  locale?: Locale;
 }
 
 const { rooms } = Astro.props;
+const t = stringsFor(Astro.props.locale ?? localeOf(Astro.currentLocale));
 
 // Salon hang: frame widths cycle so neighbors rarely match, drops hang
 // works high and low in two staggered bands, cartels alternate sides and
@@ -60,18 +63,18 @@ const hasPaintings = sections.some((section) => section.paintings.length > 0);
 
 {
   hasPaintings ? (
-    <section class="museum band" data-museum aria-label="Salle d'exposition">
+    <section class="museum band" data-museum aria-label={t.exhibitionRoom}>
       <section
         class="museum-viewport"
         data-museum-viewport
         tabindex="0"
-        aria-label="Mur de la galerie — flèches pour se déplacer, plus et moins pour zoomer"
+        aria-label={t.galleryWallAria}
       >
         <ul class="museum-track" data-museum-track>
           {sections.map(({ room, paintings }) => (
             <>
               {sections.length > 1 && room.title && (
-                <li class="museum-room" aria-label={`Salle ${room.title}`}>
+                <li class="museum-room" aria-label={`${t.roomPrefix} ${room.title}`}>
                   <h2 class="museum-room-title">{room.title}</h2>
                   {room.description && <p class="museum-room-text">{room.description}</p>}
                 </li>
@@ -96,7 +99,7 @@ const hasPaintings = sections.some((section) => section.paintings.length > 0);
                     style={`width:${painting.dw}px;aspect-ratio:${painting.width ?? 4} / ${painting.height ?? 3}`}
                     data-museum-open={painting.index}
                     aria-pressed="false"
-                    aria-label={`Zoomer sur : ${painting.title}${painting.type ? ` (${painting.type === 'live' ? 'en direct' : 'en atelier'})` : ''}`}
+                    aria-label={`${t.zoomOn} ${painting.title}${painting.type ? ` (${painting.type === 'live' ? t.zoomTypeLive : t.zoomTypeAtelier})` : ''}`}
                   >
                     <img
                       src={painting.src}
@@ -116,7 +119,7 @@ const hasPaintings = sections.some((section) => section.paintings.length > 0);
                     class="museum-cartel"
                     data-museum-open={painting.index}
                     aria-pressed="false"
-                    aria-label={`Zoomer sur : ${painting.title}${painting.type ? ` (${painting.type === 'live' ? 'en direct' : 'en atelier'})` : ''}`}
+                    aria-label={`${t.zoomOn} ${painting.title}${painting.type ? ` (${painting.type === 'live' ? t.zoomTypeLive : t.zoomTypeAtelier})` : ''}`}
                   >
                     <span class="museum-cartel-title">
                       {painting.type && <TypeIcon type={painting.type} />}
@@ -137,7 +140,7 @@ const hasPaintings = sections.some((section) => section.paintings.length > 0);
         </ul>
       </section>
       <div class="museum-toolbar">
-        <button type="button" class="btn btn-circle btn-ghost" data-museum-reset aria-label="Recentrer" title="Recentrer">
+        <button type="button" class="btn btn-circle btn-ghost" data-museum-reset aria-label={t.recenter} title={t.recenter}>
           <svg
             viewBox="0 0 24 24"
             width="20"
@@ -158,7 +161,7 @@ const hasPaintings = sections.some((section) => section.paintings.length > 0);
       </div>
     </section>
   ) : (
-    <p>La galerie s'accroche — revenez bientôt.</p>
+    <p>{t.galleryComingSoon}</p>
   )
 }
 

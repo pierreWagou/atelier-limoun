@@ -7,15 +7,35 @@
   "attributes": {
     "subject": {
       "type": "string",
-      "description": "Objet de l'email de confirmation envoyé au visiteur après l'envoi du formulaire ; vide = aucun email. Le numéro de la demande (#id) est ajouté automatiquement à la fin."
+      "description": "Objet de l'email de confirmation envoyé au visiteur après l'envoi du formulaire ; vide = aucun email. Le numéro de la demande (#id) est ajouté automatiquement à la fin.",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
     },
     "intro": {
       "type": "text",
-      "description": "Début de l'email de confirmation, avant le récapitulatif du message."
+      "description": "Début de l'email de confirmation, avant le récapitulatif du message.",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
     },
     "outro": {
       "type": "text",
-      "description": "Fin de l'email de confirmation, après le récapitulatif (délai de réponse, signature)."
+      "description": "Fin de l'email de confirmation, après le récapitulatif (délai de réponse, signature).",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
+    }
+  },
+  "pluginOptions": {
+    "i18n": {
+      "localized": true
     }
   }
 }

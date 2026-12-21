@@ -1,4 +1,5 @@
 ---
+import { type Locale, localeOf, localePath, stringsFor } from '../lib/i18n';
 import type { StrapiContactField } from '../lib/strapi';
 import ContactField from './ContactField.astro';
 
@@ -7,21 +8,18 @@ interface Props {
   submitUrl: string;
   submitLabel: string;
   successMessage?: string | null;
+  locale?: Locale;
 }
 
 const { fields, submitUrl, submitLabel, successMessage } = Astro.props;
+const locale: Locale = Astro.props.locale ?? localeOf(Astro.currentLocale);
+const t = stringsFor(locale);
 
 // Wizard grouping by CMS field name/kind: identity → partner → event →
 // project → message. Unknown fields fall back by kind (extra text-like
 // fields join step 1, anything else the last step) so owner-added fields
 // still render.
-const STEP_TITLES = [
-  'Vos coordonnées',
-  'Votre partenaire',
-  'Votre événement',
-  'Votre projet',
-  'Votre message',
-] as const;
+const STEP_TITLES = t.stepTitles;
 const PARTNER_NAMES = ['partenairePrenom', 'partenaireNom', 'partenaireEmail', 'partenaireTelephone'];
 
 const stepForField = (field: StrapiContactField): number => {
@@ -88,7 +86,7 @@ const partnerFields = fields.filter((field) => PARTNER_NAMES.includes(field.name
                 {partnerFields.length > 0 && (
                   <label class="mt-4 flex w-fit cursor-pointer items-center gap-2.5 rounded-sm has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-gold">
                     <input type="checkbox" data-partner-toggle class="checkbox checkbox-secondary shrink-0" />
-                    <span class="text-sm font-semibold">Ajouter mon/ma partenaire</span>
+                    <span class="text-sm font-semibold">{t.partnerAdd}</span>
                   </label>
                 )}
               </>
@@ -115,13 +113,13 @@ const partnerFields = fields.filter((field) => PARTNER_NAMES.includes(field.name
           <path class="success-check-mark" pathLength="100" d="M16 27l7 7 13-14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
         </svg>
         <p class="whitespace-pre-line font-display text-[1.75rem] leading-snug">
-          {successMessage ?? 'Message envoyé. Merci !'}
+          {successMessage ?? t.successFallback}
         </p>
         <a
-          href="/"
+          href={localePath(locale, '/')}
           class="btn btn-primary mt-8"
         >
-          Retour à l’accueil
+          {t.backHome}
         </a>
       </div>
 
@@ -129,7 +127,7 @@ const partnerFields = fields.filter((field) => PARTNER_NAMES.includes(field.name
           answers success without storing anything when it is filled. */}
       <p class="absolute opacity-0 pointer-events-none h-0 overflow-hidden" aria-hidden="true">
         <label>
-          Société
+          {t.companyHoneypot}
           <input type="text" name="company" tabindex="-1" autocomplete="off" />
         </label>
       </p>
@@ -141,14 +139,14 @@ const partnerFields = fields.filter((field) => PARTNER_NAMES.includes(field.name
           class="btn btn-atelier-ghost group mr-auto"
         >
           <span class="inline-block transition-transform duration-150 motion-safe:group-hover:-translate-x-1" aria-hidden="true">←</span>
-          Retour
+          {t.back}
         </button>
         <button
           type="button"
           data-wizard-next
           class="btn btn-primary"
         >
-          Continuer
+          {t.continue}
         </button>
         <button
           type="submit"
@@ -164,6 +162,9 @@ const partnerFields = fields.filter((field) => PARTNER_NAMES.includes(field.name
 </div>
 
 <script>
+  import { stringsFor } from '../lib/i18n';
+
+  const formStrings = stringsFor(document.documentElement.lang);
   const initContactForms = () => {
     for (const form of document.querySelectorAll('form[data-contact-form]')) {
       if (!(form instanceof HTMLFormElement) || form.dataset.wizardBound) continue;
@@ -371,7 +372,7 @@ const partnerFields = fields.filter((field) => PARTNER_NAMES.includes(field.name
         segment.classList.toggle('bg-hairline', !done);
       });
       if (stepLabel) {
-        stepLabel.textContent = `Étape ${position + 1} sur ${active.length} — ${steps[current]?.dataset.stepTitle ?? ''}`;
+        stepLabel.textContent = formStrings.stepOf(position, active.length, steps[current]?.dataset.stepTitle ?? '');
       }
       if (prevButton) prevButton.hidden = position <= 0;
       if (nextButton) nextButton.hidden = position >= active.length - 1;
@@ -621,8 +622,8 @@ const partnerFields = fields.filter((field) => PARTNER_NAMES.includes(field.name
         const detail = err instanceof Error ? err.message : '';
         showError(
           detail && !detail.startsWith('HTTP ')
-            ? `L'envoi a échoué — ${detail}`
-            : "L'envoi a échoué — réessayez ou écrivez-moi directement par email.",
+            ? formStrings.submitErrorDetail(detail)
+            : formStrings.submitErrorGeneric,
         );
         if (submitButton) {
           submitButton.disabled = false;

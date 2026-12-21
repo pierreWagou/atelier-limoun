@@ -14,35 +14,70 @@
     "title": {
       "type": "string",
       "required": true,
-      "description": "Grand titre de la page Contact."
+      "description": "Grand titre de la page Contact.",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
     },
     "fields": {
       "type": "component",
       "repeatable": true,
       "component": "contact.field",
-      "description": "Champs du formulaire, dans l'ordre d'affichage. Évitez de renommer un champ après usage : les anciens messages gardent l'ancien nom."
+      "description": "Champs du formulaire, dans l'ordre d'affichage. Évitez de renommer un champ après usage : les anciens messages gardent l'ancien nom.",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
     },
     "submitLabel": {
       "type": "string",
-      "description": "Texte du bouton d'envoi, ex : Envoyer."
+      "description": "Texte du bouton d'envoi, ex : Envoyer.",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
     },
     "successMessage": {
       "type": "text",
-      "description": "Message affiché après un envoi réussi."
+      "description": "Message affiché après un envoi réussi.",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
     },
     "acknowledgementEmail": {
       "type": "component",
       "repeatable": false,
       "component": "contact.acknowledgement-email",
-      "description": "Email de confirmation envoyé au visiteur après l'envoi du formulaire ; vide = aucun email."
+      "description": "Email de confirmation envoyé au visiteur après l'envoi du formulaire ; vide = aucun email.",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
     },
     "seoTitle": {
       "type": "string",
-      "description": "Titre pour l'onglet et Google, sans le nom du site (ajouté automatiquement). Vide = « Contact »."
+      "description": "Titre pour l'onglet et Google, sans le nom du site (ajouté automatiquement). Vide = « Contact ».",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
     },
     "seoDescription": {
       "type": "text",
-      "description": "Description pour Google et les réseaux sociaux (environ 150 caractères)."
+      "description": "Description pour Google et les réseaux sociaux (environ 150 caractères).",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
     },
     "seoImage": {
       "type": "media",
@@ -52,7 +87,17 @@
     "seoNoIndex": {
       "type": "boolean",
       "default": false,
-      "description": "Cochez pour empêcher l'indexation de la page Contact par les moteurs de recherche."
+      "description": "Cochez pour empêcher l'indexation de la page Contact par les moteurs de recherche.",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
+    }
+  },
+  "pluginOptions": {
+    "i18n": {
+      "localized": true
     }
   }
 }

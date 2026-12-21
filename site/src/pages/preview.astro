@@ -10,6 +10,7 @@ import ServiceCard from '../components/ServiceCard.astro';
 import ServicePage from '../components/ServicePage.astro';
 import Base from '../layouts/Base.astro';
 import { galleryWallRooms, paintingsFromFiles, paintingsFromPaintings, paintingsFromStationeries } from '../lib/gallery';
+import { type Locale, localePath, stringsFor, stripLocalePrefix } from '../lib/i18n';
 import { renderCmsContent } from '../lib/markdown';
 import { excerptOf } from '../lib/seo';
 import {
@@ -65,24 +66,36 @@ type View =
   | { kind: 'slug'; slug: string }
   | { kind: 'error'; status: number; title: string; message: string };
 
+// Locale of the page being previewed: explicit ?locale= wins, else the
+// /en/ prefix of the target path (draft deeply-linked from the CMS).
+const localeParam = Astro.url.searchParams.get('locale');
+const previewLocale: Locale =
+  localeParam === 'en' || localeParam === 'fr'
+    ? localeParam
+    : target === '/en' || target.startsWith('/en/')
+      ? 'en'
+      : 'fr';
+const t = stringsFor(previewLocale);
+const bareTarget = stripLocalePrefix(target);
+
 function resolveView(): View {
   if (!authorized) {
-    return { kind: 'error', status: 404, title: 'Page introuvable', message: "Cette page n'existe pas ou plus." };
+    return { kind: 'error', status: 404, title: t.pageNotFoundTitle, message: t.pageNotFoundBody };
   }
   if (misconfigured) {
     return {
       kind: 'error',
       status: 500,
-      title: 'Aperçu indisponible',
-      message: 'Le jeton de prévisualisation est manquant côté site (STRAPI_PREVIEW_TOKEN).',
+      title: t.previewUnavailableTitle,
+      message: t.previewUnavailableMessage,
     };
   }
-  if (target === '/') return { kind: 'home' };
-  if (target === '/contact') return { kind: 'contact' };
-  if (target === '/galerie' || target.startsWith('/galerie/')) return { kind: 'gallery' };
-  const slug = target.slice(1);
+  if (bareTarget === '/') return { kind: 'home' };
+  if (bareTarget === '/contact') return { kind: 'contact' };
+  if (bareTarget === '/galerie' || bareTarget.startsWith('/galerie/')) return { kind: 'gallery' };
+  const slug = bareTarget.slice(1);
   if (!slug || slug.includes('/')) {
-    return { kind: 'error', status: 404, title: 'Page introuvable', message: "Cette page n'existe pas ou plus." };
+    return { kind: 'error', status: 404, title: t.pageNotFoundTitle, message: t.pageNotFoundBody };
   }
   return { kind: 'slug', slug };
 }
@@ -93,8 +106,8 @@ if (view.kind === 'error') Astro.response.status = view.status;
 const opts =
   authorized && !misconfigured
     ? isDraft
-      ? { status: 'draft' as const, token: previewToken as string }
-      : { status: 'published' as const }
+      ? { status: 'draft' as const, token: previewToken as string, locale: previewLocale }
+      : { status: 'published' as const, locale: previewLocale }
     : undefined;
 
 const previewGlobal = opts ? await getGlobal(opts).catch(() => null) : null;
@@ -118,9 +131,9 @@ const service = opts && view.kind === 'slug' ? await getService(view.slug, opts)
 const serviceSettings = opts && view.kind === 'slug' ? await getServiceSettings(opts).catch(() => null) : null;
 const page = opts && view.kind === 'slug' && !service ? await getPage(view.slug, opts).catch(() => null) : null;
 const carouselPaintings =
-  opts && service?.slug === 'toiles'
+  opts && service?.folder === 'toiles'
     ? paintingsFromPaintings(await getPaintings(opts).catch(() => []))
-    : opts && service?.slug === 'papeterie'
+    : opts && service?.folder === 'papeterie'
       ? paintingsFromStationeries(await getStationeries(opts).catch(() => []))
       : undefined;
 const paintingEntries = opts && view.kind === 'gallery' ? await getPaintings(opts).catch(() => []) : [];
@@ -142,7 +155,7 @@ const pageHero = page ? (mediaUrl(page.heroImage) ?? undefined) : undefined;
 ---
 
 {view.kind === 'error' ? (
-  <Base title={view.title}>
+  <Base title={view.title} locale={previewLocale}>
     <section>
       <h1 class="mt-0 text-[2.5rem] leading-[1.05]">{view.title}</h1>
       <p>{view.message}</p>
@@ -151,21 +164,22 @@ const pageHero = page ? (mediaUrl(page.heroImage) ?? undefined) : undefined;
 ) : view.kind === 'slug' && service ? (
   <ServicePage
     service={service}
-    stepsTitle={serviceSettings?.stepsTitle ?? 'Fonctionnement'}
-    formulesTitle={serviceSettings?.formulesTitle ?? 'Formules'}
-    detailsTitle={serviceSettings?.detailsTitle ?? 'Détails pratiques'}
-    storiesTitle={home?.storiesTitle ?? 'Découvrez leurs histoires'}
-    storiesLinkLabel={home?.storiesLinkLabel ?? 'Découvrir la galerie'}
+    stepsTitle={serviceSettings?.stepsTitle ?? t.stepsTitle}
+    formulesTitle={serviceSettings?.formulesTitle ?? t.formulesTitle}
+    detailsTitle={serviceSettings?.detailsTitle ?? t.detailsTitle}
+    storiesTitle={home?.storiesTitle ?? t.storiesTitle}
+    storiesLinkLabel={home?.storiesLinkLabel ?? t.storiesLink}
     galleries={galleries}
     carouselPaintings={carouselPaintings?.length ? carouselPaintings : undefined}
-    pricePrefix={serviceSettings?.pricePrefix ?? 'À partir de'}
-    includesLabel={serviceSettings?.includesLabel ?? 'Comprend :'}
-    ctaTitle={previewGlobal?.ctaTitle ?? 'Une question ?'}
+    pricePrefix={serviceSettings?.pricePrefix ?? t.priceFrom}
+    includesLabel={serviceSettings?.includesLabel ?? t.includesLabel}
+    ctaTitle={previewGlobal?.ctaTitle ?? t.ctaQuestion}
     ctaSubtitle={previewGlobal?.ctaSubtitle}
-    ctaButtonLabel={previewGlobal?.ctaButtonLabel ?? 'Parlons de votre projet'}
+    ctaButtonLabel={previewGlobal?.ctaButtonLabel ?? t.ctaButton}
     previewGlobal={previewGlobal}
     previewPages={previewPages}
     previewServices={previewServices}
+    locale={previewLocale}
   />
 ) : (
 <Base
@@ -176,6 +190,7 @@ const pageHero = page ? (mediaUrl(page.heroImage) ?? undefined) : undefined;
   previewGlobal={previewGlobal}
   previewPages={previewPages}
   previewServices={previewServices}
+  locale={previewLocale}
 >
   {view.kind === 'home' && home && (
     <>
@@ -207,52 +222,53 @@ const pageHero = page ? (mediaUrl(page.heroImage) ?? undefined) : undefined;
         )}
       </section>
       {home.subtitle && (
-        <section aria-label={home.storiesTitle ?? 'Galerie'} class="mx-auto max-w-[60.75rem] text-center">
+        <section aria-label={home.storiesTitle ?? t.galleryHeading} class="mx-auto max-w-[60.75rem] text-center">
           <p class="text-[1rem] leading-[1.4]">{home.subtitle}</p>
         </section>
       )}
       {homeServices.length > 0 && (
-        <section aria-label={home.servicesTitle ?? 'Prestations'}>
-          <h2 class="section-title relative z-[1] -mb-[1.4rem] text-[3.5rem] leading-[1.05]">{home.servicesTitle ?? 'Prestations'}</h2>
+        <section aria-label={home.servicesTitle ?? t.servicesTitle}>
+          <h2 class="section-title relative z-[1] -mb-[1.4rem] text-[3.5rem] leading-[1.05]">{home.servicesTitle ?? t.servicesTitle}</h2>
           <div class="band bg-sage px-[calc(50vw_-_50%)] pt-12 pb-14">
             <ul class="grid justify-center items-stretch gap-6 p-0 m-0 list-none grid-cols-[repeat(auto-fit,minmax(min(16rem,100%),20rem))]">
               {homeServices.map((entry) => (
                 <li class="h-full">
-                  <ServiceCard service={entry} moreLabel={previewGlobal?.moreLabel ?? 'En savoir +'} />
+                  <ServiceCard service={entry} moreLabel={previewGlobal?.moreLabel ?? t.moreLabel} />
                 </li>
               ))}
             </ul>
           </div>
         </section>
       )}
-      <LivreOr testimonials={homeTestimonials} title={previewGlobal?.testimonialsTitle ?? "Les mots d'amour de nos mariés"} fallbackPaintings={homeFolderPaintings} />
+      <LivreOr testimonials={homeTestimonials} title={previewGlobal?.testimonialsTitle ?? t.testimonialsTitle} fallbackPaintings={homeFolderPaintings} />
       <CtaContact
-        title={previewGlobal?.ctaTitle ?? 'Une question ?'}
+        title={previewGlobal?.ctaTitle ?? t.ctaQuestion}
         subtitle={previewGlobal?.ctaSubtitle}
-        buttonLabel={previewGlobal?.ctaButtonLabel ?? 'Parlons de votre projet'}
-        buttonHref="/contact"
+        buttonLabel={previewGlobal?.ctaButtonLabel ?? t.ctaButton}
+        buttonHref={localePath(previewLocale, '/contact')}
       />
     </>
   )}
   {view.kind === 'contact' && (
     <>
-      <h1 class="section-title relative z-[1] -mb-[1.4rem] text-[2.5rem] md:text-[3.5rem] leading-[1.05]">{contact?.title ?? 'Contact'}</h1>
+      <h1 class="section-title relative z-[1] -mb-[1.4rem] text-[2.5rem] md:text-[3.5rem] leading-[1.05]">{contact?.title ?? t.contactHeading}</h1>
       {(contact?.fields ?? []).length > 0 ? (
         <ContactForm
           fields={contact?.fields ?? []}
           submitUrl={submitUrl}
-          submitLabel={contact?.submitLabel ?? 'Envoyer'}
+          submitLabel={contact?.submitLabel ?? t.submit}
           successMessage={contact?.successMessage}
+          locale={previewLocale}
         />
       ) : (
-        <p>Le formulaire est en cours de préparation — revenez bientôt.</p>
+        <p>{t.formPreparing}</p>
       )}
     </>
   )}
   {view.kind === 'gallery' && (
     <>
-      <h1 class="sr-only">{previewGlobal?.galleryTitle ?? 'Galerie'}</h1>
-      <MuseumWall rooms={mosaicRooms} />
+      <h1 class="sr-only">{previewGlobal?.galleryTitle ?? t.galleryHeading}</h1>
+      <MuseumWall rooms={mosaicRooms} locale={previewLocale} />
     </>
   )}
   {view.kind === 'slug' && !service && page && (
@@ -282,14 +298,17 @@ const pageHero = page ? (mediaUrl(page.heroImage) ?? undefined) : undefined;
   )}
   {view.kind === 'slug' && !service && !page && (
     <section>
-      <h1 class="mt-0 text-[2.5rem] leading-[1.05]">Page introuvable</h1>
-      <p>Cette page n'existe pas ou plus.</p>
+      <h1 class="mt-0 text-[2.5rem] leading-[1.05]">{t.pageNotFoundHeading}</h1>
+      <p>{t.pageNotFoundBody}</p>
     </section>
   )}
 </Base>
 )}
 
 <script>
+  import { stringsFor } from '../lib/i18n';
+
+  const previewStrings = stringsFor(document.documentElement.lang);
   // Stay in preview while navigating: same-origin links are rerouted
   // through /preview so the next page renders the draft too. The secret
   // is read from the current URL (never baked into the HTML). Hash-only,
@@ -316,7 +335,7 @@ const pageHero = page ? (mediaUrl(page.heroImage) ?? undefined) : undefined;
         HTMLButtonElement | HTMLInputElement
       >('button[type="submit"], input[type="submit"]')) {
         button.disabled = true;
-        button.title = 'Désactivé en prévisualisation';
+        button.title = previewStrings.previewDisabled;
       }
     }
   }

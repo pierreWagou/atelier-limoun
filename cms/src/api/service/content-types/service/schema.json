@@ -13,15 +13,30 @@
     "title": {
       "type": "string",
       "required": true,
-      "description": "Nom de la prestation : titre de la page (H1) et de l'onglet."
+      "description": "Nom de la prestation : titre de la page (H1) et de l'onglet.",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
     },
     "navLabel": {
       "type": "string",
-      "description": "Texte court affiché dans le menu, ex : Papeterie. Laisser vide reprend le titre."
+      "description": "Texte court affiché dans le menu, ex : Papeterie. Laisser vide reprend le titre.",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
     },
     "cardTitle": {
       "type": "string",
-      "description": "Titre affiché sur la carte d'accueil. Laisser vide reprend le libellé du menu, puis le titre de la page."
+      "description": "Titre affiché sur la carte d'accueil. Laisser vide reprend le libellé du menu, puis le titre de la page.",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
     },
     "order": {
       "type": "integer",
@@ -32,19 +47,39 @@
       "type": "uid",
       "targetField": "title",
       "required": true,
-      "description": "Adresse de la page (…/toiles). Généré depuis le titre — ne plus modifier après publication : casserait les liens et le référencement."
+      "description": "Adresse de la page (…/toiles). Généré depuis le titre — ne plus modifier après publication : casserait les liens et le référencement.",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
     },
     "intro": {
       "type": "richtext",
-      "description": "Texte de présentation sous le titre de la page. Les notes entre ~~tildes~~ restent privées."
+      "description": "Texte de présentation sous le titre de la page. Les notes entre ~~tildes~~ restent privées.",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
     },
     "excerpt": {
       "type": "text",
-      "description": "Courte description affichée sur la carte d'accueil."
+      "description": "Courte description affichée sur la carte d'accueil.",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
     },
     "kicker": {
       "type": "string",
-      "description": "Petite phrase au-dessus du titre sur la carte d'accueil, ex : Live painting — commandes."
+      "description": "Petite phrase au-dessus du titre sur la carte d'accueil, ex : Live painting — commandes.",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
     },
     "heroImage": {
       "type": "media",
@@ -55,19 +90,34 @@
       "type": "component",
       "repeatable": true,
       "component": "service.step",
-      "description": "Étapes du Fonctionnement, dans l'ordre d'affichage (glisser pour réordonner)."
+      "description": "Étapes du Fonctionnement, dans l'ordre d'affichage (glisser pour réordonner).",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
     },
     "formules": {
       "type": "component",
       "repeatable": true,
       "component": "service.formule",
-      "description": "Cartes de prix, dans l'ordre d'affichage."
+      "description": "Cartes de prix, dans l'ordre d'affichage.",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
     },
     "details": {
       "type": "component",
       "repeatable": true,
       "component": "service.detail",
-      "description": "Points pratiques affichés sous les formules, dans l'ordre (glisser pour réordonner)."
+      "description": "Points pratiques affichés sous les formules, dans l'ordre (glisser pour réordonner).",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
     },
     "folder": {
       "type": "string",
@@ -80,11 +130,21 @@
     },
     "seoTitle": {
       "type": "string",
-      "description": "Titre pour l'onglet et Google, sans le nom du site (ajouté automatiquement). Vide = libellé du menu."
+      "description": "Titre pour l'onglet et Google, sans le nom du site (ajouté automatiquement). Vide = libellé du menu.",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
     },
     "seoDescription": {
       "type": "text",
-      "description": "Description pour Google et les réseaux sociaux (environ 150 caractères). Vide = texte de la carte d'accueil."
+      "description": "Description pour Google et les réseaux sociaux (environ 150 caractères). Vide = texte de la carte d'accueil.",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
     },
     "seoImage": {
       "type": "media",
@@ -94,7 +154,17 @@
     "seoNoIndex": {
       "type": "boolean",
       "default": false,
-      "description": "Cochez pour empêcher l'indexation de cette page par les moteurs de recherche."
+      "description": "Cochez pour empêcher l'indexation de cette page par les moteurs de recherche.",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
+    }
+  },
+  "pluginOptions": {
+    "i18n": {
+      "localized": true
     }
   }
 }

@@ -968,6 +968,526 @@ async function seedTestimonials({ strapi }: { strapi: Core.Strapi }) {
   return true;
 }
 
+// --- English localizations -------------------------------------------------
+// Every localized entry gets an English version on boot: seeded strings are
+// translated via EN_TRANSLATIONS, anything the owner wrote since is copied
+// verbatim as a placeholder for her to correct in the admin. Entries that
+// already have an English localization are never touched again.
+
+const EN_LOCALE_CODE = 'en';
+
+// Exact FR -> EN copy for every seeded string (plus the current owner copy,
+// so today's prod content ships translated, not placeholdered).
+const EN_TRANSLATIONS: Record<string, string> = {
+  // Global
+  'Créations artisanales': 'Handmade creations',
+  'Tous droits réservés': 'All rights reserved',
+  Galerie: 'Gallery',
+  'Galerie — Peintures et Papeteries de Mariage': 'Gallery — Wedding Paintings & Stationery',
+  'Découvrez les peintures réalisées en direct et les papeteries de mariage sur mesure créées par Atelier Limoun.':
+    'Discover the paintings created live and the bespoke wedding stationery created by Atelier Limoun.',
+  'Une question ?': 'A question?',
+  "J'ai hâte d'en savoir plus sur votre histoire\net de découvrir ce que nous pourrions imaginer ensemble !":
+    "I'd love to hear more about your story\nand discover what we could create together!",
+  'Parlons de votre projet': "Let's talk about your project",
+  'En savoir +': 'Learn more',
+  'En savoir plus': 'Learn more',
+  "Les mots d'amour de nos mariés": 'Kind words from our couples',
+  // Home
+  'Créations artisanales sur mesure': 'Bespoke handmade creations',
+  "<p>Bienvenue à l'Atelier Limoun. Découvrez nos créations et notre galerie.</p>":
+    '<p>Welcome to Atelier Limoun. Discover our creations and our gallery.</p>',
+  "<p>Des toiles réalisées en live painting ou dans mon atelier aux papeteries illustrées sur mesure, j'imagine des créations uniques, pensées pour raconter votre histoire et en conserver les plus beaux souvenirs.</p>":
+    '<p>From live-painted canvases and atelier pieces to bespoke illustrated stationery, I imagine unique creations designed to tell your story and preserve its most beautiful memories.</p>',
+  'Donner vie à votre plus belle histoire': 'Bringing your most beautiful story to life',
+  'Donnons vie à votre plus belle histoire': 'Bringing your most beautiful story to life',
+  'Basée en Provence — disponible partout': 'Based in Provence — available everywhere',
+  "Basée en Provence — Disponible en France et à l'étranger":
+    'Based in Provence — available across France and abroad',
+  Prestations: 'Services',
+  'Découvrez leurs histoires': 'Discover their stories',
+  'Découvrir la galerie': 'Discover the gallery',
+  Accueil: 'Home',
+  'Peinture et Papeterie de Mariage sur Mesure': 'Wedding Painting & Bespoke Stationery',
+  'Peinture et papeterie de mariage sur mesure en Provence : des créations uniques, pensées pour raconter votre histoire.':
+    'Wedding live painting and bespoke stationery in Provence: unique creations crafted to tell your story.',
+  // Service settings
+  Fonctionnement: 'How it works',
+  Formules: 'Packages',
+  'Détails pratiques': 'Practical details',
+  'À partir de': 'From',
+  'Comprend :': 'Includes:',
+  // Contact
+  'Parlez-moi de votre projet': 'Tell me about your project',
+  Prénom: 'First name',
+  Nom: 'Last name',
+  'Numéro de téléphone': 'Phone number',
+  'Numéro de tél (facultatif)': 'Phone number (optional)',
+  'Date du mariage': 'Wedding date',
+  'Lieu du mariage': 'Wedding location',
+  'Votre projet': 'Your project',
+  'Parlez-moi de vos idées et envies': 'Tell me about your ideas and wishes',
+  'Peinture\nLive-painting|live-painting\nPeinture en atelier|atelier\nAutre|autre-peinture\nPapeterie\nIllustration unique|illustration\nFaire-part|faire-part\nPapeterie complète|complete\nAutre|autre-papeterie':
+    'Painting\nLive painting|live-painting\nStudio painting|atelier\nOther|autre-peinture\nStationery\nUnique illustration|illustration\nInvitation|faire-part\nFull stationery suite|complete\nOther|autre-papeterie',
+  Envoyer: 'Send',
+  'Contact — Devis Peinture et Papeterie de Mariage':
+    'Contact — Wedding Painting & Stationery Quotes',
+  'Une question, un devis ? Écrivez à Atelier Limoun pour votre toile de mariage peinte en direct ou votre papeterie de mariage sur mesure.':
+    'A question or a quote request? Write to Atelier Limoun about your live wedding painting or bespoke stationery.',
+  'Merci de votre confiance ! Votre demande a bien été confirmée et je reviens vers vous rapidement.':
+    'Thank you for your trust! Your request has been confirmed and I will get back to you shortly.',
+  'Atelier Limoun — Demande': 'Atelier Limoun — Enquiry',
+  'Merci pour votre message ! Je l’ai bien reçu — je reviens vers vous sous 2–3 jours ouvrés.':
+    'Thank you for your message! I have received it — I will get back to you within 2–3 business days.',
+  'Vous pouvez répondre directement à cet email pour ajouter des précisions.\n\nÀ très vite,\nAtelier Limoun':
+    'You can reply directly to this email to add any details.\n\nSee you soon,\nAtelier Limoun',
+  // Pages (demo + owner titles)
+  'À propos': 'About',
+  'Mentions légales': 'Legal notice',
+  "<p>Page de démonstration. Éditez-la depuis l'admin du CMS.</p>":
+    '<p>Demo page. Edit it from the CMS admin.</p>',
+  '<p>Page de démonstration. Éditez-la depuis l’admin du CMS.</p>':
+    '<p>Demo page. Edit it from the CMS admin.</p>',
+  'Faisons connaissance': 'Getting to know each other',
+  // Services — shared copy
+  'Premier contact': 'First contact',
+  'Parlez-nous de votre projet et de vos envies.': 'Tell us about your project and your wishes.',
+  Croquis: 'Sketch',
+  'Nous préparons une esquisse sur mesure.': 'We prepare a bespoke sketch.',
+  Réalisation: 'Creation',
+  'La toile prend vie dans notre atelier.': 'The canvas comes to life in our studio.',
+  Livraison: 'Delivery',
+  'Votre toile, prête à accrocher.': 'Your canvas, ready to hang.',
+  'Sur devis': 'On quotation',
+  Atelier: 'Studio',
+  'Création en direct lors de votre événement.': 'Created live during your event.',
+  'Commande sur mesure réalisée à l’atelier.': 'Bespoke commission made in the studio.',
+  Délais: 'Timelines',
+  'Comptez quelques semaines entre la commande et la livraison.':
+    'Allow a few weeks between ordering and delivery.',
+  'Remise en main propre en Provence ou envoi soigné partout ailleurs.':
+    'Hand-delivered in Provence, or carefully shipped anywhere else.',
+  Maquette: 'Mock-up',
+  'Nous préparons une maquette personnalisée.': 'We prepare a personalised mock-up.',
+  Impression: 'Printing',
+  'Impression soignée sur papier de qualité.': 'Careful printing on quality paper.',
+  'Votre papeterie, prête à envoyer.': 'Your stationery, ready to send.',
+  Essentiel: 'Essential',
+  'Faire-part seul, design sur mesure.': 'Invitation only, bespoke design.',
+  'Faire-part + suite': 'Invitation + suite',
+  'Faire-part, menus et marque-places assortis.': 'Matching invitations, menus and place cards.',
+  'Jour J complet': 'Complete wedding-day suite',
+  'Toute la papeterie du mariage, du faire-part aux remerciements.':
+    'All your wedding stationery, from the invitation to the thank-you cards.',
+  'Prévoyez deux mois avant le jour J pour la création et l’impression.':
+    'Allow two months before the big day for creation and printing.',
+  Tarifs: 'Prices',
+  'Chaque projet est sur mesure : demandez un devis détaillé.':
+    'Every project is bespoke: request a detailed quote.',
+  Réservation: 'Booking',
+  'Les réservations sont confirmées une fois le devis signé et après versement d’un acompte.':
+    'Bookings are confirmed once the quote is signed and a deposit paid.',
+  'Délais et livraison': 'Timelines and delivery',
+  'Après le mariage, je travaille votre toile en atelier, je précise les détails et assure la cohérence de votre œuvre. J’applique un vernis et vous expédie la toile dans un délai de 6 à 8 semaines après la prestation.':
+    'After the wedding, I work on your canvas in the studio, refining the details and ensuring the coherence of the piece. I apply a varnish and ship your canvas within 6 to 8 weeks after the event.',
+  'Déplacement et hébergement': 'Travel and accommodation',
+  'Les frais de déplacements sont à la charge du client.\n\nAu-delà de 50km autour de l’atelier (Vaucluse), un hébergement est à prévoir et sera ajouté aux frais de déplacements.':
+    'Travel costs are the client’s responsibility.\n\nBeyond 50km from the studio (Vaucluse), accommodation must be provided and will be added to the travel costs.',
+  'Les aquarelles sont imprimées chez un imprimeur provençal sur du papier de haute qualité.':
+    'The watercolours are printed by a Provençal printer on high-quality paper.',
+  'Les tarifs varient en fonction du nombre d’illustrations, d’éléments de papeterie différents et de la quantité d’éléments à imprimer.\n\nTarifs exprimés en euros nets. TVA non applicable, article 293 B du CGI.':
+    'Prices vary according to the number of illustrations, different stationery items and quantities to print.\n\nPrices in euros net. VAT not applicable, article 293 B of the French tax code.',
+  // Services — toiles
+  Toiles: 'Paintings',
+  'Une toile créée en direct, sous vos yeux et ceux de vos invités.':
+    'A canvas created live, before your eyes and those of your guests.',
+  'Peinture de Mariage en Direct — Toile Personnalisée': 'Live Wedding Painting — Bespoke Canvas',
+  'Une toile peinte en direct le jour de votre mariage, sous vos yeux et ceux de vos invités : un souvenir unique créé sur mesure.':
+    'A canvas painted live on your wedding day, before your eyes and those of your guests: a unique, bespoke keepsake.',
+  'Live painting — commandes': 'Live painting — commissions',
+  "Conservez l'émotion d'un instant unique.": 'Keep the emotion of a unique moment.',
+  'Regardez votre souvenir prendre vie sous vos yeux et ceux de vos invités.\nVotre toile peut aussi être réalisée dans l’intimité de mon atelier.':
+    'Watch your memory come to life before your eyes and those of your guests.\nYour canvas can also be created in the privacy of my studio.',
+  // Services — papeterie
+  'Papeterie de mariage': 'Wedding stationery',
+  Papeterie: 'Stationery',
+  'Faire-part et papeterie de mariage, dessinés sur mesure.':
+    'Wedding invitations and stationery, designed bespoke.',
+  'Papeterie de Mariage sur Mesure — Faire-part Illustré':
+    'Bespoke Wedding Stationery — Illustrated Invitation',
+  'Faire-part et papeterie de mariage sur mesure, illustrés à la main pour raconter votre histoire : invitations, menus et marque-places assortis.':
+    'Bespoke wedding invitations and stationery, hand-illustrated to tell your story: invitations, menus and matching place cards.',
+  'Faire-part — sur mesure': 'Invitation — bespoke',
+  'Créez une papeterie à votre image': 'Create stationery that looks like you',
+  'De l’illustration unique à la papeterie complète, chaque création est pensée sur mesure autour de votre univers.':
+    'From a single illustration to a complete stationery suite, every creation is thoughtfully designed around your world.',
+  // Testimonials (demo)
+  'Une toile magnifique, merci !': 'A magnificent canvas, thank you!',
+  'Un moment inoubliable pendant notre mariage.': 'An unforgettable moment during our wedding.',
+  'Nous la regardons chaque jour avec bonheur.': 'We look at it every day with joy.',
+  'Une papeterie à notre image, merci !': 'Stationery that looks like us, thank you!',
+  'Des détails que nos invités ont adorés.': 'Details our guests loved.',
+  'Tout était parfait, du début à la fin.': 'Everything was perfect, from start to finish.',
+  // Testimonials (owner)
+  'Merci beaucoup Chloé pour cette magnifique toile. Un souvenir unique, qui nous fait sourire tous les jours.':
+    'Thank you so much Chloé for this magnificent canvas. A unique keepsake that makes us smile every day.',
+  "Un grand merci à Chloé qui, grâce à son talent, a retranscrit l'émotion de ce moment très précieux pour nous.":
+    'A big thank you to Chloé who, thanks to her talent, captured the emotion of this very precious moment for us.',
+  'Grâce à sa large palette de compétences, Chloé a sublimé nos faire-part et réalisé de magnifiques aquarelles mettant en image avec justesse les émotions du jour J.':
+    'Thanks to her wide range of skills, Chloé elevated our invitations and created magnificent watercolours that aptly captured the emotions of the big day.',
+  'Sakina et Nicolas - mai 2026': 'Sakina and Nicolas — May 2026',
+  'Julie et Thomas - décembre 2026': 'Julie and Thomas — December 2026',
+  // Gallery demo + owner paintings
+  'Exemple de galerie': 'Sample gallery',
+  'Un exemple de démonstration — remplacez-le depuis le CMS.':
+    'A demo example — replace it from the CMS.',
+  'Acrylique sur toile, 60 × 50 cm, réalisée en direct pendant la cérémonie':
+    'Acrylic on canvas, 60 × 50 cm, painted live during the ceremony',
+  'Huile sur toile, Lisbonne au coucher du soleil': 'Oil on canvas, Lisbon at sunset',
+  'Aquarelle et encre, balade au Japon': 'Watercolour and ink, a stroll in Japan',
+  'Toile de mariage réalisée en direct': 'Wedding canvas painted live',
+};
+
+// Localized slugs get natural English URLs; everything else keeps its slug.
+const EN_SLUG_OVERRIDES: Record<string, string> = {
+  toiles: 'paintings',
+  papeterie: 'stationery',
+  'a-propos': 'about',
+  'mentions-legales': 'legal-notice',
+  'exemple-de-galerie': 'sample-gallery',
+  galerie: 'gallery',
+};
+
+// Owner long-form pages: full translations keyed by French slug (the string
+// map above cannot hold these without brittleness). Owner corrects in admin.
+const EN_PAGE_OVERRIDES: Record<string, { title: string; content: string }> = {
+  'a-propos': {
+    title: 'Getting to know each other',
+    content:
+      "My journey has always been guided by curiosity and the desire to explore. Trained as an engineer, I evolved in varied worlds, from furniture design to robotic programming, via lighting creation. This multidisciplinary path taught me to imagine, experiment and bring ideas to life. But it is in artistic creation, through painting and drawing, that I now find the most meaning and fulfilment.\n\nIt was while helping organise a friend's wedding that I discovered a world that immediately touched me. By creating his invitations and watercolour illustrations, I became aware of the place creation can take in such special moments. Little by little, the desire to make it my profession imposed itself, until Atelier Limoun was born. Located in Provence, this atelier bears a Provençal name, where « limoun » means lemon — a nod to my roots and to the gentleness of this region. Behind each creation there is a single person, a sensitivity, and the desire to put my artistic eye at the service of your stories.\n\nToday, I create unique wedding memories, striving to faithfully capture the atmosphere of each union. I love taking the time to observe, understand and translate these emotions, with particular attention to realism and finesse of detail. From the versatility of acrylic to the delicacy of watercolour, each technique offers me a singular way to tell your story.",
+  },
+  'mentions-legales': {
+    title: 'Legal notice',
+    content:
+      '1. Site publisher\n\nThis site is published by:\n\nChloé GRIPPI, sole trader (EI), trading as Atelier Limoun.\n\nBusiness address:\n1083 route de Robion\n84300 CAVAILLON\n\nSIREN: 133760587\n\nSIRET: 13376058700013\n\nEmail: contact@atelierlimoun.fr\n\nActivity: artistic services and bespoke creations in the wedding industry, notably live painting, studio painting, illustration and graphic creation.\n\n2. VAT\n\nVAT not applicable, article L. 223-3 of the French General Tax Code on taxes on goods and services (CIBS).\n\n3. Professional insurance\n\n[Insurer name]\n\nPolicy no.: [XXXXXXXX]\n\nGeographical area covered: [XXXXXXXX]\n\n4. Host\n\nThis site is hosted by:\nOVH SAS\n2 rue Kellermann\n59100 Roubaix\nFrance\n\nRCS Lille Métropole 424 761 419 00045\nhttps://www.ovhcloud.com/fr/\n\n5. Intellectual property\n\nAll elements on this site, in particular texts, photographs, illustrations, graphic creations, logos, images and visual elements, are protected by intellectual property law.\n\nUnless otherwise stated, the texts, illustrations, graphic creations and works presented on this site are protected by intellectual property rights and belong to Chloé GRIPPI or are used with the authorisation of their rights holders.\n\nPhotographs and other content belonging to third parties remain the property of their authors or rights holders. Their reproduction or reuse without authorisation is prohibited.',
+  },
+};
+
+// Mirror of the schemas' localized attributes (keep in sync with
+// pluginOptions.i18n.localized in cms/src/api/*/schema.json).
+const LOCALIZED_FIELDS: Record<string, string[]> = {
+  'api::contact.contact': [
+    'title',
+    'submitLabel',
+    'successMessage',
+    'seoTitle',
+    'seoDescription',
+    'seoNoIndex',
+  ],
+  'api::gallery.gallery': ['title', 'slug', 'description'],
+  'api::global.global': [
+    'tagline',
+    'address',
+    'footerText',
+    'galleryTitle',
+    'gallerySeoTitle',
+    'gallerySeoDescription',
+    'ctaTitle',
+    'ctaButtonLabel',
+    'ctaSubtitle',
+    'moreLabel',
+    'testimonialsTitle',
+  ],
+  'api::home.home': [
+    'title',
+    'subtitle',
+    'intro',
+    'heroBaseline',
+    'heroTitle',
+    'servicesTitle',
+    'storiesTitle',
+    'storiesLinkLabel',
+    'seoTitle',
+    'seoDescription',
+    'seoNoIndex',
+  ],
+  'api::page.page': [
+    'title',
+    'navLabel',
+    'slug',
+    'content',
+    'seoTitle',
+    'seoDescription',
+    'seoNoIndex',
+  ],
+  'api::painting.painting': ['title', 'description'],
+  'api::service-setting.service-setting': [
+    'stepsTitle',
+    'formulesTitle',
+    'detailsTitle',
+    'pricePrefix',
+    'includesLabel',
+  ],
+  'api::service.service': [
+    'title',
+    'navLabel',
+    'cardTitle',
+    'slug',
+    'intro',
+    'excerpt',
+    'kicker',
+    'seoTitle',
+    'seoDescription',
+    'seoNoIndex',
+  ],
+  'api::stationery.stationery': ['title'],
+  'api::testimonial.testimonial': ['quote', 'author'],
+  'api::wedding.wedding': ['title', 'place'],
+};
+
+// Component attributes copied (and string-translated) into the English
+// entry; populated components carry no __component marker outside dynamic
+// zones, so they are listed explicitly per type.
+const COMPONENT_FIELDS: Record<string, string[]> = {
+  'api::contact.contact': ['fields', 'acknowledgementEmail'],
+  'api::global.global': ['socialLinks'],
+  'api::service.service': ['steps', 'formules', 'details'],
+};
+
+type DocRecord = Record<string, unknown>;
+
+interface DocumentsService {
+  findMany(params: DocRecord): Promise<DocRecord[]>;
+  findOne(params: DocRecord): Promise<DocRecord | null>;
+  findFirst(params: DocRecord): Promise<DocRecord | null>;
+  create(params: DocRecord): Promise<DocRecord>;
+  update(params: DocRecord): Promise<unknown>;
+  publish(params: DocRecord): Promise<unknown>;
+}
+
+function docsOf(strapi: Core.Strapi, uid: string): DocumentsService {
+  return strapi.documents(uid as never) as unknown as DocumentsService;
+}
+
+function isMediaFile(value: unknown): value is DocRecord {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    typeof (value as DocRecord).url === 'string' &&
+    typeof (value as DocRecord).mime === 'string'
+  );
+}
+
+function mediaRef(file: DocRecord): string | number | undefined {
+  return (file.id as string | number | undefined) ?? (file.documentId as string | undefined);
+}
+
+// Deep-copy a populated value for the English entry: strings go through the
+// translation map, media files become bare references, ids/timestamps drop.
+function localizeValue(value: unknown): unknown {
+  if (typeof value === 'string') return EN_TRANSLATIONS[value] ?? value;
+  if (Array.isArray(value)) return value.map(localizeValue);
+  if (isMediaFile(value)) return mediaRef(value);
+  if (typeof value === 'object' && value !== null) {
+    const out: DocRecord = {};
+    for (const [key, entry] of Object.entries(value as DocRecord)) {
+      if (
+        key === 'id' ||
+        key === 'documentId' ||
+        key === 'createdAt' ||
+        key === 'updatedAt' ||
+        key === 'publishedAt' ||
+        key === 'locale' ||
+        key === 'localizations'
+      ) {
+        continue;
+      }
+      out[key] = localizeValue(entry);
+    }
+    return out;
+  }
+  return value;
+}
+
+interface LocalesService {
+  find(): Promise<Array<{ code: string }>>;
+  create(data: { code: string; name: string }): Promise<unknown>;
+  getDefaultLocale(): Promise<string | null>;
+  setDefaultLocale(data: { code: string }): Promise<unknown>;
+}
+
+// Runs before any seeding: on a fresh database Strapi auto-creates an 'en'
+// default locale, which would label the French demo seed as English. Pin
+// fr-FR as default (no-op where it already is, e.g. production), then make
+// sure the English locale exists for seedLocalizations.
+async function ensureLocales({ strapi }: { strapi: Core.Strapi }) {
+  const locales = strapi.service('plugin::i18n.locales') as unknown as LocalesService;
+  const existing = await locales.find();
+  if (!existing.some((locale) => locale.code === 'fr-FR')) {
+    await locales.create({ code: 'fr-FR', name: 'French (France)' });
+  }
+  if ((await locales.getDefaultLocale()) !== 'fr-FR') {
+    await locales.setDefaultLocale({ code: 'fr-FR' });
+    strapi.log.info('French locale set as default');
+  }
+  if (!existing.some((locale) => locale.code === EN_LOCALE_CODE)) {
+    await locales.create({ code: EN_LOCALE_CODE, name: 'English (English)' });
+    strapi.log.info('English locale created');
+  }
+}
+
+async function createEnglishVersion(strapi: Core.Strapi, uid: string, source: DocRecord) {
+  const data: DocRecord = {};
+  const fields = [...(LOCALIZED_FIELDS[uid] ?? []), ...(COMPONENT_FIELDS[uid] ?? [])];
+  for (const key of fields) {
+    if (key in source) data[key] = localizeValue(source[key]);
+  }
+  if (typeof data.slug === 'string' && EN_SLUG_OVERRIDES[data.slug]) {
+    data.slug = EN_SLUG_OVERRIDES[data.slug];
+  }
+  if (uid === 'api::page.page' && typeof source.slug === 'string') {
+    const override = EN_PAGE_OVERRIDES[source.slug];
+    if (override) {
+      data.title = override.title;
+      data.content = override.content;
+    }
+  }
+
+  // Locale versions share the source documentId: create under it with
+  // locale 'en' (bare creates make orphan documents instead). Only
+  // localized fields are sent — publishing copies every shared field
+  // (media, relations, order…) from the French sibling, same documentId.
+  data.documentId = source.documentId;
+  const docs = docsOf(strapi, uid);
+  await docs.create({ data, locale: EN_LOCALE_CODE });
+  if (source.publishedAt) {
+    await docs.publish({ documentId: source.documentId, locale: EN_LOCALE_CODE });
+  }
+}
+
+async function hasEnglishVersion(
+  strapi: Core.Strapi,
+  uid: string,
+  documentId: string,
+): Promise<boolean> {
+  const docs = docsOf(strapi, uid);
+  const published = await docs.findOne({ documentId, locale: EN_LOCALE_CODE, status: 'published' });
+  if (published) return true;
+  const draft = await docs.findOne({ documentId, locale: EN_LOCALE_CODE, status: 'draft' });
+  return Boolean(draft);
+}
+
+async function ensureTypeLocalizations(
+  strapi: Core.Strapi,
+  uid: string,
+  populate: DocRecord,
+  single = false,
+) {
+  const docs = docsOf(strapi, uid);
+  const sources = single
+    ? [await docs.findFirst({ status: 'published', populate })].filter(Boolean)
+    : await docs.findMany({ status: 'published', populate, limit: 500 });
+  for (const source of sources as DocRecord[]) {
+    if (!source.documentId) continue;
+    try {
+      if (await hasEnglishVersion(strapi, uid, source.documentId as string)) continue;
+      await createEnglishVersion(strapi, uid, source);
+    } catch (err) {
+      strapi.log.warn(
+        `Skipping English localization for ${uid} ${String(source.documentId)}: ${(err as Error).message}`,
+      );
+    }
+  }
+}
+
+async function seedLocalizations({ strapi }: { strapi: Core.Strapi }) {
+  try {
+    // Relations (painting -> wedding etc.) resolve per-locale by shared
+    // documentId at publish time, so no manual wiring is needed.
+    await ensureTypeLocalizations(strapi, 'api::wedding.wedding', {
+      localizations: true,
+      paintings: true,
+      stationeries: true,
+    });
+    await ensureTypeLocalizations(strapi, 'api::painting.painting', {
+      image: true,
+      wedding: true,
+      localizations: true,
+    });
+    await ensureTypeLocalizations(strapi, 'api::stationery.stationery', {
+      image: true,
+      wedding: true,
+      localizations: true,
+    });
+
+    await ensureTypeLocalizations(strapi, 'api::gallery.gallery', {
+      coverImage: true,
+      gallery: true,
+      localizations: true,
+    });
+    await ensureTypeLocalizations(
+      strapi,
+      'api::home.home',
+      {
+        heroImage: true,
+        seoImage: true,
+        localizations: true,
+      },
+      true,
+    );
+    await ensureTypeLocalizations(
+      strapi,
+      'api::global.global',
+      {
+        socialLinks: true,
+        logo: true,
+        defaultSeoImage: true,
+        localizations: true,
+      },
+      true,
+    );
+    await ensureTypeLocalizations(
+      strapi,
+      'api::contact.contact',
+      {
+        fields: true,
+        acknowledgementEmail: true,
+        seoImage: true,
+        localizations: true,
+      },
+      true,
+    );
+    await ensureTypeLocalizations(
+      strapi,
+      'api::service-setting.service-setting',
+      {
+        localizations: true,
+      },
+      true,
+    );
+    await ensureTypeLocalizations(strapi, 'api::page.page', {
+      heroImage: true,
+      seoImage: true,
+      localizations: true,
+    });
+    await ensureTypeLocalizations(strapi, 'api::service.service', {
+      heroImage: true,
+      seoImage: true,
+      steps: true,
+      formules: true,
+      details: { populate: ['image'] },
+      localizations: true,
+    });
+    await ensureTypeLocalizations(strapi, 'api::testimonial.testimonial', {
+      image: true,
+      localizations: true,
+    });
+  } catch (err) {
+    // Localization must never kill the boot (same guard as the demo seed).
+    strapi.log.warn(`English localizations skipped: ${(err as Error).message}`);
+  }
+}
+
 const DEV_MCP_TOKEN_NAME = 'local-mcp';
 const DEV_MCP_TOKEN_VALUE = 'atelier-limoun-dev-mcp-token';
 
@@ -1094,7 +1614,9 @@ export default {
   async bootstrap({ strapi }: { strapi: Core.Strapi }) {
     await grantPublicRead({ strapi });
     await seedAdminUser({ strapi });
+    await ensureLocales({ strapi });
     await seedDemoContent({ strapi });
+    await seedLocalizations({ strapi });
     await seedDevMcpToken({ strapi });
     subscribePublishRebuild({ strapi });
     await announceBuild({ strapi });

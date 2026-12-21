@@ -8,11 +8,26 @@
     "title": {
       "type": "string",
       "required": true,
-      "description": "Nom de l'étape."
+      "description": "Nom de l'étape.",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
     },
     "text": {
       "type": "text",
-      "description": "Courte explication de l'étape."
+      "description": "Courte explication de l'étape.",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
+    }
+  },
+  "pluginOptions": {
+    "i18n": {
+      "localized": true
     }
   }
 }

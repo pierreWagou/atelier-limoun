@@ -31,12 +31,22 @@
     },
     "title": {
       "type": "string",
-      "description": "Titre libre de la pièce ; vide = le type s'affiche (ex : Faire-part)."
+      "description": "Titre libre de la pièce ; vide = le type s'affiche (ex : Faire-part).",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
     },
     "image": {
       "type": "media",
       "allowedTypes": ["images"],
       "description": "Photo de la pièce."
+    }
+  },
+  "pluginOptions": {
+    "i18n": {
+      "localized": true
     }
   }
 }

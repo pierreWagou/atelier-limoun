@@ -8,16 +8,31 @@
     "title": {
       "type": "string",
       "required": true,
-      "description": "Titre du point pratique, ex : Délais, Livraison."
+      "description": "Titre du point pratique, ex : Délais, Livraison.",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
     },
     "text": {
       "type": "richtext",
-      "description": "Texte du point pratique. Les notes entre ~~tildes~~ restent privées."
+      "description": "Texte du point pratique. Les notes entre ~~tildes~~ restent privées.",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
     },
     "image": {
       "type": "media",
       "allowedTypes": ["images"],
       "description": "Visuel facultatif du point pratique."
+    }
+  },
+  "pluginOptions": {
+    "i18n": {
+      "localized": true
     }
   }
 }

@@ -18,7 +18,12 @@
     },
     "tagline": {
       "type": "string",
-      "description": "Courte phrase d'ambiance ; sert aussi de description par défaut pour Google."
+      "description": "Courte phrase d'ambiance ; sert aussi de description par défaut pour Google.",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
     },
     "contactEmail": {
       "type": "email",
@@ -30,7 +35,12 @@
     },
     "address": {
       "type": "text",
-      "description": "Adresse affichée dans le pied de page ; aide le référencement local."
+      "description": "Adresse affichée dans le pied de page ; aide le référencement local.",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
     },
     "socialLinks": {
       "type": "component",
@@ -45,19 +55,39 @@
     },
     "footerText": {
       "type": "text",
-      "description": "Texte du pied de page, après le nom du site."
+      "description": "Texte du pied de page, après le nom du site.",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
     },
     "galleryTitle": {
       "type": "string",
-      "description": "Titre de la page Galerie et entrée du menu."
+      "description": "Titre de la page Galerie et entrée du menu.",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
     },
     "gallerySeoTitle": {
       "type": "string",
-      "description": "Titre de la page Galerie pour l'onglet et Google, sans le nom du site (ajouté automatiquement). Vide = titre de la galerie."
+      "description": "Titre de la page Galerie pour l'onglet et Google, sans le nom du site (ajouté automatiquement). Vide = titre de la galerie.",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
     },
     "gallerySeoDescription": {
       "type": "text",
-      "description": "Description de la page Galerie pour Google et les réseaux sociaux (environ 150 caractères)."
+      "description": "Description de la page Galerie pour Google et les réseaux sociaux (environ 150 caractères).",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
     },
     "defaultSeoImage": {
       "type": "media",
@@ -66,23 +96,53 @@
     },
     "ctaTitle": {
       "type": "string",
-      "description": "Titre du bandeau de contact affiché avant le pied de page."
+      "description": "Titre du bandeau de contact affiché avant le pied de page.",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
     },
     "ctaButtonLabel": {
       "type": "string",
-      "description": "Texte du bouton du bandeau de contact."
+      "description": "Texte du bouton du bandeau de contact.",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
     },
     "ctaSubtitle": {
       "type": "text",
-      "description": "Texte affiché sous le titre du bandeau de contact."
+      "description": "Texte affiché sous le titre du bandeau de contact.",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
     },
     "moreLabel": {
       "type": "string",
-      "description": "Texte des boutons des cartes d'accueil, ex : En savoir +."
+      "description": "Texte des boutons des cartes d'accueil, ex : En savoir +.",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
     },
     "testimonialsTitle": {
       "type": "string",
-      "description": "Titre de la section des témoignages (un cœur est ajouté automatiquement)."
+      "description": "Titre de la section des témoignages (un cœur est ajouté automatiquement).",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
+    }
+  },
+  "pluginOptions": {
+    "i18n": {
+      "localized": true
     }
   }
 }

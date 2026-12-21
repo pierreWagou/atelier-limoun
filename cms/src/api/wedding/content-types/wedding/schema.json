@@ -12,7 +12,12 @@
   "attributes": {
     "title": {
       "type": "string",
-      "description": "Nom des mariés, ex : Sophie & Marc."
+      "description": "Nom des mariés, ex : Sophie & Marc.",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
     },
     "date": {
       "type": "string",
@@ -20,7 +25,12 @@
     },
     "place": {
       "type": "string",
-      "description": "Lieu du mariage, ex : Provence."
+      "description": "Lieu du mariage, ex : Provence.",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
     },
     "stationeries": {
       "type": "relation",
@@ -33,6 +43,11 @@
       "relation": "oneToMany",
       "target": "api::painting.painting",
       "mappedBy": "wedding"
+    }
+  },
+  "pluginOptions": {
+    "i18n": {
+      "localized": true
     }
   }
 }

@@ -1,0 +1,154 @@
+---
+import Base from '../layouts/Base.astro';
+import { paintingsFromFiles } from '../lib/gallery';
+import { type Locale, localeOf, localePath, stringsFor } from '../lib/i18n';
+import { renderCmsContent } from '../lib/markdown';
+import { getCoverImages, getFolderFiles, getGlobal, getHome, getServices, getTestimonials, mediaAlt, mediaUrl, srcSetFor } from '../lib/strapi';
+import ArtWall from './ArtWall.astro';
+import CtaContact from './CtaContact.astro';
+import HeroImage from './HeroImage.astro';
+import LivreOr from './LivreOr.astro';
+import ServiceCard from './ServiceCard.astro';
+
+interface Props {
+  locale?: Locale;
+}
+
+const locale: Locale = Astro.props.locale ?? localeOf(Astro.currentLocale);
+const t = stringsFor(locale);
+const opts = { locale };
+
+const home = await getHome(opts);
+const services = await getServices(opts).catch(() => []);
+const global = await getGlobal(opts).catch(() => null);
+const hero = mediaUrl(home.heroImage);
+const logo = global?.logo ? mediaUrl(global.logo) : null;
+const title = home.title ?? 'Atelier Limoun';
+const heroTitle = home.heroTitle ?? home.title ?? 'Atelier Limoun';
+const baseline = home.heroBaseline;
+const intro = home.intro;
+const servicesTitle = home.servicesTitle ?? t.servicesTitle;
+const testimonialsTitle = global?.testimonialsTitle ?? t.testimonialsTitle;
+const testimonials = await getTestimonials(opts).catch(() => []);
+// Landing imagery comes from the service media folders (toiles, then
+// papeterie), oldest first, deduped by src.
+const folderFiles = await Promise.all(
+  ['toiles', 'papeterie'].map((folder) => getFolderFiles(folder, opts).catch(() => [])),
+);
+const seenSrcs = new Set<string>();
+const folderPaintings = paintingsFromFiles(folderFiles.flat(), title).filter((painting) => {
+  if (seenSrcs.has(painting.src)) return false;
+  seenSrcs.add(painting.src);
+  return true;
+});
+// Book photo pages fall back to folder photos when a testimonial has
+// none of its own.
+const fallbackPaintings = folderPaintings;
+// Book covers live in the media library as the two files named
+// exactly `front` and `back`. Missing on fresh DBs and seeded CI —
+// LivreOr falls back to its designed covers there.
+const { front: coverFront, back: coverBack } = await getCoverImages(opts).catch(() => ({
+  front: null,
+  back: null,
+}));
+const ctaTitle = global?.ctaTitle ?? t.ctaQuestion;
+const ctaSubtitle = global?.ctaSubtitle;
+const ctaButtonLabel = global?.ctaButtonLabel ?? t.ctaButton;
+const moreLabel = global?.moreLabel ?? t.moreLabel;
+const storiesTitle = home.storiesTitle ?? t.galleryHeading;
+// Art-wall hero (Ruth Griffioen inspiration): every service-folder photo
+// flattened into one full-bleed masonry wall linking to the gallery. No
+// text overlay. Empty folders fall back to the single hero image.
+const stageImages =
+  folderPaintings.length > 0
+    ? folderPaintings.map((painting) => ({
+        src: painting.thumbSrc ?? painting.src,
+        srcset: painting.srcset,
+        alt: painting.alt,
+      }))
+    : hero
+      ? [{ src: hero, srcset: srcSetFor(home.heroImage), alt: mediaAlt(home.heroImage, title) }]
+      : [];
+---
+
+<Base
+  title={home.seoTitle || t.homeSeoTitle}
+  description={home.seoDescription || t.homeSeoDescription}
+  image={mediaUrl(home.seoImage, 'large') ?? mediaUrl(home.heroImage, 'large')}
+  noindex={home.seoNoIndex}
+  locale={locale}
+>
+  {stageImages.length > 0 && (
+    <ArtWall
+      slot="wall"
+      images={stageImages}
+      title={heroTitle}
+      baseline={baseline}
+      logo={logo}
+      logoAlt={global?.siteName ?? 'Atelier Limoun'}
+    />
+  )}
+  {/* Hero split (image + text), mirroring the Penpot Hero band: the image
+      renders only once the owner sets a home heroImage in the CMS. */}
+  <section class="pt-12 pb-14">
+    <div
+      class:list={[
+        'mx-auto grid max-w-[60.75rem] items-center gap-6 md:gap-10',
+        hero ? 'grid-cols-1 md:grid-cols-[30rem_minmax(0,1fr)]' : 'grid-cols-1',
+      ]}
+    >
+      {
+        hero && (
+          <HeroImage
+            src={hero}
+            alt={mediaAlt(home.heroImage, title)}
+            width={home.heroImage?.width}
+            height={home.heroImage?.height}
+            srcset={srcSetFor(home.heroImage)}
+            sizes="(min-width: 768px) 30rem, 90vw"
+            eager
+          />
+        )
+      }
+      {/* Penpot hero band: desktop reads title → intro → baseline, mobile
+          title → baseline → intro (flex order below, DOM stays desktop). */}
+      <div class="min-w-0 flex flex-col gap-4">
+        <h1 class="m-0 text-hero">{heroTitle}</h1>
+        {intro && (
+          <div class="content order-3 md:order-2 text-[1rem] leading-[1.6]" set:html={renderCmsContent(intro)} />
+        )}
+        {baseline && (
+          <p class="order-2 md:order-3 m-0 text-[0.875rem] uppercase leading-snug tracking-[0.08em] text-taupe">
+            {baseline}
+          </p>
+        )}
+      </div>
+    </div>
+  </section>
+  {home.subtitle && (
+    <section aria-label={storiesTitle} class="mx-auto max-w-[60.75rem] text-center">
+      <p class="text-[1rem] leading-[1.4]">{home.subtitle}</p>
+    </section>
+  )}
+
+  {
+    services.length > 0 && (
+      <section aria-label={servicesTitle}>
+        <h2 class="section-title relative z-[1] -mb-[1.4rem] text-[3.5rem] leading-[1.05]">{servicesTitle}</h2>
+        <div class="band bg-sage px-[calc(50vw_-_50%)] pt-12 pb-14">
+          <ul class="grid justify-center items-stretch gap-6 p-0 m-0 list-none grid-cols-[repeat(auto-fit,minmax(min(16rem,100%),20rem))]">
+            {services.map((service) => (
+              <li class="h-full">
+                <ServiceCard service={service} moreLabel={moreLabel} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+    )
+  }
+
+  <LivreOr testimonials={testimonials} title={testimonialsTitle} coverFront={coverFront} coverBack={coverBack} fallbackPaintings={fallbackPaintings} />
+
+  <CtaContact title={ctaTitle} subtitle={ctaSubtitle} buttonLabel={ctaButtonLabel} buttonHref={localePath(locale, '/contact')} />
+</Base>

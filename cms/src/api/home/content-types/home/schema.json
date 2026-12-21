@@ -13,11 +13,21 @@
     "title": {
       "type": "string",
       "required": true,
-      "description": "Nom de l'accueil pour l'onglet du navigateur (le grand titre visible se règle dans heroTitle)."
+      "description": "Nom de l'accueil pour l'onglet du navigateur (le grand titre visible se règle dans heroTitle).",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
     },
     "subtitle": {
       "type": "text",
-      "description": "Phrase affichée sous le grand titre sur la page d'accueil."
+      "description": "Phrase affichée sous le grand titre sur la page d'accueil.",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
     },
     "heroImage": {
       "type": "media",
@@ -27,35 +37,75 @@
     },
     "intro": {
       "type": "richtext",
-      "description": "Paragraphe de présentation sous le titre. Les notes entre ~~tildes~~ restent privées."
+      "description": "Paragraphe de présentation sous le titre. Les notes entre ~~tildes~~ restent privées.",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
     },
     "heroBaseline": {
       "type": "string",
-      "description": "Petite phrase sous l'intro, ex : Basée en Provence — disponible partout."
+      "description": "Petite phrase sous l'intro, ex : Basée en Provence — disponible partout.",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
     },
     "heroTitle": {
       "type": "string",
-      "description": "Grand titre visible en haut de l'accueil."
+      "description": "Grand titre visible en haut de l'accueil.",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
     },
     "servicesTitle": {
       "type": "string",
-      "description": "Titre de la section des prestations sur l'accueil."
+      "description": "Titre de la section des prestations sur l'accueil.",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
     },
     "storiesTitle": {
       "type": "string",
-      "description": "Titre de la section galerie sur l'accueil."
+      "description": "Titre de la section galerie sur l'accueil.",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
     },
     "storiesLinkLabel": {
       "type": "string",
-      "description": "Texte du lien vers la galerie complète."
+      "description": "Texte du lien vers la galerie complète.",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
     },
     "seoTitle": {
       "type": "string",
-      "description": "Titre pour l'onglet et Google, sans le nom du site (ajouté automatiquement)."
+      "description": "Titre pour l'onglet et Google, sans le nom du site (ajouté automatiquement).",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
     },
     "seoDescription": {
       "type": "text",
-      "description": "Description de l'accueil pour Google et les réseaux sociaux (environ 150 caractères)."
+      "description": "Description de l'accueil pour Google et les réseaux sociaux (environ 150 caractères).",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
     },
     "seoImage": {
       "type": "media",
@@ -65,7 +115,17 @@
     "seoNoIndex": {
       "type": "boolean",
       "default": false,
-      "description": "Cochez pour empêcher l'indexation de la page d'accueil par les moteurs de recherche."
+      "description": "Cochez pour empêcher l'indexation de la page d'accueil par les moteurs de recherche.",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
+    }
+  },
+  "pluginOptions": {
+    "i18n": {
+      "localized": true
     }
   }
 }

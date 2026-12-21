@@ -1,4 +1,9 @@
 ---
+import { localeOf, localePath, stringsFor } from '../lib/i18n';
+
+const locale = localeOf(Astro.currentLocale);
+const t = stringsFor(locale);
+
 interface WallImage {
   src: string;
   srcset?: string;
@@ -22,7 +27,7 @@ const {
   logo,
   logoAlt = 'Atelier Limoun',
   targetHref = '#contenu',
-  arrowLabel = 'Défiler vers le contenu',
+  arrowLabel = t.scrollToContent,
 } = Astro.props;
 // Mosaic pattern inside one unit: one 3×3 anchor, two 2×2 squares, two
 // 3×1 panoramas, four 2×1 landscapes, two 1×2 portraits and six 1×1 tiles —
@@ -60,8 +65,7 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
   <!-- biome-ignore lint/a11y/noNoninteractiveTabindex: named region deliberately focusable — arrow keys pan the explorer, Tab always leaves freely -->
   <section class="artwall-stage" data-artwall aria-label={title} tabindex="0">
     <p class="sr-only">
-      Mur de peintures explorable : faites glisser pour vous déplacer dans
-      toutes les directions, ou utilisez les flèches du clavier.
+      {t.wallDescription}
     </p>
   <div class="artwall-viewport" data-artwall-viewport>
     <div class="artwall-track" data-artwall-track aria-hidden="true">
@@ -70,7 +74,7 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
           <div class="artwall-unit" data-artwall-unit={copy === 4 ? 'measure' : undefined}>
             {unitImages.map((image, i) => (
               <a
-                href="/galerie"
+                href={localePath(locale, '/galerie')}
                 tabindex="-1"
                 class:list={['artwall-tile', pattern[i % pattern.length]]}
               >
@@ -498,12 +502,12 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
         });
       }
       // The logo is the only way back: restore the wall before jumping.
-      for (const logo of document.querySelectorAll('a[href="/#mur"]')) {
+      for (const logo of document.querySelectorAll('a[href$="/#mur"]')) {
         if (logo instanceof HTMLAnchorElement) {
           logo.addEventListener('click', (e) => {
             if (!isPast()) return;
             e.preventDefault();
-            history.replaceState(null, '', '/#mur');
+            history.replaceState(null, '', `${logo.pathname}#mur`);
             expand();
           });
         }

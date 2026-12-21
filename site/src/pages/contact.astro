@@ -1,32 +1,5 @@
 ---
-import ContactForm from '../components/ContactForm.astro';
-import Base from '../layouts/Base.astro';
-import { getContact, mediaUrl, STRAPI_URL } from '../lib/strapi';
-
-const contact = await getContact().catch(() => null);
-const fields = contact?.fields ?? [];
-const heading = contact?.title ?? 'Contact';
-const submitUrl = `${STRAPI_URL}/api/contact/submit`;
+import ContactPage from '../components/ContactPage.astro';
 ---
 
-<Base
-  title={contact?.seoTitle || 'Contact — Devis Peinture et Papeterie de Mariage'}
-  description={contact?.seoDescription || 'Une question, un devis ? Écrivez à Atelier Limoun pour votre toile de mariage peinte en direct ou votre papeterie de mariage sur mesure.'}
-  image={mediaUrl(contact?.seoImage, 'large')}
-  noindex={contact?.seoNoIndex}
->
-  <h1 class="section-title relative z-[1] -mb-[1.4rem] text-[2.5rem] md:text-[3.5rem] leading-[1.05]">{heading}</h1>
-
-  {
-    fields.length > 0 && submitUrl ? (
-      <ContactForm
-        fields={fields}
-        submitUrl={submitUrl}
-        submitLabel={contact?.submitLabel ?? 'Envoyer'}
-        successMessage={contact?.successMessage}
-      />
-    ) : (
-      <p>Le formulaire est en cours de préparation — revenez bientôt.</p>
-    )
-  }
-</Base>
+<ContactPage locale="fr" />

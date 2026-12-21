@@ -442,12 +442,12 @@ const ACKNOWLEDGEMENT_HTML = `<!DOCTYPE html>
 <div class="ec-ink" style="margin-top:18px;font-family:Manrope,system-ui,-apple-system,'Segoe UI',sans-serif;font-size:16px;line-height:1.65;color:#24201d;"><%= introSignatureHtml %></div>
 <table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" style="margin:10px auto 0;">
 <tr><td align="center" bgcolor="#e4b93a" style="border-radius:999px;background-color:#e4b93a;">
-<a href="https://atelierlimoun.fr" style="display:inline-block;padding:14px 38px;font-family:Manrope,system-ui,-apple-system,'Segoe UI',sans-serif;font-size:13px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;white-space:nowrap;color:#24201d;text-decoration:none;">Visiter l'atelier</a>
+<a href="https://atelierlimoun.fr" style="display:inline-block;padding:14px 38px;font-family:Manrope,system-ui,-apple-system,'Segoe UI',sans-serif;font-size:13px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;white-space:nowrap;color:#24201d;text-decoration:none;"><%= visitLabel %></a>
 </td></tr>
 </table>
 </td></tr>
 <tr><td class="ec-pad" bgcolor="#655345" style="background-color:#655345;padding:24px 42px 10px;">
-<h2 align="center" style="margin:0 0 12px;text-align:center;font-family:Gloock,Georgia,'Times New Roman',serif;font-weight:700;font-size:21px;line-height:1.2;color:#faf7f2;">Une question ?</h2>
+<h2 align="center" style="margin:0 0 12px;text-align:center;font-family:Gloock,Georgia,'Times New Roman',serif;font-weight:700;font-size:21px;line-height:1.2;color:#faf7f2;"><%= questionLabel %></h2>
 <div style="font-family:Manrope,system-ui,-apple-system,'Segoe UI',sans-serif;font-size:15px;line-height:1.65;color:#faf7f2;"><%= outroLeadHtml %></div>
 </td></tr>
 <tr><td class="ec-frame" align="center" bgcolor="#faf7f2" style="background-color:#faf7f2;border-top:1px solid #d9d3cc;border-radius:0 0 8px 8px;padding:20px 24px 24px;">
@@ -468,18 +468,48 @@ export default factories.createCoreController(
         ctx.body = { error: { message } };
       };
 
-      const ip = ctx.request.ip ?? 'unknown';
-      if (throttled(ip)) {
-        fail(429, 'Trop de tentatives — réessayez dans quelques minutes.');
-        return;
-      }
-
-      const payload =
+      const rawBody =
         ctx.request.body && typeof ctx.request.body === 'object'
           ? (ctx.request.body as Record<string, unknown>)
           : null;
+      const locale = rawBody?.locale === 'en' ? 'en' : 'fr-FR';
+      const en = locale === 'en';
+      const t = {
+        tooMany: en
+          ? 'Too many attempts — please try again in a few minutes.'
+          : 'Trop de tentatives — réessayez dans quelques minutes.',
+        invalid: en ? 'Invalid request.' : 'Requête invalide.',
+        unavailable: en
+          ? 'The form is currently unavailable.'
+          : 'Le formulaire est indisponible pour le moment.',
+        required: en
+          ? 'Please fill in all required fields.'
+          : 'Veuillez remplir tous les champs requis.',
+        emailInvalid: en
+          ? 'Please check your email address.'
+          : 'Veuillez vérifier votre adresse email.',
+        phoneInvalid: en
+          ? 'Please check your phone number.'
+          : 'Veuillez vérifier votre numéro de téléphone.',
+        hello: en ? 'Hello' : 'Bonjour',
+        and: en ? ' and ' : ' et ',
+        recapIntro: en
+          ? 'Here is a summary of your message:'
+          : 'Voici le récapitulatif de votre message :',
+        reference: en ? 'Your enquiry reference:' : 'Référence de votre demande :',
+        visit: en ? 'Visit the atelier' : "Visiter l'atelier",
+        question: en ? 'A question?' : 'Une question ?',
+      };
+
+      const ip = ctx.request.ip ?? 'unknown';
+      if (throttled(ip)) {
+        fail(429, t.tooMany);
+        return;
+      }
+
+      const payload = rawBody;
       if (!payload) {
-        fail(400, 'Requête invalide.');
+        fail(400, t.invalid);
         return;
       }
 
@@ -494,14 +524,14 @@ export default factories.createCoreController(
 
       const contact = (await strapi
         .documents('api::contact.contact')
-        .findFirst({ populate: '*' })) as unknown as {
+        .findFirst({ locale, status: 'published', populate: '*' })) as unknown as {
         fields?: ContactField[];
         acknowledgementEmail?: { subject?: string; intro?: string; outro?: string } | null;
       } | null;
       const defs = contact?.fields ?? [];
       if (defs.length === 0) {
         strapi.log.error('Contact submit rejected: no contact form fields configured');
-        fail(500, 'Le formulaire est indisponible pour le moment.');
+        fail(500, t.unavailable);
         return;
       }
 
@@ -524,7 +554,7 @@ export default factories.createCoreController(
 
         if (value === undefined || value === null || value === '') {
           if (def.required) {
-            fail(422, 'Veuillez remplir tous les champs requis.');
+            fail(422, t.required);
             return;
           }
           continue;
@@ -533,14 +563,14 @@ export default factories.createCoreController(
         if (def.kind === 'checkboxes') {
           const items = Array.isArray(value) ? value : [value];
           if (def.required && items.length === 0) {
-            fail(422, 'Veuillez remplir tous les champs requis.');
+            fail(422, t.required);
             return;
           }
           if (
             items.length > MAX_ARRAY_ITEMS ||
             items.some((item) => typeof item !== 'string' || item.length > 200)
           ) {
-            fail(422, 'Requête invalide.');
+            fail(422, t.invalid);
             return;
           }
           const strings = items.filter((item): item is string => typeof item === 'string');
@@ -550,26 +580,26 @@ export default factories.createCoreController(
         }
 
         if (typeof value !== 'string' || value.length > 10000) {
-          fail(422, 'Requête invalide.');
+          fail(422, t.invalid);
           return;
         }
         const trimmed = value.trim();
         if (def.required && trimmed === '') {
-          fail(422, 'Veuillez remplir tous les champs requis.');
+          fail(422, t.required);
           return;
         }
         if (def.kind === 'email' && trimmed !== '' && !EMAIL_RE.test(trimmed)) {
-          fail(422, 'Veuillez vérifier votre adresse email.');
+          fail(422, t.emailInvalid);
           return;
         }
         if (def.kind === 'tel' && trimmed !== '' && !TEL_RE.test(trimmed)) {
-          fail(422, 'Veuillez vérifier votre numéro de téléphone.');
+          fail(422, t.phoneInvalid);
           return;
         }
         if (def.kind === 'date' && trimmed !== '') {
           const days = trimmed.split(',').map((day) => day.trim());
           if (days.some((day) => !DATE_RE.test(day))) {
-            fail(422, 'Requête invalide.');
+            fail(422, t.invalid);
             return;
           }
         }
@@ -585,7 +615,7 @@ export default factories.createCoreController(
       }
 
       if (!data.email) {
-        fail(422, 'Veuillez vérifier votre adresse email.');
+        fail(422, t.emailInvalid);
         return;
       }
 
@@ -639,6 +669,8 @@ export default factories.createCoreController(
       let socialLinks: SocialLink[] = [];
       try {
         const global = (await strapi.documents('api::global.global').findFirst({
+          locale,
+          status: 'published',
           populate: '*',
         })) as unknown as {
           contactEmail?: string;
@@ -686,12 +718,12 @@ export default factories.createCoreController(
               ? partnerEmail
               : undefined;
           const bccRecipients = [ownerEmail, partnerBcc].filter(Boolean) as string[];
-          const firstNames = [data.prenom, partnerPrenom].filter(Boolean).join(' et ');
-          const greeting = firstNames ? `Bonjour ${firstNames},` : 'Bonjour,';
+          const firstNames = [data.prenom, partnerPrenom].filter(Boolean).join(t.and);
+          const greeting = firstNames ? `${t.hello} ${firstNames},` : `${t.hello},`;
           const recapText = recapEntries.length
-            ? `Voici le récapitulatif de votre message :\n${recapEntries.map((e) => `${e.label} : ${e.value}`).join('\n')}`
+            ? `${t.recapIntro}\n${recapEntries.map((e) => `${e.label} : ${e.value}`).join('\n')}`
             : '';
-          const referenceLabel = `Référence de votre demande : #${reference}`;
+          const referenceLabel = `${t.reference} #${reference}`;
           const highlightHtml = recapHighlightHtml(
             recapEntries.filter((e) => e.column === 'dates' || e.column === 'lieu'),
           );
@@ -776,6 +808,8 @@ export default factories.createCoreController(
               highlightHtml,
               cardsHtml,
               referenceLabel,
+              visitLabel: t.visit,
+              questionLabel: t.question,
               outro,
               outroLeadHtml: paragraphsHtml(outroParagraphs[0] ?? ''),
               introSignatureHtml: paragraphsHtml(outroRest ? `${intro}\n\n${outroRest}` : intro),

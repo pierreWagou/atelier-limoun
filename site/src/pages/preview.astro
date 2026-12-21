@@ -131,9 +131,9 @@ const service = opts && view.kind === 'slug' ? await getService(view.slug, opts)
 const serviceSettings = opts && view.kind === 'slug' ? await getServiceSettings(opts).catch(() => null) : null;
 const page = opts && view.kind === 'slug' && !service ? await getPage(view.slug, opts).catch(() => null) : null;
 const carouselPaintings =
-  opts && service?.folder === 'toiles'
+  opts && (service?.slug === 'toiles' || service?.slug === 'paintings')
     ? paintingsFromPaintings(await getPaintings(opts).catch(() => []))
-    : opts && service?.folder === 'papeterie'
+    : opts && (service?.slug === 'papeterie' || service?.slug === 'stationery')
       ? paintingsFromStationeries(await getStationeries(opts).catch(() => []))
       : undefined;
 const paintingEntries = opts && view.kind === 'gallery' ? await getPaintings(opts).catch(() => []) : [];

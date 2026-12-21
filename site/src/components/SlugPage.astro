@@ -25,11 +25,13 @@ const global = service ? await getGlobal(opts).catch(() => null) : null;
 const serviceSettings = service ? await getServiceSettings(opts).catch(() => null) : null;
 const galleries = service ? await getGalleries(opts).catch(() => []) : [];
 const home = service ? await getHome(opts).catch(() => null) : null;
-// Carousel source by the shared (locale-invariant) folder field.
+// Carousel source by slug pair (the folder field is unset in prod):
+// toiles/paintings hang Painting entries, papeterie/stationery hang
+// Stationery entries — never raw media-folder files.
 const carouselPaintings =
-  service?.folder === 'toiles'
+  service?.slug === 'toiles' || service?.slug === 'paintings'
     ? paintingsFromPaintings(await getPaintings(opts).catch(() => []))
-    : service?.folder === 'papeterie'
+    : service?.slug === 'papeterie' || service?.slug === 'stationery'
       ? paintingsFromStationeries(await getStationeries(opts).catch(() => []))
       : undefined;
 const hero = page ? (mediaUrl(page.heroImage) ?? undefined) : undefined;

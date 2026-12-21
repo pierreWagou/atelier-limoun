@@ -1009,6 +1009,9 @@ const EN_TRANSLATIONS: Record<string, string> = {
   'Découvrir la galerie': 'Discover the gallery',
   Accueil: 'Home',
   'Peinture et Papeterie de Mariage sur Mesure': 'Wedding Painting & Bespoke Stationery',
+  'Live Painting Mariage & Papeterie sur Mesure': 'Wedding Live Painting & Bespoke Stationery',
+  'Live painting de mariage et papeterie sur mesure en Provence : des créations uniques, pensées pour raconter votre histoire.':
+    'Live wedding painting and bespoke stationery in Provence: unique creations designed to tell your story.',
   'Peinture et papeterie de mariage sur mesure en Provence : des créations uniques, pensées pour raconter votre histoire.':
     'Wedding live painting and bespoke stationery in Provence: unique creations crafted to tell your story.',
   // Service settings
@@ -1032,8 +1035,19 @@ const EN_TRANSLATIONS: Record<string, string> = {
   Envoyer: 'Send',
   'Contact — Devis Peinture et Papeterie de Mariage':
     'Contact — Wedding Painting & Stationery Quotes',
+  'Contact — Devis Live Painting & Papeterie': 'Contact — Live Painting & Stationery Quote',
+  'Une question, un devis ? Écrivez à Atelier Limoun pour votre toile de mariage en live painting ou votre papeterie sur mesure.':
+    'A question, a quote? Write to Atelier Limoun about your live wedding painting or your bespoke stationery.',
+  "Les mots d'❤︎ de nos mariés": 'Words of love from our couples',
+  'Galerie — Toiles & Papeteries de Mariage': 'Gallery — Wedding Paintings & Stationery',
+  'Découvrez les toiles peintes en direct et les papeteries sur mesure créées pour les mariages par Atelier Limoun.':
+    'Discover the paintings created live and the bespoke stationery made for weddings by Atelier Limoun.',
   'Une question, un devis ? Écrivez à Atelier Limoun pour votre toile de mariage peinte en direct ou votre papeterie de mariage sur mesure.':
     'A question or a quote request? Write to Atelier Limoun about your live wedding painting or bespoke stationery.',
+  'Merci de votre confiance ! Je reviens vers vous sous 2–3 jours ouvrés.':
+    "Thank you for your trust! I'll get back to you within 2–3 business days.",
+  "Vous pouvez également répondre directement à cet email pour ajouter des précisions.\n\nÀ très vite,\nChloé de l'Atelier Limoun":
+    'You can also reply directly to this email to add any details.\n\nSee you soon,\nChloé from Atelier Limoun',
   'Merci de votre confiance ! Votre demande a bien été confirmée et je reviens vers vous rapidement.':
     'Thank you for your trust! Your request has been confirmed and I will get back to you shortly.',
   'Atelier Limoun — Demande': 'Atelier Limoun — Enquiry',
@@ -1108,6 +1122,30 @@ const EN_TRANSLATIONS: Record<string, string> = {
   "Conservez l'émotion d'un instant unique.": 'Keep the emotion of a unique moment.',
   'Regardez votre souvenir prendre vie sous vos yeux et ceux de vos invités.\nVotre toile peut aussi être réalisée dans l’intimité de mon atelier.':
     'Watch your memory come to life before your eyes and those of your guests.\nYour canvas can also be created in the privacy of my studio.',
+  // Services — toiles (owner copy)
+  "Le jour de votre mariage est une succession de moments fugaces : une lumière particulière, un regard, un lieu qui vous est cher, l'énergie de vos proches réunis. Grâce à la peinture acrylique, je transforme cette émotion en une œuvre unique, en live painting pendant votre mariage ou a posteriori dans mon atelier.":
+    'Your wedding day is a succession of fleeting moments: a particular light, a glance, a place dear to you, the energy of those closest to you gathered together. Through acrylic painting, I transform that emotion into a unique work — live painting during your wedding or afterwards in my studio.',
+  'Live Painting Mariage — Toile Personnalisée': 'Wedding Live Painting — Personalised Canvas',
+  "Via l'onglet contact, parlez-moi de vous et de vos envies pour cette toile. Qu’il s’agisse d’un live painting ou d’une création en atelier, chaque projet commence par un échange pour comprendre votre histoire, votre univers et ce que vous aimeriez voir représenté sur votre tableau.":
+    "Via the contact tab, tell me about yourselves and what you imagine for this canvas. Whether it's live painting or a studio creation, every project begins with a conversation to understand your story, your world, and what you would love to see represented in your painting.",
+  'Préparation du projet': 'Preparing the project',
+  "Ensemble, nous définissons les éléments qui donneront vie à votre toile : lieu, ambiance, composition, couleurs et format.\nPour le live painting, cette étape permet également d'organiser mon intervention pendant votre célébration.":
+    'Together, we define the elements that will bring your canvas to life: the venue, the atmosphere, the composition, the colours and the format.\nFor live painting, this step also lets us plan my work during your celebration.',
+  'Si vous choisissez le live painting, la toile prend forme au fil de la journée de votre mariage, sous vos yeux et ceux de vos invités. À la fin de votre célébration, j’emporterai la toile avec moi pour poursuivre sa réalisation dans mon atelier.\n\nDans le cas de la création en atelier, la peinture est réalisée à partir de vos inspirations, de vos photographies et de nos échanges.':
+    'If you choose live painting, the canvas takes shape over the course of your wedding day, before your eyes and those of your guests. At the end of your celebration, I will take the canvas with me to complete it in my studio.\n\nFor a studio creation, the painting is made from your inspirations, your photographs and our conversations.',
+  'Finitions et expédition': 'Finishing touches & shipping',
+  'Une fois la toile réalisée, je la vernis et je l’emballe soigneusement avant de vous l’envoyer.\nChaque toile s’accompagne d’un certificat d’authenticité.':
+    'Once the canvas is complete, I varnish it and pack it carefully before sending it to you.\nEach canvas comes with a certificate of authenticity.',
+  'Peinture en atelier': 'Painting in the studio',
+  '- Un échange préparatoire avant le mariage.\n- La recherche de composition artistique\n- La création en direct pendant votre cérémonie, parfaite animation pour vos invités.\n- Finalisation complète en atelier.\n- Vernissage et expédition de votre toile.\n\nFormats disponibles :\n- 60 × 50 cm\n- 70 × 60 cm':
+    '- A preparation call before the wedding.\n- Artistic composition research\n- Live creation during your ceremony — wonderful entertainment for your guests.\n- Full completion in the studio.\n- Varnishing and shipping of your canvas.\n\nAvailable sizes:\n- 60 × 50 cm\n- 70 × 60 cm',
+  '- Un échange préparatoire autour de votre histoire\n- La recherche de composition artistique\n- La création de votre toile dans mon atelier\n- Vernissage et expédition de votre toile.\n\nFormats disponibles :\n- 60 × 50 cm\n- 70 × 60 cm':
+    '- A preparation call about your story\n- Artistic composition research\n- Creation of your canvas in my studio\n- Varnishing and shipping of your canvas.\n\nAvailable sizes:\n- 60 × 50 cm\n- 70 × 60 cm',
+  'Une œuvre qui naît sous les yeux de vos invités': "A work born before your guests' eyes",
+  'Une œuvre réalisée dans l’intimité de mon atelier':
+    'A work created in the intimacy of my studio',
+  'Les frais de déplacements sont à la charge du client.\n\nAu-delà de 50 km autour de l’atelier (Vaucluse), un hébergement est à prévoir et sera ajouté aux frais de déplacements.':
+    "Travel costs are the client's responsibility.\n\nBeyond 50 km from the studio (Vaucluse), accommodation must be planned and will be added to the travel costs.",
   // Services — papeterie
   'Papeterie de mariage': 'Wedding stationery',
   Papeterie: 'Stationery',
@@ -1121,6 +1159,33 @@ const EN_TRANSLATIONS: Record<string, string> = {
   'Créez une papeterie à votre image': 'Create stationery that looks like you',
   'De l’illustration unique à la papeterie complète, chaque création est pensée sur mesure autour de votre univers.':
     'From a single illustration to a complete stationery suite, every creation is thoughtfully designed around your world.',
+  // Services — papeterie (owner copy)
+  "Chaque mariage découle d’une histoire unique, la vôtre. À travers l'aquarelle, je réalise une papeterie qui vous ressemble, où chaque illustration représente une partie de votre univers.\n\nDu faire-part au carton de remerciement, ces créations accompagneront vos invités pendant votre mariage et en prolongeront le souvenir.":
+    'Every wedding grows out of a unique story — yours. Through watercolour, I create stationery that reflects who you are, where every illustration represents part of your world.\n\nFrom the invitation to the thank-you card, these creations will accompany your guests throughout your wedding and prolong its memory.',
+  'Papeterie de Mariage sur Mesure — Faire-part illustré':
+    'Bespoke Wedding Stationery — Illustrated Invitation',
+  "Via l'onglet contact, racontez-moi votre projet. Parlez-moi de vous, de votre rencontre et de vos envies pour la papeterie de votre mariage, tous ces éléments me permettront de traduire au mieux votre histoire sur le papier.":
+    'Via the contact tab, tell me about your project. Tell me about yourselves, how you met and what you imagine for your wedding stationery — all of these elements will help me translate your story onto paper as faithfully as possible.',
+  Projet: 'Project',
+  "Ensemble, nous choisissons la formule et le thème qui vous convient le mieux et qui s'intègrera parfaitement à la DA de votre mariage.\nAprès quelques échanges, vous choisissez la version idéale et je m'attèle à la réalisation.":
+    "Together, we choose the package and theme that suit you best and will blend perfectly with your wedding's visual identity.\nAfter a few exchanges, you choose the ideal version and I set to work creating it.",
+  'Chez Atelier Limoun, tout est réalisé sans IA.\nJe réalise les aquarelles sur papier et les numérise pour ensuite les mettre en page selon vos goûts.':
+    'At Atelier Limoun, everything is made without AI.\nI paint the watercolours on paper and digitise them, then lay them out according to your taste.',
+  'Impression et expédition': 'Printing & shipping',
+  'Une fois que les fichiers sont prêts et que vous les avez validés, je fais appel à mon imprimeur pour assurer la meilleure qualité pour ce jour si important pour vous, et vous expédie toute la papeterie de votre mariage.':
+    'Once the files are ready and you have approved them, I call on my printer to ensure the finest quality for this day that matters so much to you, and ship your complete wedding stationery.',
+  "L'illustration": 'The illustration',
+  'Le faire-part': 'The invitation',
+  'La papeterie complète': 'The complete stationery suite',
+  '- Une aquarelle personnalisée (votre lieu, votre couple ou un élément symbolique).\n- Fichier numérique HD.\n- 2 séries de modifications incluses.':
+    '- A personalised watercolour (your venue, your couple portrait or a symbolic element).\n- HD digital file.\n- 2 rounds of revisions included.',
+  '- Une aquarelle personnalisée (votre lieu, votre couple ou un élément symbolique).\n- Création graphique du faire-part.\n- Impression sur papier de qualité et expédition.':
+    '- A personalised watercolour (your venue, your couple portrait or a symbolic element).\n- Graphic design of the invitation.\n- Printing on quality paper and shipping.',
+  '- Illustration du lieu à l’aquarelle.\n- Illustrations secondaires à l’aquarelle (fleurs, animaux, paysages…).\n- Choix et réalisation des éléments de papeterie (ex : faire-part, menu, plan de table, numéros de table, panneau de bienvenue, cartes de remerciement...)\n- Impression sur papier de qualité et expédition.':
+    '- Watercolour illustration of your venue.\n- Secondary watercolour illustrations (flowers, animals, landscapes…).\n- Choice and creation of the stationery pieces (e.g. invitation, menu, seating plan, table numbers, welcome sign, thank-you cards...)\n- Printing on quality paper and shipping.',
+  'Une illustration unique pour votre papeterie': 'A unique illustration for your stationery',
+  'Un faire-part élégant sur mesure': 'An elegant bespoke invitation',
+  'Une collection pour l’ensemble de votre mariage': 'A collection for your whole wedding',
   // Testimonials (demo)
   'Une toile magnifique, merci !': 'A magnificent canvas, thank you!',
   'Un moment inoubliable pendant notre mariage.': 'An unforgettable moment during our wedding.',
@@ -1400,6 +1465,100 @@ async function ensureTypeLocalizations(
   }
 }
 
+// English versions created before the formules populate fix have no
+// formule images (the source fetch did not populate nested media, so
+// the refs never reached the create payload). Copy them over from the
+// French sibling by index whenever missing; idempotent.
+async function backfillFormuleImages(strapi: Core.Strapi) {
+  const docs = docsOf(strapi, 'api::service.service');
+  const populate = { formules: { populate: ['image'] } };
+  const services = (await docs.findMany({
+    status: 'published',
+    populate,
+    limit: 500,
+  })) as unknown as DocRecord[];
+  for (const fr of services) {
+    try {
+      const frFormules = (fr.formules ?? []) as DocRecord[];
+      if (!frFormules.some((f) => f.image)) continue;
+      const en = (await docs.findOne({
+        documentId: fr.documentId as string,
+        locale: EN_LOCALE_CODE,
+        status: 'published',
+        populate,
+      })) as DocRecord | null;
+      if (!en) continue;
+      const enFormules = (en.formules ?? []) as DocRecord[];
+      const needsFix = enFormules.some(
+        (f, i) => frFormules[i]?.image && !(f.image as DocRecord | null),
+      );
+      if (!needsFix) continue;
+      const formules = enFormules.map((f, i) => ({
+        name: f.name,
+        description: f.description,
+        price: f.price,
+        kicker: f.kicker,
+        image:
+          ((f.image as DocRecord | null)?.documentId as string | undefined) ??
+          ((frFormules[i].image as DocRecord).documentId as string),
+      }));
+      await docs.update({
+        documentId: fr.documentId as string,
+        locale: EN_LOCALE_CODE,
+        data: { formules },
+      });
+      await docs.publish({ documentId: fr.documentId as string, locale: EN_LOCALE_CODE });
+      strapi.log.info(`Formule images copied to the English service ${String(fr.documentId)}`);
+    } catch (err) {
+      strapi.log.warn(
+        `Formule image backfill skipped for ${String(fr.documentId)}: ${(err as Error).message}`,
+      );
+    }
+  }
+}
+
+// English acknowledgement emails created before the owner strings were
+// added to EN_TRANSLATIONS still carry French intro/outro (the subject
+// matched an older dict entry, so it translated). Rewrite any field
+// whose current value is an exact dict key; idempotent.
+async function backfillAckEmail(strapi: Core.Strapi) {
+  const docs = docsOf(strapi, 'api::contact.contact');
+  const fr = (await docs.findFirst({
+    status: 'published',
+    populate: ['acknowledgementEmail'],
+  })) as unknown as DocRecord | null;
+  if (!fr?.documentId) return;
+  const en = (await docs.findOne({
+    documentId: fr.documentId as string,
+    locale: EN_LOCALE_CODE,
+    status: 'published',
+    populate: ['acknowledgementEmail'],
+  })) as unknown as DocRecord | null;
+  if (!en) return;
+  const ack = (en.acknowledgementEmail ?? {}) as DocRecord;
+  const translate = (value: unknown) =>
+    typeof value === 'string' ? (EN_TRANSLATIONS[value] ?? value) : value;
+  const acknowledgementEmail = {
+    subject: translate(ack.subject),
+    intro: translate(ack.intro),
+    outro: translate(ack.outro),
+  };
+  if (
+    acknowledgementEmail.subject === ack.subject &&
+    acknowledgementEmail.intro === ack.intro &&
+    acknowledgementEmail.outro === ack.outro
+  ) {
+    return;
+  }
+  await docs.update({
+    documentId: fr.documentId as string,
+    locale: EN_LOCALE_CODE,
+    data: { acknowledgementEmail },
+  });
+  await docs.publish({ documentId: fr.documentId as string, locale: EN_LOCALE_CODE });
+  strapi.log.info('English acknowledgement email updated from the translation dictionary');
+}
+
 async function seedLocalizations({ strapi }: { strapi: Core.Strapi }) {
   try {
     // Relations (painting -> wedding etc.) resolve per-locale by shared
@@ -1474,10 +1633,12 @@ async function seedLocalizations({ strapi }: { strapi: Core.Strapi }) {
       heroImage: true,
       seoImage: true,
       steps: true,
-      formules: true,
+      formules: { populate: ['image'] },
       details: { populate: ['image'] },
       localizations: true,
     });
+    await backfillFormuleImages(strapi);
+    await backfillAckEmail(strapi);
     await ensureTypeLocalizations(strapi, 'api::testimonial.testimonial', {
       image: true,
       localizations: true,

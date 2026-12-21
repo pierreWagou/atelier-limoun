@@ -37,7 +37,7 @@ test('toggle switches theme and persists across reload', async ({ page }) => {
   await expect(page.locator('html')).not.toHaveAttribute('data-theme', 'atelier-dark');
 });
 
-test('toggle colours stay pinned across themes', async ({ page }) => {
+test('toggle colours adapt to the theme', async ({ page }) => {
   await page.goto('/toiles');
   const light = await page.locator('#theme-toggle').evaluate((el) => {
     const style = getComputedStyle(el);
@@ -50,8 +50,14 @@ test('toggle colours stay pinned across themes', async ({ page }) => {
     const style = getComputedStyle(el);
     return { color: style.color, background: style.backgroundColor };
   });
-  expect(dark).toEqual(light);
+  // Light: cream pill, ink icon. Dark: inverted (ink pill, cream icon).
+  // Background compared semantically (differs, same 0.7 alpha): the exact
+  // computed serialization (oklab precision, rgb vs oklab) varies across
+  // Chromium versions, which broke CI while passing locally.
   expect(light.color).toBe('rgb(36, 32, 29)');
+  expect(dark.color).toBe('rgb(250, 247, 242)');
+  expect(dark.background).not.toBe(light.background);
+  expect(dark.background.trim()).toMatch(/0\.7\)$/);
 });
 
 test('toggle stays clickable on the wallpaper gallery page', async ({ page }) => {

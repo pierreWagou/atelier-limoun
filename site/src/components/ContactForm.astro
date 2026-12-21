@@ -282,7 +282,7 @@ const partnerFields = fields.filter((field) => PARTNER_NAMES.includes(field.name
             item.setAttribute('role', 'option');
             item.setAttribute('aria-selected', 'false');
             item.className =
-              'cursor-pointer truncate rounded-md px-3 py-2 text-sm text-ink hover:bg-sage/10';
+              'cursor-pointer truncate rounded-md px-3 py-2 text-sm text-ink hover:bg-gold/20';
             item.textContent = label;
             item.addEventListener('mousedown', (event) => {
               event.preventDefault();
@@ -593,6 +593,7 @@ const partnerFields = fields.filter((field) => PARTNER_NAMES.includes(field.name
         else if (Array.isArray(payload[key])) (payload[key] as unknown[]).push(value);
         else payload[key] = [payload[key], value];
       }
+      payload.locale = document.documentElement.lang;
       if (submitButton) {
         submitButton.disabled = true;
         submitButton.innerHTML = '<span class="loading loading-spinner loading-sm" aria-hidden="true"></span> Envoi en cours…';

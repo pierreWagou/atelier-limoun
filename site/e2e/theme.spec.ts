@@ -6,6 +6,15 @@ test('toggle switches theme and persists across reload', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('html')).not.toHaveAttribute('data-theme', 'atelier-dark');
 
+  // Hidden while the #mur hero fills the screen; scroll past it first.
+  await expect(page.getByRole('button', { name: 'Activer le mode sombre' })).toHaveClass(
+    /theme-toggle-hidden/,
+  );
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await expect(page.getByRole('button', { name: 'Activer le mode sombre' })).not.toHaveClass(
+    /theme-toggle-hidden/,
+  );
+
   await page.getByRole('button', { name: 'Activer le mode sombre' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'atelier-dark');
   await expect(page.getByRole('button', { name: 'Activer le mode clair' })).toBeVisible();
@@ -14,9 +23,27 @@ test('toggle switches theme and persists across reload', async ({ page }) => {
 
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'atelier-dark');
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
 
   await page.getByRole('button', { name: 'Activer le mode clair' }).click();
   await expect(page.locator('html')).not.toHaveAttribute('data-theme', 'atelier-dark');
+});
+
+test('toggle colours stay pinned across themes', async ({ page }) => {
+  await page.goto('/toiles');
+  const light = await page.locator('#theme-toggle').evaluate((el) => {
+    const style = getComputedStyle(el);
+    return { color: style.color, background: style.backgroundColor };
+  });
+  await page.evaluate(() => localStorage.setItem('atelier-theme', 'dark'));
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'atelier-dark');
+  const dark = await page.locator('#theme-toggle').evaluate((el) => {
+    const style = getComputedStyle(el);
+    return { color: style.color, background: style.backgroundColor };
+  });
+  expect(dark).toEqual(light);
+  expect(light.color).toBe('rgb(36, 32, 29)');
 });
 
 test('toggle stays clickable on the wallpaper gallery page', async ({ page }) => {
@@ -30,6 +57,7 @@ test('toggle stays clickable on the wallpaper gallery page', async ({ page }) =>
 test('reduced motion flips instantly without the reveal transition', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   await page.getByRole('button', { name: 'Activer le mode sombre' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'atelier-dark');
   await expect(page.locator('html')).not.toHaveClass(/theme-revealing/);

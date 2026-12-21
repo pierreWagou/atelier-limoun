@@ -173,9 +173,10 @@ interface EmailIconAttachment {
   content: Buffer;
 }
 
-// Footer social icons as CID PNGs (cms/public/email-icons, rasterized from
+// Footer social icons as CID PNGs (cms/email-icons, rasterized from
 // the site's SocialLinks paths): inline SVG is stripped by Gmail/Outlook.
 // Whitelisted networks only — the network string comes from CMS content.
+// Outside public/: the deployed /app/public volume shadows image files.
 const SOCIAL_ICON_NETWORKS = new Set(['instagram', 'facebook', 'email', 'mariages']);
 
 async function loadEmailIcon(
@@ -184,8 +185,9 @@ async function loadEmailIcon(
 ): Promise<{ filename: string; content: Buffer } | null> {
   if (!network || !SOCIAL_ICON_NETWORKS.has(network)) return null;
   try {
+    // App root, not public/: the deployed public/ volume shadows image files.
     const content = await readFile(
-      path.join(strapi.dirs.static.public, 'email-icons', `${network}.png`),
+      path.join(strapi.dirs.app.root, 'email-icons', `${network}.png`),
     );
     return { content, filename: `${network}.png` };
   } catch (err) {

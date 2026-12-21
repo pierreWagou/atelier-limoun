@@ -28,6 +28,9 @@ COPY --from=builder /app/tsconfig.json ./tsconfig.json
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/public ./public
+# Email icons live outside public/: the /app/public volume mount shadows
+# image files there, so they would never reach deployed containers.
+COPY --from=builder /app/email-icons ./email-icons
 COPY --from=builder /app/database ./database
 COPY --from=builder /app/favicon.png ./favicon.png
 COPY --chmod=755 docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh

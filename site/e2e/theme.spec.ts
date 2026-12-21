@@ -97,6 +97,9 @@ test('mur wall keeps light colours in dark mode', async ({ page }) => {
       };
     });
   await page.goto('/');
+  // The wall only renders with imagery (folder files or a hero image);
+  // seeded CI has neither, so there is nothing to pin there.
+  test.skip((await page.locator('[data-artwall]').count()) === 0, 'no artwall rendered');
   const light = await colours();
   await page.evaluate(() => localStorage.setItem('atelier-theme', 'dark'));
   await page.reload();

@@ -426,7 +426,7 @@ const fullTitle = title.trim() === siteName ? siteName : `${siteName} • ${titl
         const link = event.target.closest<HTMLAnchorElement>('[data-lang-switch] a[hreflang]');
         if (!link) return;
         // biome-ignore lint/suspicious/noDocumentCookie: the explicit language choice must persist before the edge worker sees the next request
-        document.cookie = `atelier-lang=${link.hreflang}; path=/; max-age=31536000; SameSite=Lax`;
+        document.cookie = `atelier-lang=${link.hreflang}; path=/; max-age=31536000; SameSite=Lax; Secure`;
       });
       document.addEventListener('keydown', (event) => {
         if (event.key !== 'Escape') return;

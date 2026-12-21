@@ -547,6 +547,10 @@ export interface ApiContactContact extends Struct.SingleTypeSchema {
     > &
       Schema.Attribute.Private;
     publishedAt: Schema.Attribute.DateTime;
+    seoDescription: Schema.Attribute.Text;
+    seoImage: Schema.Attribute.Media<'images'>;
+    seoNoIndex: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
+    seoTitle: Schema.Attribute.String;
     submitLabel: Schema.Attribute.String;
     successMessage: Schema.Attribute.Text;
     title: Schema.Attribute.String & Schema.Attribute.Required;
@@ -609,7 +613,10 @@ export interface ApiGlobalGlobal extends Struct.SingleTypeSchema {
     ctaButtonLabel: Schema.Attribute.String;
     ctaSubtitle: Schema.Attribute.Text;
     ctaTitle: Schema.Attribute.String;
+    defaultSeoImage: Schema.Attribute.Media<'images'>;
     footerText: Schema.Attribute.Text;
+    gallerySeoDescription: Schema.Attribute.Text;
+    gallerySeoTitle: Schema.Attribute.String;
     galleryTitle: Schema.Attribute.String;
     locale: Schema.Attribute.String & Schema.Attribute.Private;
     localizations: Schema.Attribute.Relation<
@@ -654,6 +661,10 @@ export interface ApiHomeHome extends Struct.SingleTypeSchema {
     localizations: Schema.Attribute.Relation<'oneToMany', 'api::home.home'> &
       Schema.Attribute.Private;
     publishedAt: Schema.Attribute.DateTime;
+    seoDescription: Schema.Attribute.Text;
+    seoImage: Schema.Attribute.Media<'images'>;
+    seoNoIndex: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
+    seoTitle: Schema.Attribute.String;
     servicesTitle: Schema.Attribute.String;
     storiesLinkLabel: Schema.Attribute.String;
     storiesTitle: Schema.Attribute.String;
@@ -686,6 +697,10 @@ export interface ApiPagePage extends Struct.CollectionTypeSchema {
       Schema.Attribute.Private;
     navLabel: Schema.Attribute.String;
     publishedAt: Schema.Attribute.DateTime;
+    seoDescription: Schema.Attribute.Text;
+    seoImage: Schema.Attribute.Media<'images'>;
+    seoNoIndex: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
+    seoTitle: Schema.Attribute.String;
     slug: Schema.Attribute.UID<'title'> & Schema.Attribute.Required;
     title: Schema.Attribute.String & Schema.Attribute.Required;
     updatedAt: Schema.Attribute.DateTime;
@@ -791,6 +806,10 @@ export interface ApiServiceService extends Struct.CollectionTypeSchema {
     navLabel: Schema.Attribute.String;
     order: Schema.Attribute.Integer & Schema.Attribute.DefaultTo<0>;
     publishedAt: Schema.Attribute.DateTime;
+    seoDescription: Schema.Attribute.Text;
+    seoImage: Schema.Attribute.Media<'images'>;
+    seoNoIndex: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
+    seoTitle: Schema.Attribute.String;
     showInGallery: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<true>;
     slug: Schema.Attribute.UID<'title'> & Schema.Attribute.Required;
     steps: Schema.Attribute.Component<'service.step', true>;

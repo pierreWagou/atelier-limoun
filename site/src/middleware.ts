@@ -14,15 +14,12 @@ function isStaging(request: Request): boolean {
 }
 
 export const onRequest: MiddlewareHandler = async (context, next) => {
+  // Only SSR routes (preview) reach this in production; prerendered pages
+  // bypass middleware entirely. Checking headers on those in dev makes
+  // Astro warn that headers are unavailable on prerendered pages, so gate
+  // on the path before reading any header.
+  if (new URL(context.request.url).pathname !== '/preview') return next();
   if (!isStaging(context.request)) return next();
-  if (new URL(context.request.url).pathname === '/robots.txt') {
-    return new Response('User-agent: *\nDisallow: /\n', {
-      headers: {
-        'content-type': 'text/plain; charset=utf-8',
-        'X-Robots-Tag': 'noindex, nofollow',
-      },
-    });
-  }
   const response = await next();
   response.headers.set('X-Robots-Tag', 'noindex, nofollow');
   return response;

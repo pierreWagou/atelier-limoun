@@ -320,22 +320,25 @@ const fullTitle = title.trim() === siteName ? siteName : `${siteName} • ${titl
           }
         }
       };
-      // Hide the fixed toggle while the homepage photo wall (#mur) is on
-      // screen; it fades back once the wall scrolls away. Rebuilt on every
-      // swap because the DOM (and #mur) is replaced.
-      let murObserver: IntersectionObserver | null = null;
+      // Hide the fixed toggle while the homepage photo wall fills the
+      // screen; it fades back once the wall leaves (guided exit included).
+      // Observes the wall stage ([data-artwall]), not the empty #mur
+      // anchor — a zero-area target at the document top stays
+      // "intersecting" after the exit and would strand the toggle hidden.
+      // Rebuilt on every swap because the DOM is replaced.
+      let wallObserver: IntersectionObserver | null = null;
       const initMurToggle = () => {
-        murObserver?.disconnect();
-        murObserver = null;
+        wallObserver?.disconnect();
+        wallObserver = null;
         const toggle = document.getElementById('theme-toggle');
-        const mur = document.getElementById('mur');
-        if (!(toggle instanceof HTMLButtonElement) || !mur) return;
-        murObserver = new IntersectionObserver((entries) => {
+        const stage = document.querySelector('[data-artwall]');
+        if (!(toggle instanceof HTMLButtonElement) || !stage) return;
+        wallObserver = new IntersectionObserver((entries) => {
           for (const entry of entries) {
             toggle.classList.toggle('theme-toggle-hidden', entry.isIntersecting);
           }
         });
-        murObserver.observe(mur);
+        wallObserver.observe(stage);
       };
       const applyStoredTheme = () => {
         try {

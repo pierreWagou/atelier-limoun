@@ -108,9 +108,9 @@ async function seedDemoContent({ strapi }: { strapi: Core.Strapi }) {
             { network: 'email', url: 'contact@atelierlimoun.fr' },
           ],
           galleryTitle: 'Galerie',
-          gallerySeoTitle: 'Galerie — Toiles & Papeteries de Mariage',
+          gallerySeoTitle: 'Galerie — Peintures et Papeteries de Mariage',
           gallerySeoDescription:
-            'Découvrez les toiles peintes en direct et les papeteries sur mesure créées pour les mariages par Atelier Limoun.',
+            'Découvrez les peintures réalisées en direct et les papeteries de mariage sur mesure créées par Atelier Limoun.',
           ctaTitle: 'Une question ?',
           ctaSubtitle:
             "J'ai hâte d'en savoir plus sur votre histoire\net de découvrir ce que nous pourrions imaginer ensemble !",
@@ -125,9 +125,9 @@ async function seedDemoContent({ strapi }: { strapi: Core.Strapi }) {
       // Backfill label fields added after first boot; never touch owner copy.
       const patched = await backfillEmpty(strapi, 'api::global.global', {
         galleryTitle: 'Galerie',
-        gallerySeoTitle: 'Galerie — Toiles & Papeteries de Mariage',
+        gallerySeoTitle: 'Galerie — Peintures et Papeteries de Mariage',
         gallerySeoDescription:
-          'Découvrez les toiles peintes en direct et les papeteries sur mesure créées pour les mariages par Atelier Limoun.',
+          'Découvrez les peintures réalisées en direct et les papeteries de mariage sur mesure créées par Atelier Limoun.',
         ctaTitle: 'Une question ?',
         ctaSubtitle:
           "J'ai hâte d'en savoir plus sur votre histoire\net de découvrir ce que nous pourrions imaginer ensemble !",
@@ -155,18 +155,18 @@ async function seedDemoContent({ strapi }: { strapi: Core.Strapi }) {
           servicesTitle: 'Prestations',
           storiesTitle: 'Découvrez leurs histoires',
           storiesLinkLabel: 'Découvrir la galerie',
-          seoTitle: 'Live Painting Mariage & Papeterie sur Mesure',
+          seoTitle: 'Peinture et Papeterie de Mariage sur Mesure',
           seoDescription:
-            'Live painting de mariage et papeterie sur mesure en Provence : des créations uniques, pensées pour raconter votre histoire.',
+            'Peinture et papeterie de mariage sur mesure en Provence : des créations uniques, pensées pour raconter votre histoire.',
         },
       });
       await strapi.documents('api::home.home').publish({ documentId: home.documentId });
       seeded = true;
     } else {
       const patched = await backfillEmpty(strapi, 'api::home.home', {
-        seoTitle: 'Live Painting Mariage & Papeterie sur Mesure',
+        seoTitle: 'Peinture et Papeterie de Mariage sur Mesure',
         seoDescription:
-          'Live painting de mariage et papeterie sur mesure en Provence : des créations uniques, pensées pour raconter votre histoire.',
+          'Peinture et papeterie de mariage sur mesure en Provence : des créations uniques, pensées pour raconter votre histoire.',
         heroTitle: 'Donner vie à votre plus belle histoire',
         heroBaseline: 'Basée en Provence — disponible partout',
         servicesTitle: 'Prestations',
@@ -324,9 +324,9 @@ async function seedDemoContent({ strapi }: { strapi: Core.Strapi }) {
     await backfillContactMessageOptional({ strapi });
     {
       const patched = await backfillEmpty(strapi, 'api::contact.contact', {
-        seoTitle: 'Contact — Devis Live Painting & Papeterie',
+        seoTitle: 'Contact — Devis Peinture et Papeterie de Mariage',
         seoDescription:
-          'Une question, un devis ? Écrivez à Atelier Limoun pour votre toile de mariage en live painting ou votre papeterie sur mesure.',
+          'Une question, un devis ? Écrivez à Atelier Limoun pour votre toile de mariage peinte en direct ou votre papeterie de mariage sur mesure.',
       });
       if (patched) {
         const current = await strapi.documents('api::contact.contact').findMany({ limit: 1 });
@@ -512,9 +512,9 @@ async function seedContactForm({ strapi }: { strapi: Core.Strapi }) {
         },
       ],
       submitLabel: 'Envoyer',
-      seoTitle: 'Contact — Devis Live Painting & Papeterie',
+      seoTitle: 'Contact — Devis Peinture et Papeterie de Mariage',
       seoDescription:
-        'Une question, un devis ? Écrivez à Atelier Limoun pour votre toile de mariage en live painting ou votre papeterie sur mesure.',
+        'Une question, un devis ? Écrivez à Atelier Limoun pour votre toile de mariage peinte en direct ou votre papeterie de mariage sur mesure.',
       successMessage: CONTACT_SUCCESS_MESSAGE,
       acknowledgementEmail: { ...ACKNOWLEDGEMENT_DEFAULTS },
     },
@@ -816,8 +816,9 @@ async function seedServices({ strapi }: { strapi: Core.Strapi }) {
       slug: 'toiles',
       order: 1,
       excerpt: 'Une toile créée en direct, sous vos yeux et ceux de vos invités.',
-      seoTitle: 'Live Painting Mariage — Toile Personnalisée',
-      seoDescription: 'Une toile créée en direct, sous vos yeux et ceux de vos invités.',
+      seoTitle: 'Peinture de Mariage en Direct — Toile Personnalisée',
+      seoDescription:
+        'Une toile peinte en direct le jour de votre mariage, sous vos yeux et ceux de vos invités : un souvenir unique créé sur mesure.',
       kicker: 'Live painting — commandes',
       folder: 'toiles',
       showInGallery: true,
@@ -853,8 +854,9 @@ async function seedServices({ strapi }: { strapi: Core.Strapi }) {
       order: 2,
       navLabel: 'Papeterie',
       excerpt: 'Faire-part et papeterie de mariage, dessinés sur mesure.',
-      seoTitle: 'Papeterie de Mariage sur Mesure — Faire-part illustré',
-      seoDescription: 'Faire-part et papeterie de mariage, dessinés sur mesure.',
+      seoTitle: 'Papeterie de Mariage sur Mesure — Faire-part Illustré',
+      seoDescription:
+        'Faire-part et papeterie de mariage sur mesure, illustrés à la main pour raconter votre histoire : invitations, menus et marque-places assortis.',
       kicker: 'Faire-part — sur mesure',
       folder: 'papeterie',
       showInGallery: false,

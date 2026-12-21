@@ -51,6 +51,19 @@
       "type": "string",
       "description": "Titre de la page Galerie et entrée du menu."
     },
+    "gallerySeoTitle": {
+      "type": "string",
+      "description": "Titre de la page Galerie pour l'onglet et Google, sans le nom du site (ajouté automatiquement). Vide = titre de la galerie."
+    },
+    "gallerySeoDescription": {
+      "type": "text",
+      "description": "Description de la page Galerie pour Google et les réseaux sociaux (environ 150 caractères)."
+    },
+    "defaultSeoImage": {
+      "type": "media",
+      "allowedTypes": ["images"],
+      "description": "Image utilisée pour les partages sociaux des pages sans image dédiée (contact, galerie…)."
+    },
     "ctaTitle": {
       "type": "string",
       "description": "Titre du bandeau de contact affiché avant le pied de page."

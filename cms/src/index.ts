@@ -108,6 +108,9 @@ async function seedDemoContent({ strapi }: { strapi: Core.Strapi }) {
             { network: 'email', url: 'contact@atelierlimoun.fr' },
           ],
           galleryTitle: 'Galerie',
+          gallerySeoTitle: 'Galerie — Toiles & Papeteries de Mariage',
+          gallerySeoDescription:
+            'Découvrez les toiles peintes en direct et les papeteries sur mesure créées pour les mariages par Atelier Limoun.',
           ctaTitle: 'Une question ?',
           ctaSubtitle:
             "J'ai hâte d'en savoir plus sur votre histoire\net de découvrir ce que nous pourrions imaginer ensemble !",
@@ -122,6 +125,9 @@ async function seedDemoContent({ strapi }: { strapi: Core.Strapi }) {
       // Backfill label fields added after first boot; never touch owner copy.
       const patched = await backfillEmpty(strapi, 'api::global.global', {
         galleryTitle: 'Galerie',
+        gallerySeoTitle: 'Galerie — Toiles & Papeteries de Mariage',
+        gallerySeoDescription:
+          'Découvrez les toiles peintes en direct et les papeteries sur mesure créées pour les mariages par Atelier Limoun.',
         ctaTitle: 'Une question ?',
         ctaSubtitle:
           "J'ai hâte d'en savoir plus sur votre histoire\net de découvrir ce que nous pourrions imaginer ensemble !",
@@ -149,12 +155,18 @@ async function seedDemoContent({ strapi }: { strapi: Core.Strapi }) {
           servicesTitle: 'Prestations',
           storiesTitle: 'Découvrez leurs histoires',
           storiesLinkLabel: 'Découvrir la galerie',
+          seoTitle: 'Live Painting Mariage & Papeterie sur Mesure',
+          seoDescription:
+            'Live painting de mariage et papeterie sur mesure en Provence : des créations uniques, pensées pour raconter votre histoire.',
         },
       });
       await strapi.documents('api::home.home').publish({ documentId: home.documentId });
       seeded = true;
     } else {
       const patched = await backfillEmpty(strapi, 'api::home.home', {
+        seoTitle: 'Live Painting Mariage & Papeterie sur Mesure',
+        seoDescription:
+          'Live painting de mariage et papeterie sur mesure en Provence : des créations uniques, pensées pour raconter votre histoire.',
         heroTitle: 'Donner vie à votre plus belle histoire',
         heroBaseline: 'Basée en Provence — disponible partout',
         servicesTitle: 'Prestations',
@@ -310,6 +322,19 @@ async function seedDemoContent({ strapi }: { strapi: Core.Strapi }) {
     await backfillContactProjectGroups({ strapi });
     await backfillContactSuccessMessage({ strapi });
     await backfillContactMessageOptional({ strapi });
+    {
+      const patched = await backfillEmpty(strapi, 'api::contact.contact', {
+        seoTitle: 'Contact — Devis Live Painting & Papeterie',
+        seoDescription:
+          'Une question, un devis ? Écrivez à Atelier Limoun pour votre toile de mariage en live painting ou votre papeterie sur mesure.',
+      });
+      if (patched) {
+        const current = await strapi.documents('api::contact.contact').findMany({ limit: 1 });
+        const documentId = (current[0] as unknown as Record<string, unknown> | undefined)
+          ?.documentId as string | undefined;
+        if (documentId) await strapi.documents('api::contact.contact').publish({ documentId });
+      }
+    }
     await backfillServiceKickers({ strapi });
     await backfillServiceDetails({ strapi });
     await backfillToilesPaintings({ strapi });
@@ -381,6 +406,7 @@ async function seedDemoPages({ strapi }: { strapi: Core.Strapi }) {
     {
       title: 'Mentions légales',
       slug: 'mentions-legales',
+      seoNoIndex: true,
       content: '<p>Page de démonstration. Éditez-la depuis l’admin du CMS.</p>',
     },
   ];
@@ -486,6 +512,9 @@ async function seedContactForm({ strapi }: { strapi: Core.Strapi }) {
         },
       ],
       submitLabel: 'Envoyer',
+      seoTitle: 'Contact — Devis Live Painting & Papeterie',
+      seoDescription:
+        'Une question, un devis ? Écrivez à Atelier Limoun pour votre toile de mariage en live painting ou votre papeterie sur mesure.',
       successMessage: CONTACT_SUCCESS_MESSAGE,
       acknowledgementEmail: { ...ACKNOWLEDGEMENT_DEFAULTS },
     },
@@ -787,6 +816,8 @@ async function seedServices({ strapi }: { strapi: Core.Strapi }) {
       slug: 'toiles',
       order: 1,
       excerpt: 'Une toile créée en direct, sous vos yeux et ceux de vos invités.',
+      seoTitle: 'Live Painting Mariage — Toile Personnalisée',
+      seoDescription: 'Une toile créée en direct, sous vos yeux et ceux de vos invités.',
       kicker: 'Live painting — commandes',
       folder: 'toiles',
       showInGallery: true,
@@ -822,6 +853,8 @@ async function seedServices({ strapi }: { strapi: Core.Strapi }) {
       order: 2,
       navLabel: 'Papeterie',
       excerpt: 'Faire-part et papeterie de mariage, dessinés sur mesure.',
+      seoTitle: 'Papeterie de Mariage sur Mesure — Faire-part illustré',
+      seoDescription: 'Faire-part et papeterie de mariage, dessinés sur mesure.',
       kicker: 'Faire-part — sur mesure',
       folder: 'papeterie',
       showInGallery: false,
@@ -865,12 +898,22 @@ async function seedServices({ strapi }: { strapi: Core.Strapi }) {
     });
     if (existing.length > 0) {
       // Entries created before `order` existed read back null: pin the seed
-      // order once; owner reorders afterwards are never touched.
-      const entry = existing[0] as unknown as { documentId: string; order?: number | null };
-      if (entry.order == null) {
+      // order once; owner reorders afterwards are never touched. Same for the
+      // SEO defaults: fill only while empty, never overwrite owner copy.
+      const entry = existing[0] as unknown as {
+        documentId: string;
+        order?: number | null;
+        seoTitle?: string | null;
+        seoDescription?: string | null;
+      };
+      const patch: Record<string, string | number> = {};
+      if (entry.order == null) patch.order = data.order;
+      if (!entry.seoTitle?.trim()) patch.seoTitle = data.seoTitle;
+      if (!entry.seoDescription?.trim()) patch.seoDescription = data.seoDescription;
+      if (Object.keys(patch).length > 0) {
         await strapi.documents('api::service.service').update({
           documentId: entry.documentId,
-          data: { order: data.order },
+          data: patch,
         });
         await strapi.documents('api::service.service').publish({ documentId: entry.documentId });
         seeded = true;

@@ -77,6 +77,24 @@
       "type": "boolean",
       "default": true,
       "description": "Afficher aussi les photos du dossier dans la page Galerie."
+    },
+    "seoTitle": {
+      "type": "string",
+      "description": "Titre pour l'onglet et Google, sans le nom du site (ajouté automatiquement). Vide = libellé du menu."
+    },
+    "seoDescription": {
+      "type": "text",
+      "description": "Description pour Google et les réseaux sociaux (environ 150 caractères). Vide = texte de la carte d'accueil."
+    },
+    "seoImage": {
+      "type": "media",
+      "allowedTypes": ["images"],
+      "description": "Image pour Google et les partages sociaux. Vide = image d'ouverture de la page."
+    },
+    "seoNoIndex": {
+      "type": "boolean",
+      "default": false,
+      "description": "Cochez pour empêcher l'indexation de cette page par les moteurs de recherche."
     }
   }
 }

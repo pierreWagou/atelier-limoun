@@ -75,7 +75,9 @@ describe('strapiFetch', () => {
   it('throws on non-OK responses', async () => {
     mockFetchOnce({}, false, 500);
     const { getHome } = await loadClient();
-    await expect(getHome()).rejects.toThrow(/Strapi \/home\?populate=heroImage failed: 500/);
+    await expect(getHome()).rejects.toThrow(
+      /Strapi \/home\?populate=heroImage&populate=seoImage failed: 500/,
+    );
   });
 
   it('returns the payload data', async () => {
@@ -136,8 +138,11 @@ describe('slug queries', () => {
     mockFetchOnce({ data: { title: 'Brouillon' } });
     const { getHome } = await loadClient();
     await getHome({ status: 'draft', token: 'preview-token' });
-    expect(fetch).toHaveBeenCalledWith(`${STRAPI}/api/home?populate=heroImage&status=draft`, {
-      headers: { Authorization: 'Bearer preview-token' },
-    });
+    expect(fetch).toHaveBeenCalledWith(
+      `${STRAPI}/api/home?populate=heroImage&populate=seoImage&status=draft`,
+      {
+        headers: { Authorization: 'Bearer preview-token' },
+      },
+    );
   });
 });

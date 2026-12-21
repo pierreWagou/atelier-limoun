@@ -12,6 +12,8 @@ interface Props {
   title: string;
   description?: string;
   image?: string;
+  // Ask crawlers not to index this page (legal notice, 404).
+  noindex?: boolean;
   type?: 'website' | 'article';
   // Full-page citron wallpaper (gallery): body carries the motif so it
   // shows behind the header, the wall and the footer alike.
@@ -34,14 +36,20 @@ interface NavItem {
   label: string;
 }
 
-const { title, description, image, type = 'website', wallpaper, fitViewport } = Astro.props;
+const { title, description, image, noindex, type = 'website', wallpaper, fitViewport } = Astro.props;
 const global = Astro.props.previewGlobal !== undefined ? Astro.props.previewGlobal : await getGlobal().catch(() => null);
 const siteName = global?.siteName ?? 'Atelier Limoun';
 const logo = global?.logo ? mediaUrl(global.logo) : null;
 const metaDescription = description ?? global?.tagline ?? undefined;
 const canonical = new URL(Astro.url.pathname, Astro.site ?? 'https://atelierlimoun.fr').href;
-const socialImage = image ?? (logo?.startsWith('http') ? logo : undefined);
-const socialUrls = global?.socialLinks?.map((link) => link.url) ?? [];
+const socialImage =
+  image ??
+  mediaUrl(global?.defaultSeoImage, 'large') ??
+  (logo?.startsWith('http') ? logo : undefined);
+// sameAs expects profile URLs only — the email social link (mailto in the
+// footer) would otherwise leak in as a bare address.
+const socialUrls =
+  global?.socialLinks?.filter((link) => /^https?:\/\//.test(link.url)).map((link) => link.url) ?? [];
 const websiteJsonLd = {
   '@context': 'https://schema.org',
   '@type': 'WebSite',
@@ -53,6 +61,7 @@ const jsonLd = {
   '@type': 'LocalBusiness',
   name: siteName,
   url: Astro.site ?? 'https://atelierlimoun.fr',
+  ...(logo && { logo, image: logo }),
   ...(global?.contactEmail && { email: global.contactEmail }),
   ...(global?.contactPhone && { telephone: global.contactPhone }),
   ...(global?.address && { address: global.address }),
@@ -62,6 +71,8 @@ const pages = Astro.props.previewPages ?? (await getPages().catch(() => []));
 const services = Astro.props.previewServices ?? (await getServices().catch(() => []));
 const contactHref = '/contact';
 const footerYear = new Date().getFullYear();
+const creditName = 'WagouCorp';
+const creditUrl = 'https://github.com/pierreWagou';
 
 // Labels come from the CMS (page/service nav labels, with titles as
 // fallback); order, casing and the fixed `Accueil` entry are presentation.
@@ -85,13 +96,10 @@ const navItems: NavItem[] = [
 const currentPath = Astro.url.pathname;
 const isPreview = Astro.props.previewGlobal !== undefined;
 const hasWall = Astro.slots.has('wall');
-const isHome = currentPath === '/';
-// Tab = nav label (`Atelier Limoun • Contact`); home keeps a Google-optimized title.
-const fullTitle = isHome
-  ? metaDescription
-    ? `${siteName} • ${metaDescription}`
-    : `${title} • ${siteName}`
-  : `${siteName} • ${title}`;
+// Tab and SERP title: `Atelier Limoun • <page title>`. Pages pass their
+// SEO title (CMS seoTitle or a keyword fallback) as `title`; the meta
+// description never doubles as the title.
+const fullTitle = title.trim() === siteName ? siteName : `${siteName} • ${title}`;
 ---
 
 <!doctype html>
@@ -111,6 +119,7 @@ const fullTitle = isHome
     </script>
     <title>{fullTitle}</title>
     {metaDescription && <meta name="description" content={metaDescription} />}
+    {noindex && <meta name="robots" content="noindex" />}
     <link rel="canonical" href={canonical} />
     <!-- Preload the faces the steps section typesets in: with font-display: swap
          they would otherwise arrive after first paint on slow mobile networks
@@ -228,6 +237,9 @@ const fullTitle = isHome
           </div>
           <a href="/mentions-legales" class="text-right no-underline hover:underline">Mentions légales</a>
         </div>
+        <p class="m-0 w-full whitespace-nowrap text-center text-taupe">
+          Réalisé avec style par <a href={creditUrl} target="_blank" rel="noopener" class="no-underline inline-block align-[-0.35em]"><img src="/wagoucorp.svg" alt={creditName} width="162" height="40" loading="lazy" class="block h-[2em] w-auto" /></a>
+        </p>
       </div>
     </footer>
     <script>

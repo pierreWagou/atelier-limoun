@@ -239,7 +239,7 @@ are the boundary). Cloudflare SSL/TLS mode → **Full (strict)**.
 | Hostname | Purpose |
 |---|---|
 | `atelierlimoun.fr` | site (apex — Cloudflare flattens the CNAME automatically) |
-| `www.atelierlimoun.fr` | site alias |
+| `www.atelierlimoun.fr` | site alias — edge-redirected to apex by Worker (below), never reaches the tunnel app |
 | `cms.atelierlimoun.fr` | Strapi admin (prod) |
 | `staging-cms.atelierlimoun.fr` | Strapi admin (staging — own throwaway DB, never prod's) |
 | `staging.atelierlimoun.fr` | staging site (tracks `staging`, builds against staging CMS content — nightly prod copy, so it stays representative) |
@@ -255,6 +255,18 @@ flow instead.
 
    Each route auto-creates a proxied (orange) DNS record. Nothing is grey:
    the origin IP never appears in DNS.
+
+**Edge Workers** (Workers & Pages → Workers, routes on this zone — created
+2026-12-21; the site's own Astro middleware cannot do either job because
+prerendered pages bypass it in the standalone Node adapter):
+
+- `www-apex-redirect` on `www.atelierlimoun.fr/*` — 301 to the apex host,
+  path and query preserved (canonical host; the tunnel route above is only
+  the DNS carrier).
+- `staging-noindex` on `staging.atelierlimoun.fr/*` — adds
+  `X-Robots-Tag: noindex, nofollow` to every staging response (prod
+  unaffected). Verify: `curl -sI https://staging.atelierlimoun.fr/ | grep -i x-robots-tag`
+  prints the header; apex prints none.
 3. Nested hostnames (`*.preview.atelierlimoun.fr`) can never terminate TLS on
    this setup — verified 2026-10-19 via `curl` handshake failure. Why: the
    Universal cert covers exactly one wildcard level, and Total TLS
@@ -455,7 +467,7 @@ first build):
 | `PREVIEW_SECRET` | shared with the CMS `PREVIEW_SECRET` — authenticates draft preview URLs (`/preview?url=…&secret=…&status=…`). Missing = preview 404s |
 | `STRAPI_PREVIEW_TOKEN` | API token allowed to read drafts (Strapi admin → Settings → API tokens, read on home/global/contact/page/prestation/galerie/testimonial). Server-side only, never baked — the `/preview` SSR route reads it at request time |
 | Contact form | posts to the CMS itself (`POST <STRAPI_URL>/api/contact/submit`, validated + throttled server-side, stored as `contact-message`, owner notified by email). No third-party endpoint. Verify on staging first: submit once, check the entry in Strapi admin and the owner inbox. |
-| Staging indexing | off by default: `site/src/middleware.ts` sends `X-Robots-Tag: noindex, nofollow` for the staging host only — the same thing Vercel/Netlify do for previews. The draft `/preview` route always sends it. Prod responses carry no such header, and `robots.txt` stays crawlable on both hosts (a `Disallow` would stop crawlers from fetching pages, hiding the header and leaving URL-only entries in the index). Verify after deploy: `curl -sI https://staging.atelierlimoun.fr/ \| grep -i x-robots-tag` |
+| Staging indexing | off by default: the `staging-noindex` Cloudflare Worker route (see §2 Edge Workers) sends `X-Robots-Tag: noindex, nofollow` for the staging host only — the same thing Vercel/Netlify do for previews. (Astro middleware cannot cover prerendered pages; `site/src/middleware.ts` remains as defense in depth for SSR routes, and the draft `/preview` route always sends its own header.) Prod responses carry no such header, and `robots.txt` stays crawlable on both hosts (a `Disallow` would stop crawlers from fetching pages, hiding the header and leaving URL-only entries in the index). Verify after deploy: `curl -sI https://staging.atelierlimoun.fr/ \| grep -i x-robots-tag` |
 | Redirects | relative: behind the tunnel everything is plain HTTP, so absolute redirects would downgrade https clients to `http://` on every hop (breaks CMS preview iframes, adds a round trip for everyone else). Verify: `curl -sI https://staging.atelierlimoun.fr/contact \| grep -i location` must print a path, not an `http://` URL |
 
 ### Review flow: staging, not per-PR previews

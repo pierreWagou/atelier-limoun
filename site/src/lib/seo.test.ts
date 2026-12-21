@@ -28,6 +28,13 @@ describe('excerptOf', () => {
     expect(excerpt?.endsWith('…')).toBe(true);
   });
 
+  it('ends on a sentence boundary instead of an ellipsis when one fits', () => {
+    const first = `${'mot '.repeat(28).trim()}.`;
+    const excerpt = excerptOf(`<p>${first} ${'suite '.repeat(40)}</p>`);
+    expect(excerpt).toBe(first);
+    expect(excerpt?.endsWith('…')).toBe(false);
+  });
+
   it('returns undefined for missing content', () => {
     expect(excerptOf(null)).toBeUndefined();
     expect(excerptOf('')).toBeUndefined();

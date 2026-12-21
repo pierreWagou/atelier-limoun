@@ -7,8 +7,7 @@ import ServiceCard from '../components/ServiceCard.astro';
 import Base from '../layouts/Base.astro';
 import { paintingsFromFiles } from '../lib/gallery';
 import { renderCmsContent } from '../lib/markdown';
-import { excerptOf } from '../lib/seo';
-import { getCoverImages, getFolderFiles, getGlobal, getHome, getServices, getTestimonials, mediaUrl } from '../lib/strapi';
+import { getCoverImages, getFolderFiles, getGlobal, getHome, getServices, getTestimonials, mediaAlt, mediaUrl, srcSetFor } from '../lib/strapi';
 
 const home = await getHome();
 const services = await getServices().catch(() => []);
@@ -18,7 +17,6 @@ const logo = global?.logo ? mediaUrl(global.logo) : null;
 const title = home.title ?? 'Atelier Limoun';
 const heroTitle = home.heroTitle ?? home.title ?? 'Atelier Limoun';
 const baseline = home.heroBaseline;
-const subtitle = home.subtitle ?? undefined;
 const intro = home.intro;
 const servicesTitle = home.servicesTitle ?? 'Prestations';
 const testimonialsTitle = global?.testimonialsTitle ?? "Les mots d'amour de nos mariés";
@@ -54,13 +52,22 @@ const storiesTitle = home.storiesTitle ?? 'Galerie';
 // overlay. Empty folders fall back to the single hero image.
 const stageImages =
   folderPaintings.length > 0
-    ? folderPaintings.map((painting) => ({ src: painting.thumbSrc ?? painting.src, alt: painting.alt }))
+    ? folderPaintings.map((painting) => ({
+        src: painting.thumbSrc ?? painting.src,
+        srcset: painting.srcset,
+        alt: painting.alt,
+      }))
     : hero
-      ? [{ src: hero, alt: home.heroImage?.alternativeText ?? title }]
+      ? [{ src: hero, srcset: srcSetFor(home.heroImage), alt: mediaAlt(home.heroImage, title) }]
       : [];
 ---
 
-<Base title={title} description={subtitle ?? excerptOf(intro)} image={hero}>
+<Base
+  title={home.seoTitle || 'Live Painting Mariage & Papeterie sur Mesure'}
+  description={home.seoDescription || 'Live painting de mariage et papeterie sur mesure en Provence : des créations uniques, pensées pour raconter votre histoire.'}
+  image={mediaUrl(home.seoImage, 'large') ?? mediaUrl(home.heroImage, 'large')}
+  noindex={home.seoNoIndex}
+>
   {stageImages.length > 0 && (
     <ArtWall
       slot="wall"
@@ -84,7 +91,11 @@ const stageImages =
         hero && (
           <HeroImage
             src={hero}
-            alt={home.heroImage?.alternativeText ?? title}
+            alt={mediaAlt(home.heroImage, title)}
+            width={home.heroImage?.width}
+            height={home.heroImage?.height}
+            srcset={srcSetFor(home.heroImage)}
+            sizes="(min-width: 768px) 30rem, 90vw"
             eager
           />
         )

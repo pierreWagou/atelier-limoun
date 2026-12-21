@@ -462,34 +462,47 @@ const partnerFields = fields.filter((field) => PARTNER_NAMES.includes(field.name
     const wizardCard = form.querySelector<HTMLElement>('[data-wizard-card]');
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     let morphToken = 0;
+    let morphControls: { stop: () => void } | null = null;
 
-    // Animate the card height between steps (FLIP): swap the content, lock
-    // the old height, then transition to the new one — same 0.35s as the
-    // step slide. Skipped entirely under reduced motion.
+    // Animate the card height between steps: swap the content, lock the
+    // old height, then tween to the new one — same 0.35s as the step
+    // slide. Motion is lazy-loaded like the confetti below, so /contact
+    // pays for it only once a step actually changes height. Skipped
+    // entirely under reduced motion.
     const morphHeight = (swap: () => void) => {
       if (!wizardCard || reducedMotion.matches) {
         swap();
         return;
       }
       const token = ++morphToken;
+      morphControls?.stop();
+      morphControls = null;
       const fromHeight = wizardCard.offsetHeight;
       swap();
       wizardCard.style.height = '';
-      wizardCard.style.transition = '';
       wizardCard.style.overflow = '';
       const toHeight = wizardCard.offsetHeight;
       if (fromHeight === toHeight) return;
+      // Lock synchronously, before the lazy import resolves, so the swap
+      // never flashes at its natural height.
       wizardCard.style.height = `${fromHeight}px`;
       wizardCard.style.overflow = 'hidden';
-      void wizardCard.offsetHeight;
-      wizardCard.style.transition = 'height 0.35s ease';
-      wizardCard.style.height = `${toHeight}px`;
-      window.setTimeout(() => {
+      void (async () => {
+        const { animate } = await import('motion');
         if (token !== morphToken) return;
-        wizardCard.style.height = '';
-        wizardCard.style.transition = '';
-        wizardCard.style.overflow = '';
-      }, 380);
+        const controls = animate(
+          wizardCard,
+          { height: toHeight },
+          { duration: 0.35, ease: [0.25, 0.1, 0.25, 1] },
+        );
+        morphControls = controls;
+        controls.then(() => {
+          if (token !== morphToken) return;
+          morphControls = null;
+          wizardCard.style.height = '';
+          wizardCard.style.overflow = '';
+        }, () => {});
+      })();
     };
 
     // One-shot gold confetti burst from the card's centre, lazy-loaded

@@ -17,6 +17,7 @@ const cards = paintings
     // Card-sized display: the Strapi medium format when available, else
     // the original (the museum wall keeps originals for its zoom view).
     cover: painting.thumbSrc ?? painting.src,
+    srcset: painting.srcset,
     title: painting.title,
     type: painting.type,
   }))
@@ -41,11 +42,11 @@ const cards = paintings
             class="gallery-marquee flex overflow-x-auto snap-x list-none m-0 p-0 pb-4"
             data-carousel-list
           >
-            {cards.map(({ cover, title: cardTitle, type }) => {
+            {cards.map(({ cover, srcset, title: cardTitle, type }) => {
               return (
                 <li class="flex-none snap-center w-[18rem]">
                   <span class="img-frame relative block aspect-[4/3] overflow-hidden rounded">
-                    <img src={cover} alt={cardTitle ?? ''} class="absolute inset-0 h-full w-full object-cover" />
+                    <img src={cover} srcset={srcset} sizes="(min-width: 800px) 33vw, 80vw" alt={cardTitle ?? ''} class="absolute inset-0 h-full w-full object-cover" />
                   </span>
                   <h3 class="mt-4 text-[1.1875rem] leading-[1.05]">
                     {type && <TypeIcon type={type} />}
@@ -54,11 +55,11 @@ const cards = paintings
                 </li>
               );
             })}
-            {cards.map(({ cover, title: cardTitle, type }) => {
+            {cards.map(({ cover, srcset, title: cardTitle, type }) => {
               return (
                 <li aria-hidden="true" class="flex-none snap-center w-[18rem]">
                   <span class="img-frame relative block aspect-[4/3] overflow-hidden rounded">
-                    <img src={cover} alt="" loading="lazy" class="absolute inset-0 h-full w-full object-cover" />
+                    <img src={cover} srcset={srcset} sizes="(min-width: 800px) 33vw, 80vw" alt="" loading="lazy" class="absolute inset-0 h-full w-full object-cover" />
                   </span>
                   <h3 class="mt-4 text-[1.1875rem] leading-[1.05]">
                     {type && <TypeIcon type={type} />}
@@ -102,7 +103,7 @@ const cards = paintings
     // the set is hung twice, so jumping back by half the track shows the
     // same content — unlike a CSS translate, every rest shows whole
     // paintings. Hover, focus and touch suspend it; it resumes after a
-    // quiet spell. Reduced motion: no auto-advance, buttons still scroll.
+    // quiet spell. Reduced motion: no auto-advance, buttons jump instantly.
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     // One painting per step: first card width plus the trailing gap.
     const step = () => {
@@ -175,7 +176,7 @@ const cards = paintings
         if (dir < 0 && list.scrollLeft <= step() / 2) {
           list.scrollTo({ left: list.scrollLeft + Math.max(list.scrollWidth / 2, step()), behavior: 'auto' });
         }
-        list.scrollBy({ left: dir * step(), behavior: 'smooth' });
+        list.scrollBy({ left: dir * step(), behavior: reduce ? 'auto' : 'smooth' });
         poke();
       });
     }

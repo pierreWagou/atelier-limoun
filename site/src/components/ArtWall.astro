@@ -1,6 +1,7 @@
 ---
 interface WallImage {
   src: string;
+  srcset?: string;
   alt?: string | null;
 }
 
@@ -73,7 +74,16 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
                 tabindex="-1"
                 class:list={['artwall-tile', pattern[i % pattern.length]]}
               >
-                <img src={image.src} alt="" draggable="false" loading="lazy" class="artwall-img" />
+                <img
+                  src={image.src}
+                  srcset={image.srcset}
+                  sizes="(min-width: 1024px) 25vw, 50vw"
+                  alt=""
+                  draggable="false"
+                  loading={copy === 4 && i === 0 ? 'eager' : 'lazy'}
+                  fetchpriority={copy === 4 && i === 0 ? 'high' : undefined}
+                  class="artwall-img"
+                />
               </a>
             ))}
           </div>
@@ -84,7 +94,7 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
   <div class="artwall-scrim" aria-hidden="true"></div>
   <div class="artwall-copy">
     {logo && <img src={logo} alt={logoAlt} class="artwall-logo" draggable="false" />}
-    <h1 class="artwall-title">{title}</h1>
+    <p class="artwall-title">{title}</p>
     {baseline && <p class="artwall-baseline">{baseline}</p>}
   </div>
   <a class="artwall-arrow" href={targetHref} data-artwall-arrow aria-label={arrowLabel}>

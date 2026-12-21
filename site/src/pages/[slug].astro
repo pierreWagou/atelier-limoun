@@ -5,7 +5,7 @@ import Base from '../layouts/Base.astro';
 import { paintingsFromPaintings, paintingsFromStationeries } from '../lib/gallery';
 import { renderCmsContent } from '../lib/markdown';
 import { excerptOf } from '../lib/seo';
-import { getGalleries, getGlobal, getHome, getPage, getPages, getPaintings, getService, getServiceSettings, getServices, getStationeries, mediaUrl } from '../lib/strapi';
+import { getGalleries, getGlobal, getHome, getPage, getPages, getPaintings, getService, getServiceSettings, getServices, getStationeries, mediaAlt, mediaUrl, srcSetFor } from '../lib/strapi';
 
 export async function getStaticPaths() {
   // Static routes take precedence, so these slugs must never come from the
@@ -68,14 +68,23 @@ const hero = page ? (mediaUrl(page.heroImage) ?? undefined) : undefined;
       ctaButtonLabel={global?.ctaButtonLabel ?? 'Parlons de votre projet'}
     />
   ) : page ? (
-    <Base title={page?.title ?? 'Page'} description={excerptOf(page?.content)} image={hero}>
+    <Base
+      title={page?.seoTitle || page?.title || 'Page'}
+      description={page?.seoDescription || excerptOf(page?.content)}
+      image={mediaUrl(page?.seoImage, 'large') ?? mediaUrl(page?.heroImage, 'large')}
+      noindex={page?.seoNoIndex || page?.slug === 'mentions-legales'}
+    >
       <h1 class="section-title relative z-[1] -mb-[1.4rem] text-[2.5rem] md:text-[3.5rem] leading-[1.05]">{page?.title}</h1>
       {/* Penpot puts the photo on cream above the band on mobile, floated inside it on desktop. */}
       {hero && (
         <figure class="m-0 mb-6 max-md:mt-10 md:hidden">
           <HeroImage
             src={hero}
-            alt={page?.title ?? ''}
+            alt={mediaAlt(page?.heroImage, page?.title ?? '')}
+            width={page?.heroImage?.width}
+            height={page?.heroImage?.height}
+            srcset={srcSetFor(page?.heroImage)}
+            sizes="(min-width: 768px) 30rem, 90vw"
           />
         </figure>
       )}
@@ -84,6 +93,10 @@ const hero = page ? (mediaUrl(page.heroImage) ?? undefined) : undefined;
           <HeroImage
             src={hero}
             alt=""
+            width={page?.heroImage?.width}
+            height={page?.heroImage?.height}
+            srcset={srcSetFor(page?.heroImage)}
+            sizes="30rem"
             class="hidden aspect-[4/3] md:block"
           />
         )}

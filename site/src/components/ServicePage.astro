@@ -3,7 +3,7 @@ import Base from '../layouts/Base.astro';
 import { type Painting, paintingsFromFiles, roomsFromGalleries } from '../lib/gallery';
 import { renderCmsContent } from '../lib/markdown';
 import { excerptOf } from '../lib/seo';
-import { getFolderFiles, mediaUrl, type StrapiEntity, type StrapiService } from '../lib/strapi';
+import { getFolderFiles, mediaUrl, type StrapiEntity, type StrapiService, srcSetFor } from '../lib/strapi';
 import Carousel from './Carousel.astro';
 import CtaContact from './CtaContact.astro';
 import HeroImage from './HeroImage.astro';
@@ -52,7 +52,14 @@ const {
   previewServices,
 } = Astro.props;
 const hero = mediaUrl(service.heroImage);
-const seoDescription = service.excerpt ?? excerptOf(service.intro);
+// Keyword-rich SERP titles per service until the owner sets seoTitle in the CMS.
+const SERVICE_SEO_TITLES: Record<string, string> = {
+  toiles: 'Live Painting Mariage — Toile Personnalisée',
+  papeterie: 'Papeterie de Mariage sur Mesure — Faire-part illustré',
+};
+const seoTitle =
+  service.seoTitle || SERVICE_SEO_TITLES[service.slug ?? ''] || service.navLabel || service.title || 'Prestation';
+const seoDescription = service.seoDescription || service.excerpt || excerptOf(service.intro);
 // Folder-driven carousel: each service hangs its media-library folder
 // (folder field, slug by default). Falls back to the gallery entries when
 // the folder is missing or empty, so seeded builds without folders render.
@@ -66,9 +73,10 @@ if (!carouselPaintings && folder) {
 ---
 
 <Base
-  title={(service.navLabel || service.title) ?? 'Prestation'}
+  title={seoTitle}
   description={seoDescription}
-  image={hero}
+  image={mediaUrl(service.seoImage, 'large') ?? mediaUrl(service.heroImage, 'large')}
+  noindex={service.seoNoIndex}
   previewGlobal={previewGlobal}
   previewPages={previewPages}
   previewServices={previewServices}
@@ -86,6 +94,10 @@ if (!carouselPaintings && folder) {
             <HeroImage
               src={hero}
               alt={service.title ?? ''}
+              width={service.heroImage?.width}
+              height={service.heroImage?.height}
+              srcset={srcSetFor(service.heroImage)}
+              sizes="(min-width: 768px) 30rem, 90vw"
               class="block h-full"
             />
           </span>

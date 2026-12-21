@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  flightDuration,
   galleryWallRooms,
   paintingsFromPaintings,
   paintingsFromStationeries,
@@ -236,5 +237,20 @@ describe('paintingsFromStationeries', () => {
       { type: 'plan-de-table', image: img('plan'), wedding: weddingA },
     ]);
     expect(paintings[0]?.title).toBe('Plan de table');
+  });
+});
+
+describe('camera flight math', () => {
+  const from = { scale: 1, tx: 100, ty: 50 };
+  const to = { scale: 3, tx: -400, ty: -800 };
+  const vw = 1280;
+  const vh = 720;
+
+  it('flightDuration is bounded and symmetric in/out', () => {
+    expect(flightDuration(from, from, vw, vh)).toBe(450);
+    expect(flightDuration(from, to, vw, vh)).toBe(flightDuration(to, from, vw, vh));
+    expect(flightDuration(from, to, vw, vh)).toBeGreaterThan(450);
+    const far = { scale: 40, tx: -20000, ty: -20000 };
+    expect(flightDuration(from, far, vw, vh)).toBe(1100);
   });
 });

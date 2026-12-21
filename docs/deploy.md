@@ -525,6 +525,30 @@ The staging CMS stays representative on its own via a Dokploy **Scheduled Job**
 
 One direction only (prod → staging, never back), media included, friend untouched. The staging *site* rebuilds against that same copy on the next image build.
 
+### Disk cleanup (Docker images)
+
+The VPS disk is small (40 GB) and every CI build pushes a new `:<sha>` image;
+tagged images are *not* dangling, so plain prune never reclaims them. On
+2026-12-21 the disk hit 99.5% and a `:release` pull failed mid-extraction
+(`no space left on device` in containerd overlayfs). Cleanup layers now:
+
+- **Dokploy log cleanup:** enabled, daily 00:00 (Settings → Server).
+- **Dokploy Docker cleanup:** enabled toggle (Settings → Server) — sweeps
+  dangling images/containers/build cache on Dokploy's schedule.
+- **Scheduled Job `Docker cleanup (atelier images + prune)`** (dokploy-server,
+  cron `30 3 * * *` Europe/Paris): `docker image prune -f`,
+  `docker builder prune -f`, `docker container prune -f`, then deletes old
+  `:<sha>` tags of both `ghcr.io/pierrewagou/atelier-limoun-{cms,site}`
+  images, keeping `latest`, `release`, and the 3 newest sha tags per repo.
+  Run it manually from the job's tab after an emergency fill.
+
+Manual one-off equivalents: Dokploy Settings → **Clean Docker Prune** /
+**Clean Docker Builder** (the API call times out client-side at 30 s but the
+prune continues server-side — check disk in Server Health afterwards).
+Never run `docker volume prune` / `system prune --volumes`: the Postgres
+volume must survive. If a deploy pull fails with `no space left on device`,
+free space first (above), then redeploy — the image in GHCR is fine.
+
 ### Pushing local content out (exceptional, human-only)
 
 The normal flow is prod → down, never up. For rare deliberate moves authored

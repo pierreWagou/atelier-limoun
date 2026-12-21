@@ -405,6 +405,7 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
         // Defensive: a collapse landing mid-travel (manual hash jump)
         // must not strand the sheet offset for the next visit.
         for (const el of sheet()) el.style.translate = '';
+        document.body.classList.remove('artwall-exiting');
         document.body.classList.add('is-past');
         // Hiding the wall puts the header in view; snap to the top so a
         // cross-page #contenu arrival (router hash-scroll toward the
@@ -440,6 +441,9 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
           collapse();
           return;
         }
+        // Header chrome (language selector) fades out with the wall copy
+        // over the same second; collapse() below restores it on arrival.
+        document.body.classList.add('artwall-exiting');
         const t0 = performance.now();
         const stepExit = (now: number) => {
           const p = Math.min(1, (now - t0) / 1000);

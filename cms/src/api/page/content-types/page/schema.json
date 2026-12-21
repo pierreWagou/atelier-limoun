@@ -34,6 +34,24 @@
       "type": "richtext",
       "required": true,
       "description": "Texte de la page. Les notes entre ~~tildes~~ restent privées."
+    },
+    "seoTitle": {
+      "type": "string",
+      "description": "Titre pour l'onglet et Google, sans le nom du site (ajouté automatiquement). Vide = titre de la page."
+    },
+    "seoDescription": {
+      "type": "text",
+      "description": "Description pour Google et les réseaux sociaux (environ 150 caractères). Vide = extrait du texte de la page."
+    },
+    "seoImage": {
+      "type": "media",
+      "allowedTypes": ["images"],
+      "description": "Image pour Google et les partages sociaux. Vide = image d'ouverture de la page."
+    },
+    "seoNoIndex": {
+      "type": "boolean",
+      "default": false,
+      "description": "Cochez pour empêcher l'indexation de cette page par les moteurs de recherche."
     }
   }
 }

@@ -17,7 +17,11 @@ const rooms = galleryWallRooms(galleries, paintingsFromPaintings(paintingEntries
 const wallpaper = await getCitronWallpaper();
 ---
 
-<Base title={title} wallpaper={wallpaper ?? null}>
+<Base
+  title={global?.gallerySeoTitle || 'Galerie — Toiles & Papeteries de Mariage'}
+  description={global?.gallerySeoDescription || 'Découvrez les toiles peintes en direct et les papeteries sur mesure créées pour les mariages par Atelier Limoun.'}
+  wallpaper={wallpaper ?? null}
+>
   <h1 class="sr-only">{title}</h1>
   <MuseumWall rooms={rooms} />
 </Base>

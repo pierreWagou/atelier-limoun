@@ -1,9 +1,11 @@
-import { mediaUrl, type StrapiEntity, type StrapiImage } from './strapi';
+import { mediaUrl, type StrapiEntity, type StrapiImage, srcSetFor } from './strapi';
 
 export interface Painting {
   src: string;
   /** Strapi medium format for thumbnail contexts (carousel cards). */
   thumbSrc?: string;
+  /** Responsive srcset across Strapi formats, when the image carries several. */
+  srcset?: string;
   alt: string;
   title: string;
   description?: string | null;
@@ -21,6 +23,36 @@ export interface Room {
   title?: string | null;
   description?: string | null;
   paintings: Painting[];
+}
+
+// --- Camera flight math (MuseumWall) -------------------------------------
+// Flights interpolate in camera space — the world point under the viewport
+// centre plus log-scale — so the wall glides in a straight world-space line
+// toward its target while zooming exponentially, instead of translate and
+// scale drifting against each other.
+
+export interface CameraState {
+  scale: number;
+  tx: number;
+  ty: number;
+}
+
+/** World point currently under the viewport centre. */
+export function cameraCenter(
+  state: CameraState,
+  vw: number,
+  vh: number,
+): { cx: number; cy: number } {
+  return { cx: (vw / 2 - state.tx) / state.scale, cy: (vh / 2 - state.ty) / state.scale };
+}
+
+/** Flight length from zoom travel + centre distance, symmetric in/out. */
+export function flightDuration(from: CameraState, to: CameraState, vw: number, vh: number): number {
+  const a = cameraCenter(from, vw, vh);
+  const b = cameraCenter(to, vw, vh);
+  const dist = Math.hypot(b.cx - a.cx, b.cy - a.cy);
+  const doublings = Math.abs(Math.log2(to.scale / from.scale));
+  return Math.min(1100, Math.max(450, Math.round(420 + 260 * doublings + 0.15 * dist)));
 }
 
 // Minimal file shape shared by CMS images and folder-listing files.
@@ -58,9 +90,11 @@ function paintingFromImage(
   const title =
     image?.alternativeText?.trim() || prettyName(fileName) || fallbackTitle || 'Sans titre';
   const thumbSrc = mediaUrl(image?.formats?.medium) ?? mediaUrl(image?.formats?.small);
+  const srcset = srcSetFor(image);
   return {
     src,
     ...(thumbSrc ? { thumbSrc } : {}),
+    ...(srcset ? { srcset } : {}),
     alt: image?.alternativeText?.trim() || title,
     title,
     description: image?.caption?.trim() || null,

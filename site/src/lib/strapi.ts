@@ -56,6 +56,13 @@ export interface StrapiEntity {
   storiesLinkLabel?: string;
   kicker?: string;
   navLabel?: string;
+  seoTitle?: string;
+  seoDescription?: string;
+  seoImage?: StrapiImage | null;
+  seoNoIndex?: boolean;
+  defaultSeoImage?: StrapiImage | null;
+  gallerySeoTitle?: string;
+  gallerySeoDescription?: string;
 }
 
 async function strapiFetch<T>(path: string, opts?: StrapiFetchOpts): Promise<T> {
@@ -74,9 +81,45 @@ async function strapiFetch<T>(path: string, opts?: StrapiFetchOpts): Promise<T> 
   return res.json() as Promise<T>;
 }
 
-export function mediaUrl(image?: { url?: string | null } | null): string | undefined {
+export function mediaUrl(
+  image?: { url?: string | null; formats?: StrapiImage['formats'] } | null,
+  format?: string,
+): string | undefined {
+  const candidate = format ? image?.formats?.[format]?.url : image?.url;
+  const url = candidate ?? image?.url;
+  if (!url) return undefined;
+  return url.startsWith('http') ? url : `${STRAPI_URL}${url}`;
+}
+
+/** Responsive `srcset` from Strapi's generated formats plus the original. */
+export function srcSetFor(
+  image?: {
+    url?: string | null;
+    width?: number | null;
+    formats?: StrapiImage['formats'];
+  } | null,
+): string | undefined {
   if (!image?.url) return undefined;
-  return image.url.startsWith('http') ? image.url : `${STRAPI_URL}${image.url}`;
+  const byWidth = new Map<number, string>();
+  for (const format of Object.values(image.formats ?? {})) {
+    const url = format?.url ? mediaUrl({ url: format.url }) : undefined;
+    if (url && format?.width) byWidth.set(format.width, url);
+  }
+  const original = mediaUrl(image);
+  if (image.width && original) byWidth.set(image.width, original);
+  if (byWidth.size < 2) return undefined;
+  return [...byWidth.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([width, url]) => `${url} ${width}w`)
+    .join(', ');
+}
+
+/** Alt text: the CMS alternativeText when non-blank, else the fallback. */
+export function mediaAlt(
+  image: { alternativeText?: string | null } | null | undefined,
+  fallback: string,
+): string {
+  return image?.alternativeText?.trim() || fallback;
 }
 
 // Public media metadata (granted in CMS bootstrap): resolve a wallpaper or
@@ -132,7 +175,7 @@ export async function getFolderFiles(folder: string, opts?: StrapiFetchOpts) {
 
 export async function getGlobal(opts?: StrapiFetchOpts) {
   const { data } = await strapiFetch<StrapiResponse<StrapiEntity>>(
-    '/global?populate=socialLinks&populate=logo',
+    '/global?populate=socialLinks&populate=logo&populate=defaultSeoImage',
     opts,
   );
   return data;
@@ -140,7 +183,7 @@ export async function getGlobal(opts?: StrapiFetchOpts) {
 
 export async function getHome(opts?: StrapiFetchOpts) {
   const { data } = await strapiFetch<StrapiResponse<StrapiEntity>>(
-    '/home?populate=heroImage',
+    '/home?populate=heroImage&populate=seoImage',
     opts,
   );
   return data;
@@ -205,6 +248,10 @@ export interface StrapiService {
   order?: number;
   intro?: string;
   excerpt?: string;
+  seoTitle?: string;
+  seoDescription?: string;
+  seoImage?: StrapiImage | null;
+  seoNoIndex?: boolean;
   kicker?: string;
   heroImage?: StrapiImage | null;
   folder?: string;
@@ -236,6 +283,10 @@ interface StrapiContact {
   fields?: StrapiContactField[];
   submitLabel?: string;
   successMessage?: string;
+  seoTitle?: string;
+  seoDescription?: string;
+  seoImage?: StrapiImage | null;
+  seoNoIndex?: boolean;
 }
 
 export async function getServices(opts?: StrapiFetchOpts) {
@@ -294,7 +345,7 @@ export async function getStationeries(opts?: StrapiFetchOpts) {
 
 export async function getService(slug: string, opts?: StrapiFetchOpts) {
   const { data } = await strapiFetch<StrapiResponse<StrapiService[]>>(
-    `/services?filters[slug][$eq]=${encodeURIComponent(slug)}&populate[heroImage]=true&populate[steps]=*&populate[formules][populate]=*&populate[details][populate]=*`,
+    `/services?filters[slug][$eq]=${encodeURIComponent(slug)}&populate[heroImage]=true&populate[seoImage]=true&populate[steps]=*&populate[formules][populate]=*&populate[details][populate]=*`,
     opts,
   );
   return data[0] ?? null;
@@ -310,7 +361,7 @@ export async function getPages(opts?: StrapiFetchOpts) {
 
 export async function getContact(opts?: StrapiFetchOpts) {
   const { data } = await strapiFetch<StrapiResponse<StrapiContact>>(
-    '/contact?populate=fields',
+    '/contact?populate=fields&populate=seoImage',
     opts,
   );
   return data;
@@ -318,7 +369,7 @@ export async function getContact(opts?: StrapiFetchOpts) {
 
 export async function getPage(slug: string, opts?: StrapiFetchOpts) {
   const { data } = await strapiFetch<StrapiResponse<StrapiEntity[]>>(
-    `/pages?filters[slug][$eq]=${encodeURIComponent(slug)}&populate=heroImage`,
+    `/pages?filters[slug][$eq]=${encodeURIComponent(slug)}&populate=heroImage&populate=seoImage`,
     opts,
   );
   return data[0];

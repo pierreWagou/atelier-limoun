@@ -5,16 +5,34 @@ interface Props {
   /** Frame classes: display + aspect (e.g. "hidden aspect-[4/3] md:block"). */
   class?: string;
   eager?: boolean;
+  width?: number;
+  height?: number;
+  srcset?: string;
+  sizes?: string;
 }
 
-const { src, alt, class: frameClass = 'block aspect-[4/3]', eager = false } = Astro.props;
+const {
+  src,
+  alt,
+  class: frameClass = 'block aspect-[4/3]',
+  eager = false,
+  width,
+  height,
+  srcset,
+  sizes,
+} = Astro.props;
 ---
 
 <span class:list={['img-frame img-frame-pastel relative overflow-hidden', frameClass]}>
   <img
     src={src}
     alt={alt}
+    width={width}
+    height={height}
+    srcset={srcset}
+    sizes={sizes}
     loading={eager ? 'eager' : undefined}
+    fetchpriority={eager ? 'high' : undefined}
     draggable="false"
     class="absolute inset-0 h-full w-full object-cover"
   />

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 162 40" preserveAspectRatio="xMinYMid meet">
+  <title>WagouCorp</title>
+  <defs>
+    <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ff6b6b"/>
+      <stop offset="50%" stop-color="#ff2ecc"/>
+      <stop offset="100%" stop-color="#7b2eff"/>
+    </linearGradient>
+    <clipPath id="stripes">
+      <rect x="0" y="0" width="32" height="17"/>
+      <rect x="0" y="19" width="32" height="2"/>
+      <rect x="0" y="23" width="32" height="2"/>
+      <rect x="0" y="27" width="32" height="2"/>
+    </clipPath>
+  </defs>
+  <circle cx="16" cy="20" r="12" fill="url(#sun)" clip-path="url(#stripes)"/>
+  <text x="38" y="27"
+        font-family="'JetBrains Mono', 'Fira Code', monospace"
+        font-size="16"
+        font-weight="700"
+        letter-spacing="2"
+        fill="url(#sun)">WAGOUCORP</text>
+</svg>

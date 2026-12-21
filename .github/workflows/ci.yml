@@ -190,9 +190,9 @@ jobs:
           path: |
             cms/dist
             cms/.strapi
-          key: strapi-${{ runner.os }}-${{ hashFiles('.node-version', 'cms/package-lock.json', 'cms/src/**', 'cms/config/**', 'cms/public/**', 'cms/tsconfig.json') }}
-          restore-keys: |
-            strapi-${{ runner.os }}-
+          # No restore-keys: a partial restore overlays a stale dist/ whose
+          # deleted source files survive `strapi build` (rename collisions).
+          key: strapi-${{ runner.os }}-${{ hashFiles('.node-version', 'cms/package-lock.json', 'cms/src/**', 'cms/config/**', 'cms/public/**', 'cms/email-icons/**', 'cms/tsconfig.json') }}
 
       - name: Build Strapi admin
         if: steps.strapi-build-cache.outputs.cache-hit != 'true'

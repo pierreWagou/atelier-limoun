@@ -54,8 +54,8 @@ const {
 const hero = mediaUrl(service.heroImage);
 // Keyword-rich SERP titles per service until the owner sets seoTitle in the CMS.
 const SERVICE_SEO_TITLES: Record<string, string> = {
-  toiles: 'Live Painting Mariage — Toile Personnalisée',
-  papeterie: 'Papeterie de Mariage sur Mesure — Faire-part illustré',
+  toiles: 'Peinture de Mariage en Direct — Toile Personnalisée',
+  papeterie: 'Papeterie de Mariage sur Mesure — Faire-part Illustré',
 };
 const seoTitle =
   service.seoTitle || SERVICE_SEO_TITLES[service.slug ?? ''] || service.navLabel || service.title || 'Prestation';

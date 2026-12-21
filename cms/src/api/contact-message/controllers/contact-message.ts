@@ -130,6 +130,7 @@ interface SocialLink {
 
 const SITE_URL = 'https://atelierlimoun.fr';
 const LOGO_CID = 'atelier-logo';
+const LOGO_DARK_CID = 'atelier-logo-dark';
 const LOGO_MAX_BYTES = 1_000_000;
 
 // The ack header logo is the same Global media the site header/footer render
@@ -155,9 +156,22 @@ async function loadLogoAttachment(strapi: Core.Strapi, logo: LogoMedia | null | 
       content = await readFile(filePath);
     }
     if (content.byteLength === 0 || content.byteLength > LOGO_MAX_BYTES) return null;
+    const filename = path.basename(pathname) || 'logo.png';
+    // Dark-mode variant: negated logo (dark ink → light) swapped in by the
+    // prefers-color-scheme CSS below. Best-effort — failure keeps the
+    // single light logo.
+    let darkContent: Buffer | undefined;
+    try {
+      const sharp = (await import('sharp')).default;
+      darkContent = await sharp(content).negate({ alpha: false }).png().toBuffer();
+    } catch (err) {
+      strapi.log.warn(`Could not build dark email logo: ${err}`);
+    }
     return {
       content,
-      filename: path.basename(pathname) || 'logo.png',
+      darkContent,
+      filename,
+      darkFilename: filename.replace(/\.[^.]+$/, '-dark.png'),
       width: source?.width,
       height: source?.height,
     };
@@ -171,6 +185,9 @@ interface EmailIconAttachment {
   cid: string;
   filename: string;
   content: Buffer;
+  darkCid?: string;
+  darkFilename?: string;
+  darkContent?: Buffer;
 }
 
 // Footer social icons as CID PNGs (cms/email-icons, rasterized from
@@ -182,14 +199,33 @@ const SOCIAL_ICON_NETWORKS = new Set(['instagram', 'facebook', 'email', 'mariage
 async function loadEmailIcon(
   strapi: Core.Strapi,
   network: string | undefined,
-): Promise<{ filename: string; content: Buffer } | null> {
+): Promise<{
+  filename: string;
+  content: Buffer;
+  darkFilename?: string;
+  darkContent?: Buffer;
+} | null> {
   if (!network || !SOCIAL_ICON_NETWORKS.has(network)) return null;
   try {
     // App root, not public/: the deployed public/ volume shadows image files.
     const content = await readFile(
       path.join(strapi.dirs.app.root, 'email-icons', `${network}.png`),
     );
-    return { content, filename: `${network}.png` };
+    // Dark-mode variant (light taupe recolor), swapped in by the
+    // prefers-color-scheme CSS below. Best-effort like the logo.
+    let darkContent: Buffer | undefined;
+    try {
+      darkContent = await readFile(
+        path.join(strapi.dirs.app.root, 'email-icons', `${network}-dark.png`),
+      );
+    } catch {
+      // No dark asset: the light icon shows in both schemes.
+    }
+    return {
+      content,
+      filename: `${network}.png`,
+      ...(darkContent ? { darkContent, darkFilename: `${network}-dark.png` } : {}),
+    };
   } catch (err) {
     strapi.log.warn(`Could not load email icon ${network}: ${err}`);
     return null;
@@ -198,29 +234,37 @@ async function loadEmailIcon(
 
 function logoHeaderHtml(
   siteName: string,
-  logo: { width?: number; height?: number } | null,
+  logo: { width?: number; height?: number; darkContent?: Buffer } | null,
 ): string {
   if (!logo) {
-    return `<a href="${SITE_URL}" style="font-family:Gloock,Georgia,'Times New Roman',serif;font-size:26px;line-height:1.2;color:#24201d;text-decoration:none;">${escapeHtml(siteName)}</a>`;
+    return `<a href="${SITE_URL}" class="ec-ink" style="font-family:Gloock,Georgia,'Times New Roman',serif;font-size:26px;line-height:1.2;color:#24201d;text-decoration:none;">${escapeHtml(siteName)}</a>`;
   }
   const displayWidth = 180;
   const dims =
     logo.width && logo.height
       ? ` width="${displayWidth}" height="${Math.round((displayWidth * logo.height) / logo.width)}"`
       : ` width="${displayWidth}"`;
-  return `<a href="${SITE_URL}"><img src="cid:${LOGO_CID}"${dims} alt="${escapeHtml(siteName)}" style="display:block;border:0;outline:none;text-decoration:none;max-width:${displayWidth}px;width:${displayWidth}px;height:auto;"></a>`;
+  const light = `<img class="logo-light" src="cid:${LOGO_CID}"${dims} alt="${escapeHtml(siteName)}" style="display:block;border:0;outline:none;text-decoration:none;max-width:${displayWidth}px;width:${displayWidth}px;height:auto;">`;
+  if (!logo.darkContent) return `<a href="${SITE_URL}">${light}</a>`;
+  const dark = `<img class="logo-dark" src="cid:${LOGO_DARK_CID}"${dims} alt="" style="display:block;border:0;outline:none;text-decoration:none;max-width:${displayWidth}px;width:${displayWidth}px;height:auto;">`;
+  return `<a href="${SITE_URL}">${light}<!--[if !mso]><!-->${dark}<!--<![endif]--></a>`;
 }
 
 // Footer logo at the site footer's size (Base.astro renders it 94px wide,
 // decorative alt — the © line beside it carries the name).
-function logoFooterHtml(logo: { width?: number; height?: number } | null): string {
+function logoFooterHtml(
+  logo: { width?: number; height?: number; darkContent?: Buffer } | null,
+): string {
   if (!logo) return '';
   const displayWidth = 94;
   const dims =
     logo.width && logo.height
       ? ` width="${displayWidth}" height="${Math.round((displayWidth * logo.height) / logo.width)}"`
       : ` width="${displayWidth}"`;
-  return `<a href="${SITE_URL}"><img src="cid:${LOGO_CID}"${dims} alt="" style="display:block;margin:0 auto;border:0;outline:none;text-decoration:none;max-width:${displayWidth}px;width:${displayWidth}px;height:auto;"></a>`;
+  const light = `<img class="logo-light" src="cid:${LOGO_CID}"${dims} alt="" style="display:block;margin:0 auto;border:0;outline:none;text-decoration:none;max-width:${displayWidth}px;width:${displayWidth}px;height:auto;">`;
+  if (!logo.darkContent) return `<a href="${SITE_URL}">${light}</a>`;
+  const dark = `<img class="logo-dark" src="cid:${LOGO_DARK_CID}"${dims} alt="" style="display:block;margin:0 auto;border:0;outline:none;text-decoration:none;max-width:${displayWidth}px;width:${displayWidth}px;height:auto;">`;
+  return `<a href="${SITE_URL}">${light}<!--[if !mso]><!-->${dark}<!--<![endif]--></a>`;
 }
 
 const SOCIAL_LABELS: Record<string, string> = {
@@ -254,9 +298,15 @@ function acknowledgementFooterHtml(
       SOCIAL_LABELS[network] ??
       (network ? network.charAt(0).toUpperCase() + network.slice(1) : 'Site');
     const icon = icons[i];
+    const iconImg = (cid: string, cls: string, alt: string) =>
+      `<img class="${cls}" src="cid:${cid}" width="22" height="22" alt="${alt}" style="display:block;border:0;outline:none;text-decoration:none;width:22px;height:22px;">`;
     const inner = icon
-      ? `<a href="${escapeHtml(href)}"><img src="cid:${icon.cid}" width="22" height="22" alt="${escapeHtml(label)}" style="display:block;border:0;outline:none;text-decoration:none;width:22px;height:22px;"></a>`
-      : `<a href="${escapeHtml(href)}" style="${linkStyle}">${escapeHtml(label)}</a>`;
+      ? `<a href="${escapeHtml(href)}">${iconImg(icon.cid, 'ec-icon-light', escapeHtml(label))}${
+          icon.darkContent && icon.darkCid
+            ? `<!--[if !mso]><!-->${iconImg(icon.darkCid, 'ec-icon-dark', '')}<!--<![endif]-->`
+            : ''
+        }</a>`
+      : `<a href="${escapeHtml(href)}" class="ec-sage-text" style="${linkStyle}">${escapeHtml(label)}</a>`;
     return `<td align="center" valign="middle" style="padding:0 7px;">${inner}</td>`;
   });
   const socialRow =
@@ -268,9 +318,9 @@ function acknowledgementFooterHtml(
       ? `<table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0"><tr><td align="center">${footerLogoHtml}</td></tr></table>`
       : '') +
     `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:14px;"><tr>` +
-    `<td class="ec-foot-cell" width="33%" valign="middle" style="${textStyle}text-align:left;">© ${new Date().getFullYear()} ${escapeHtml(siteName)}<br />${escapeHtml(footerText)}</td>` +
+    `<td class="ec-foot-cell ec-ink" width="33%" valign="middle" style="${textStyle}text-align:left;">© ${new Date().getFullYear()} ${escapeHtml(siteName)}<br />${escapeHtml(footerText)}</td>` +
     `<td class="ec-foot-cell" width="34%" align="center" valign="middle">${socialRow}</td>` +
-    `<td class="ec-foot-cell" width="33%" valign="middle" style="${textStyle}text-align:right;"><a href="${SITE_URL}/mentions-legales" style="${textStyle}text-decoration:none;">Mentions légales</a></td>` +
+    `<td class="ec-foot-cell ec-ink" width="33%" valign="middle" style="${textStyle}text-align:right;"><a href="${SITE_URL}/mentions-legales" class="ec-ink" style="${textStyle}text-decoration:none;">Mentions légales</a></td>` +
     `</tr></table>`
   );
 }
@@ -286,7 +336,7 @@ const recapLabelStyle =
   "font-family:Manrope,system-ui,-apple-system,'Segoe UI',sans-serif;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#655345;";
 
 function recapValueHtml(entry: RecapEntry): string {
-  return `<div style="font-family:Manrope,system-ui,-apple-system,'Segoe UI',sans-serif;font-size:15px;line-height:1.5;color:#24201d;">${escapeHtml(entry.value).replace(/\n/g, '<br>')}</div>`;
+  return `<div class="ec-ink" style="font-family:Manrope,system-ui,-apple-system,'Segoe UI',sans-serif;font-size:15px;line-height:1.5;color:#24201d;">${escapeHtml(entry.value).replace(/\n/g, '<br>')}</div>`;
 }
 
 // Screenshot-style summary: the event essentials (date, lieu) each get
@@ -299,7 +349,7 @@ function recapHighlightHtml(entries: RecapEntry[]): string {
   const cells = entries
     .map(
       (entry) =>
-        `<td class="ec-half" width="50%" valign="top" style="height:100%;padding:6px;"><table role="presentation" width="100%" height="100%" cellpadding="0" cellspacing="0" border="0" style="height:100%;"><tr><td style="background-color:#ffffff;border:1px solid #d9d3cc;border-radius:8px;padding:18px 20px;"><div style="${recapLabelStyle}margin:0 0 4px;">${escapeHtml(entry.label)}</div>${recapValueHtml(entry)}</td></tr></table></td>`,
+        `<td class="ec-half" width="50%" valign="top" style="height:100%;padding:6px;"><table role="presentation" width="100%" height="100%" cellpadding="0" cellspacing="0" border="0" style="height:100%;"><tr><td class="ec-card" style="background-color:#ffffff;border:1px solid #d9d3cc;border-radius:8px;padding:18px 20px;"><div class="ec-taupe" style="${recapLabelStyle}margin:0 0 4px;">${escapeHtml(entry.label)}</div>${recapValueHtml(entry)}</td></tr></table></td>`,
     )
     .join('');
   const filler = entries.length % 2 === 1 ? '<td class="ec-half" width="50%"></td>' : '';
@@ -307,7 +357,7 @@ function recapHighlightHtml(entries: RecapEntry[]): string {
 }
 
 function recapCardBox(entry: RecapEntry): string {
-  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="background-color:#ffffff;border:1px solid #d9d3cc;border-radius:8px;padding:14px 16px;"><div style="${recapLabelStyle}margin:0 0 4px;">${escapeHtml(entry.label)}</div>${recapValueHtml(entry)}</td></tr></table>`;
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td class="ec-card" style="background-color:#ffffff;border:1px solid #d9d3cc;border-radius:8px;padding:14px 16px;"><div class="ec-taupe" style="${recapLabelStyle}margin:0 0 4px;">${escapeHtml(entry.label)}</div>${recapValueHtml(entry)}</td></tr></table>`;
 }
 
 function recapProjetBox(entry: RecapEntry): string {
@@ -318,7 +368,7 @@ function recapProjetBox(entry: RecapEntry): string {
         `<span style="display:inline-block;margin:0 8px 8px 0;padding:7px 16px;border-radius:999px;background-color:#65725b;font-family:Manrope,system-ui,-apple-system,'Segoe UI',sans-serif;font-size:13px;font-weight:600;white-space:nowrap;color:#faf7f2;">${escapeHtml(value)}</span>`,
     )
     .join('');
-  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="background-color:#ffffff;border:1px solid #d9d3cc;border-radius:8px;padding:14px 16px;"><div style="${recapLabelStyle}margin:0 0 6px;">${escapeHtml(entry.label)}</div><div>${pills}</div></td></tr></table>`;
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td class="ec-card" style="background-color:#ffffff;border:1px solid #d9d3cc;border-radius:8px;padding:14px 16px;"><div class="ec-taupe" style="${recapLabelStyle}margin:0 0 6px;">${escapeHtml(entry.label)}</div><div>${pills}</div></td></tr></table>`;
 }
 
 function recapCardsHtml(entries: RecapEntry[]): string {
@@ -348,14 +398,15 @@ function recapCardsHtml(entries: RecapEntry[]): string {
 // (site/src/styles/global.css @theme): cream #faf7f2, ink #24201d,
 // taupe #655345, sage #65725b, gold #e4b93a, hairline #d9d3cc.
 // Gloock/Manrope stacks fall back to Georgia/system sans. Inline-first;
-// the style block only carries the small-screen padding/size adjustments.
+// the style block only carries small-screen adjustments and the dark-scheme
+// token flip (site dark palette; sage/gold/taupe band stay constant).
 const ACKNOWLEDGEMENT_HTML = `<!DOCTYPE html>
 <html lang="fr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light">
-<meta name="supported-color-schemes" content="light">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
 <style>
 @media only screen and (max-width:600px){
 .ec-pad{padding:28px 22px 24px !important}
@@ -364,22 +415,31 @@ const ACKNOWLEDGEMENT_HTML = `<!DOCTYPE html>
 .ec-half{display:block !important;width:100% !important}
 .ec-foot-cell{display:block !important;width:100% !important;text-align:center !important;padding:4px 0 !important}
 }
+.logo-dark,.ec-icon-dark{display:none !important}
+@media (prefers-color-scheme: dark){
+.logo-light,.ec-icon-light{display:none !important}
+.logo-dark,.ec-icon-dark{display:block !important}
+.ec-frame{background-color:#211d1a !important;border-top-color:#40382f !important}
+.ec-card{background-color:#2e2823 !important;border-color:#40382f !important}
+.ec-ink{color:#f3ede4 !important}
+.ec-taupe,.ec-sage-text{color:#b3a08c !important}
+}
 </style>
 </head>
 <body bgcolor="#65725b" style="margin:0;padding:0;background-color:#65725b;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#65725b" style="background-color:#65725b;">
 <tr><td align="center" class="ec-wrap" style="padding:32px 16px;">
-<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" bgcolor="#faf7f2" style="width:100%;max-width:600px;background-color:#faf7f2;border-radius:8px;border-collapse:separate;">
-<tr><td align="center" bgcolor="#faf7f2" style="background-color:#faf7f2;border-radius:8px 8px 0 0;padding:30px 24px 24px;">
+<table class="ec-frame" role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" bgcolor="#faf7f2" style="width:100%;max-width:600px;background-color:#faf7f2;border-radius:8px;border-collapse:separate;">
+<tr><td class="ec-frame" align="center" bgcolor="#faf7f2" style="background-color:#faf7f2;border-radius:8px 8px 0 0;padding:30px 24px 24px;">
 <%= logoHtml %>
 <div style="width:44px;height:2px;background-color:#e4b93a;margin:18px auto 0;font-size:0;line-height:0;">&nbsp;</div>
 </td></tr>
 <tr><td class="ec-pad" style="padding:24px 42px 24px;">
-<h1 class="ec-h1" style="margin:0 0 10px;font-family:Gloock,Georgia,'Times New Roman',serif;font-weight:400;font-size:27px;line-height:1.2;color:#24201d;text-align:center;"><%= greetingHtml %></h1>
-<div style="text-align:center;font-family:Manrope,system-ui,-apple-system,'Segoe UI',sans-serif;font-size:14px;line-height:1.6;color:#655345;"><%= referenceLabel %></div>
+<h1 class="ec-h1 ec-ink" style="margin:0 0 10px;font-family:Gloock,Georgia,'Times New Roman',serif;font-weight:400;font-size:27px;line-height:1.2;color:#24201d;text-align:center;"><%= greetingHtml %></h1>
+<div class="ec-taupe" style="text-align:center;font-family:Manrope,system-ui,-apple-system,'Segoe UI',sans-serif;font-size:14px;line-height:1.6;color:#655345;"><%= referenceLabel %></div>
 <%= highlightHtml %>
 <%= cardsHtml %>
-<div style="margin-top:18px;font-family:Manrope,system-ui,-apple-system,'Segoe UI',sans-serif;font-size:16px;line-height:1.65;color:#24201d;"><%= introSignatureHtml %></div>
+<div class="ec-ink" style="margin-top:18px;font-family:Manrope,system-ui,-apple-system,'Segoe UI',sans-serif;font-size:16px;line-height:1.65;color:#24201d;"><%= introSignatureHtml %></div>
 <table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0" style="margin:10px auto 0;">
 <tr><td align="center" bgcolor="#e4b93a" style="border-radius:999px;background-color:#e4b93a;">
 <a href="https://atelierlimoun.fr" style="display:inline-block;padding:14px 38px;font-family:Manrope,system-ui,-apple-system,'Segoe UI',sans-serif;font-size:13px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;white-space:nowrap;color:#24201d;text-decoration:none;">Visiter l'atelier</a>
@@ -390,7 +450,7 @@ const ACKNOWLEDGEMENT_HTML = `<!DOCTYPE html>
 <h2 align="center" style="margin:0 0 12px;text-align:center;font-family:Gloock,Georgia,'Times New Roman',serif;font-weight:700;font-size:21px;line-height:1.2;color:#faf7f2;">Une question ?</h2>
 <div style="font-family:Manrope,system-ui,-apple-system,'Segoe UI',sans-serif;font-size:15px;line-height:1.65;color:#faf7f2;"><%= outroLeadHtml %></div>
 </td></tr>
-<tr><td align="center" bgcolor="#faf7f2" style="background-color:#faf7f2;border-top:1px solid #d9d3cc;border-radius:0 0 8px 8px;padding:20px 24px 24px;">
+<tr><td class="ec-frame" align="center" bgcolor="#faf7f2" style="background-color:#faf7f2;border-top:1px solid #d9d3cc;border-radius:0 0 8px 8px;padding:20px 24px 24px;">
 <%= footerHtml %>
 </td></tr>
 </table>
@@ -651,13 +711,45 @@ export default factories.createCoreController(
           const socialIcons = await Promise.all(
             socialEntries.map(async (link, i) => {
               const icon = await loadEmailIcon(strapi, link.network);
-              return icon ? { ...icon, cid: `icon-${link.network}-${i}` } : null;
+              return icon
+                ? {
+                    ...icon,
+                    cid: `icon-${link.network}-${i}`,
+                    ...(icon.darkContent ? { darkCid: `icon-${link.network}-${i}-dark` } : {}),
+                  }
+                : null;
             }),
           );
           const attachments = [
-            ...(logo ? [{ filename: logo.filename, content: logo.content, cid: LOGO_CID }] : []),
+            ...(logo
+              ? [
+                  { filename: logo.filename, content: logo.content, cid: LOGO_CID },
+                  ...(logo.darkContent
+                    ? [
+                        {
+                          filename: logo.darkFilename,
+                          content: logo.darkContent,
+                          cid: LOGO_DARK_CID,
+                        },
+                      ]
+                    : []),
+                ]
+              : []),
             ...socialIcons.flatMap((icon) =>
-              icon ? [{ filename: icon.filename, content: icon.content, cid: icon.cid }] : [],
+              icon
+                ? [
+                    { filename: icon.filename, content: icon.content, cid: icon.cid },
+                    ...(icon.darkContent && icon.darkCid
+                      ? [
+                          {
+                            filename: icon.darkFilename,
+                            content: icon.darkContent,
+                            cid: icon.darkCid,
+                          },
+                        ]
+                      : []),
+                  ]
+                : [],
             ),
           ].map((attachment) => ({ ...attachment, contentDisposition: 'inline' }));
           // Sent as Chloe, copy to her mailbox: her manual answer continues

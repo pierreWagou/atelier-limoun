@@ -50,6 +50,86 @@
   --noise: 0;
 }
 
+/* Dark variant (opt-in via the header toggle, persisted in localStorage):
+   page tokens flip to a warm dark palette; sage/gold stay. Content colours
+   that must not flip (text on gold/sage primaries) are pinned. */
+@custom-variant dark (&:where([data-theme="atelier-dark"], [data-theme="atelier-dark"] *));
+
+@plugin "daisyui/theme" {
+  name: "atelier-dark";
+
+  --color-base-100: var(--color-cream);
+  --color-base-200: #2e2823;
+  --color-base-300: var(--color-hairline);
+  --color-base-content: var(--color-ink);
+  --color-primary: var(--color-gold);
+  --color-primary-content: #24201d;
+  --color-secondary: var(--color-sage);
+  --color-secondary-content: #faf7f2;
+  --color-accent: var(--color-taupe);
+  --color-accent-content: #211d1a;
+  --color-neutral: var(--color-ink);
+  --color-neutral-content: var(--color-cream);
+  --color-info: var(--color-sage);
+  --color-info-content: #faf7f2;
+  --color-success: var(--color-sage);
+  --color-success-content: #faf7f2;
+  --color-warning: var(--color-gold);
+  --color-warning-content: #24201d;
+  --color-error-content: #faf7f2;
+
+  --radius-selector: 999px;
+  --radius-field: 0.5rem;
+  --radius-box: 0.5rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+
+:root[data-theme="atelier-dark"] {
+  --color-cream: #211d1a;
+  --color-ink: #f3ede4;
+  --color-taupe: #b3a08c;
+  --color-hairline: #40382f;
+  --color-error: #e0655f;
+}
+
+/* Theme toggle icons (Base header): moon in light, sun in dark. */
+.theme-icon-moon {
+  display: none;
+}
+[data-theme="atelier-dark"] .theme-icon-moon {
+  display: block;
+}
+[data-theme="atelier-dark"] .theme-icon-sun {
+  display: none;
+}
+
+/* The ink logo artwork needs inverting on the dark surface. */
+[data-theme="atelier-dark"] .site-logo {
+  filter: invert(1);
+}
+
+/* Theme reveal: circular clip expanding from the toggle, scoped to the
+   toggle's flip only (page navigations keep the router crossfade). The
+   --theme-reveal-* vars are set from the toggle centre in Base.astro. */
+html.theme-revealing::view-transition-old(root) {
+  animation: none;
+}
+html.theme-revealing::view-transition-new(root) {
+  clip-path: circle(0px at var(--theme-reveal-x, 50%) var(--theme-reveal-y, 50%));
+  animation: theme-reveal 0.5s ease-out forwards;
+}
+@keyframes theme-reveal {
+  to {
+    clip-path: circle(
+      var(--theme-reveal-r, 150vmax) at var(--theme-reveal-x, 50%) var(--theme-reveal-y, 50%)
+    );
+  }
+}
+
 /* Atelier skin over daisyUI's .btn. daisy ships its components in the
    utilities layer, so these overrides live there too, after the plugin,
    to win at equal specificity. Sizing scale, focus ring and disabled
@@ -112,7 +192,7 @@
   .btn-primary:disabled {
     background-color: var(--color-gold);
     border-color: var(--color-gold);
-    color: var(--color-ink);
+    color: #24201d;
     opacity: 0.6;
     cursor: wait;
   }
@@ -666,7 +746,7 @@ body[data-fit] > main > section {
     position: relative;
     overflow: hidden;
     background: var(--color-cream);
-    box-shadow: 0 0 20px 0 color-mix(in srgb, var(--color-ink) 50%, transparent);
+    box-shadow: 0 0 20px 0 rgb(0 0 0 / 0.5);
     perspective: 2400px;
     cursor: grab;
     touch-action: pan-y;
@@ -712,7 +792,7 @@ body[data-fit] > main > section {
 
   .livreor-face.livreor-front {
     border-left: 0;
-    box-shadow: inset 7px 0 30px -7px color-mix(in srgb, var(--color-ink) 40%, transparent);
+    box-shadow: inset 7px 0 30px -7px rgb(0 0 0 / 0.4);
   }
 
   /* Bookish quote pages: the wide diffuse wash gives way to a tight
@@ -720,13 +800,13 @@ body[data-fit] > main > section {
      type (background layer, so words and folio stay crisp). Covers and
      photo pages keep their exact look; flight shading is untouched. */
   .livreor-face.livreor-front:has(> .livreor-page.livreor-quote) {
-    box-shadow: inset 5px 0 12px -4px color-mix(in srgb, var(--color-ink) 40%, transparent);
+    box-shadow: inset 5px 0 12px -4px rgb(0 0 0 / 0.4);
   }
 
   .livreor-face.livreor-back {
     transform: rotateY(180deg);
     border-right: 0;
-    box-shadow: inset -7px 0 30px -7px color-mix(in srgb, var(--color-ink) 40%, transparent);
+    box-shadow: inset -7px 0 30px -7px rgb(0 0 0 / 0.4);
   }
 
   .livreor-shade {
@@ -738,30 +818,14 @@ body[data-fit] > main > section {
 
   .livreor-front .livreor-shade {
     background:
-      linear-gradient(
-        to right,
-        color-mix(in srgb, var(--color-ink) 45%, transparent),
-        transparent 45%
-      ),
-      linear-gradient(
-        to left,
-        color-mix(in srgb, var(--color-ink) 35%, transparent),
-        transparent 30%
-      );
+      linear-gradient(to right, rgb(0 0 0 / 0.45), transparent 45%),
+      linear-gradient(to left, rgb(0 0 0 / 0.35), transparent 30%);
   }
 
   .livreor-back .livreor-shade {
     background:
-      linear-gradient(
-        to left,
-        color-mix(in srgb, var(--color-ink) 45%, transparent),
-        transparent 45%
-      ),
-      linear-gradient(
-        to right,
-        color-mix(in srgb, var(--color-ink) 35%, transparent),
-        transparent 30%
-      );
+      linear-gradient(to left, rgb(0 0 0 / 0.45), transparent 45%),
+      linear-gradient(to right, rgb(0 0 0 / 0.35), transparent 30%);
   }
 
   /* Empty photo slot (owner hasn't added testimonial photos yet): cream
@@ -897,7 +961,7 @@ body[data-fit] > main > section {
     /* No hairline on the outer edge: it would read as a second line
        between the shadow band and the cover. */
     border-right: 0;
-    box-shadow: inset 7px 0 30px -7px color-mix(in srgb, var(--color-ink) 40%, transparent);
+    box-shadow: inset 7px 0 30px -7px rgb(0 0 0 / 0.4);
   }
 
   .livreor-book.is-shut-back:not(.is-airborne)
@@ -906,7 +970,7 @@ body[data-fit] > main > section {
     /* No hairline on the outer edge: it would read as a second line
        between the shadow band and the cover. */
     border-left: 0;
-    box-shadow: inset -7px 0 30px -7px color-mix(in srgb, var(--color-ink) 40%, transparent);
+    box-shadow: inset -7px 0 30px -7px rgb(0 0 0 / 0.4);
   }
 
   /* Resting closed-cover glow, painted OUTSIDE the clipped book: this
@@ -926,13 +990,13 @@ body[data-fit] > main > section {
   .livreor-glow.is-r {
     right: 0;
     opacity: 1;
-    box-shadow: 18px 0 26px 0 color-mix(in srgb, var(--color-ink) 60%, transparent);
+    box-shadow: 18px 0 26px 0 rgb(0 0 0 / 0.6);
   }
 
   .livreor-glow.is-l {
     left: 0;
     opacity: 1;
-    box-shadow: -18px 0 26px 0 color-mix(in srgb, var(--color-ink) 60%, transparent);
+    box-shadow: -18px 0 26px 0 rgb(0 0 0 / 0.6);
   }
 
   /* Flight shadow carrier: a plain box morphing to the turning page's
@@ -1104,7 +1168,7 @@ body[data-fit] > main > section {
     color: var(--color-cream);
     text-align: center;
     padding: 1rem;
-    box-shadow: inset 0 0 30px 0 color-mix(in srgb, var(--color-ink) 25%, transparent);
+    box-shadow: inset 0 0 30px 0 rgb(0 0 0 / 0.25);
   }
 
   .livreor-cover-title {

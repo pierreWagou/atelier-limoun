@@ -1,0 +1,30 @@
+import { expect, test } from '@playwright/test';
+
+// Theme toggle (src/layouts/Base.astro): light by default, the header
+// button opts into dark and the choice persists in localStorage.
+test('toggle switches theme and persists across reload', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('html')).not.toHaveAttribute('data-theme', 'atelier-dark');
+
+  await page.getByRole('button', { name: 'Activer le mode sombre' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'atelier-dark');
+  await expect(page.getByRole('button', { name: 'Activer le mode clair' })).toBeVisible();
+  // The reveal class/vars are cleaned up once the transition finishes.
+  await expect(page.locator('html')).not.toHaveClass(/theme-revealing/);
+
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'atelier-dark');
+
+  await page.getByRole('button', { name: 'Activer le mode clair' }).click();
+  await expect(page.locator('html')).not.toHaveAttribute('data-theme', 'atelier-dark');
+});
+
+test('reduced motion flips instantly without the reveal transition', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Activer le mode sombre' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'atelier-dark');
+  await expect(page.locator('html')).not.toHaveClass(/theme-revealing/);
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'atelier-dark');
+});

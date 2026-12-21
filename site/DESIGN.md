@@ -5,6 +5,7 @@ Warm artisanal minimal. Every visual change must converge toward this, not gener
 ## Tokens (source: `@theme` in `src/styles/global.css`)
 
 - Cream `cream #faf7f2` page bg, ink `#24201d` text, taupe `#655345` muted, sage `#65725b` accent, gold `#e4b93a` highlight, hairline `#d9d3cc` borders, error `#9c2b2b`.
+- Dark mode (opt-in header toggle, light by default, persisted in `localStorage['atelier-theme']`): the `atelier-dark` daisy theme + `:root[data-theme="atelier-dark"]` token flip (cream `#211d1a`, ink `#f3ede4`, taupe `#b3a08c`, hairline `#40382f`, error `#e0655f`; sage/gold unchanged, pinned daisy content colours where text must not flip). On-band text that would flip unreadable uses `dark:text-ink` / `dark:text-[#24201d]` spot fixes; the ink logo is inverted under dark. No dark Penpot boards exist — dark is code-only design debt.
 - No new hex values anywhere. Need a color? Add a `--color-*` token.
 - Type: `font-display` (Gloock) for h1/h2/hero/logo, `font-sans` (Manrope) for body. Hero `text-hero` (`2.5rem/1.05`), body `line-height 1.6`.
 - Shell: `max-w-shell` (`68rem`), `main` centered with `px-5 pt-8 pb-5 md:pb-[60px]` padding.

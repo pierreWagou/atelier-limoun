@@ -101,6 +101,11 @@ const fullTitle = isHome
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <script is:inline>
       document.documentElement.classList.add('js');
+      try {
+        if (localStorage.getItem('atelier-theme') === 'dark') {
+          document.documentElement.dataset.theme = 'atelier-dark';
+        }
+      } catch {}
       // Images are marked loaded by the body script below, gated on
       // viewport entry so the arrival animation plays in view.
     </script>
@@ -128,14 +133,12 @@ const fullTitle = isHome
     <link rel="icon" id="theme-icon" type="image/png" href="/favicon-light.png" />
     <script>
       const icon = document.getElementById('theme-icon');
-      const mq = matchMedia('(prefers-color-scheme: dark)');
-      const applyIcon = () => {
-        if (icon instanceof HTMLLinkElement) {
-          icon.href = mq.matches ? '/favicon-dark.png' : '/favicon-light.png';
-        }
-      };
-      applyIcon();
-      mq.addEventListener('change', applyIcon);
+      if (icon instanceof HTMLLinkElement) {
+        icon.href =
+          document.documentElement.dataset.theme === 'atelier-dark'
+            ? '/favicon-dark.png'
+            : '/favicon-light.png';
+      }
     </script>
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <!-- #faf7f2 must stay equal to --color-cream (global.css); meta tags cannot read CSS vars. -->
@@ -152,7 +155,7 @@ const fullTitle = isHome
     {hasWall && <slot name="wall" />}
     <header
       id={hasWall ? 'contenu' : undefined}
-      class="flex flex-col items-center gap-10 max-w-shell mx-auto px-5 pt-[30px] pb-5"
+      class="relative flex flex-col items-center gap-10 max-w-shell mx-auto px-5 pt-[30px] pb-5"
     >
       <a href="/#mur" data-astro-prefetch="viewport" class="inline-block text-[1.6rem] no-underline text-ink font-display">
         {logo ? (
@@ -161,6 +164,16 @@ const fullTitle = isHome
           siteName
         )}
       </a>
+      <button
+        id="theme-toggle"
+        type="button"
+        class="btn btn-circle btn-ghost fixed top-4 right-3 z-50 border-0 bg-cream/70 text-ink backdrop-blur-sm"
+        aria-pressed="false"
+        aria-label="Activer le mode sombre"
+      >
+        <svg class="theme-icon-sun h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v2" /><path d="M12 20v2" /><path d="m4.93 4.93 1.41 1.41" /><path d="m17.66 17.66 1.41 1.41" /><path d="M2 12h2" /><path d="M20 12h2" /><path d="m6.34 17.66-1.41 1.41" /><path d="m19.07 4.93-1.41 1.41" /><circle cx="12" cy="12" r="4" /></svg>
+        <svg class="theme-icon-moon h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></svg>
+      </button>
       <nav class="flex flex-wrap justify-center gap-x-5 gap-y-3 md:gap-x-10 md:gap-y-2" aria-label="Principal">
         {navItems.map((item) => {
           const path = item.href.split('#')[0] || '/';
@@ -244,16 +257,69 @@ const fullTitle = isHome
       // Registers the router teardown (src/lib/page-lifecycle.ts) even on
       // pages whose components don't import it themselves.
       void pageSignal();
-      const themeMq = matchMedia('(prefers-color-scheme: dark)');
-      const applyThemeIcon = () => {
+      const applyThemeState = () => {
+        const dark = document.documentElement.dataset.theme === 'atelier-dark';
         const icon = document.getElementById('theme-icon');
         if (icon instanceof HTMLLinkElement) {
-          icon.href = themeMq.matches ? '/favicon-dark.png' : '/favicon-light.png';
+          icon.href = dark ? '/favicon-dark.png' : '/favicon-light.png';
+        }
+        const toggle = document.getElementById('theme-toggle');
+        if (toggle instanceof HTMLButtonElement) {
+          toggle.setAttribute('aria-pressed', String(dark));
+          toggle.setAttribute('aria-label', dark ? 'Activer le mode clair' : 'Activer le mode sombre');
+          if (!toggle.dataset.themeBound) {
+            toggle.dataset.themeBound = 'true';
+            toggle.addEventListener('click', () => {
+              const flip = () => {
+                const nextDark = document.documentElement.dataset.theme !== 'atelier-dark';
+                if (nextDark) document.documentElement.dataset.theme = 'atelier-dark';
+                else delete document.documentElement.dataset.theme;
+                try {
+                  localStorage.setItem('atelier-theme', nextDark ? 'dark' : 'light');
+                } catch {}
+                applyThemeState();
+              };
+              const doc = document as Document & {
+                startViewTransition?: (callback: () => void) => { finished: Promise<void> };
+              };
+              const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+              if (typeof doc.startViewTransition === 'function' && !reducedMotion) {
+                const rect = toggle.getBoundingClientRect();
+                const x = rect.left + rect.width / 2;
+                const y = rect.top + rect.height / 2;
+                const r = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+                const root = document.documentElement;
+                root.style.setProperty('--theme-reveal-x', `${x}px`);
+                root.style.setProperty('--theme-reveal-y', `${y}px`);
+                root.style.setProperty('--theme-reveal-r', `${r}px`);
+                root.classList.add('theme-revealing');
+                const transition = doc.startViewTransition(flip);
+                const cleanup = () => {
+                  root.classList.remove('theme-revealing');
+                  root.style.removeProperty('--theme-reveal-x');
+                  root.style.removeProperty('--theme-reveal-y');
+                  root.style.removeProperty('--theme-reveal-r');
+                };
+                void transition.finished.then(cleanup, cleanup);
+              } else {
+                flip();
+              }
+            });
+          }
         }
       };
-      applyThemeIcon();
-      themeMq.addEventListener('change', applyThemeIcon);
-      document.addEventListener('astro:after-swap', applyThemeIcon);
+      const applyStoredTheme = () => {
+        try {
+          if (localStorage.getItem('atelier-theme') === 'dark') {
+            document.documentElement.dataset.theme = 'atelier-dark';
+          } else {
+            delete document.documentElement.dataset.theme;
+          }
+        } catch {}
+        applyThemeState();
+      };
+      applyStoredTheme();
+      document.addEventListener('astro:after-swap', applyStoredTheme);
     </script>
   </body>
 </html>

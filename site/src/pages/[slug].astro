@@ -79,7 +79,7 @@ const hero = page ? (mediaUrl(page.heroImage) ?? undefined) : undefined;
           />
         </figure>
       )}
-      <section class="band bg-gold px-[calc(50vw_-_50%)] pt-12 pb-14 md:grid md:grid-cols-[30rem_minmax(0,1fr)] md:items-center md:gap-8" aria-label={page?.title ?? 'Page'}>
+      <section class="band bg-gold text-ink dark:text-[#24201d] px-[calc(50vw_-_50%)] pt-12 pb-14 md:grid md:grid-cols-[30rem_minmax(0,1fr)] md:items-center md:gap-8" aria-label={page?.title ?? 'Page'}>
         {hero && (
           <HeroImage
             src={hero}

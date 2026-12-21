@@ -121,25 +121,10 @@ const carouselPaintings =
     : opts && service?.slug === 'papeterie'
       ? paintingsFromStationeries(await getStationeries(opts).catch(() => []))
       : undefined;
-const galleryFolderServices =
-  opts && view.kind === 'gallery' ? await getServices(opts).catch(() => []) : [];
-const folderListings =
-  view.kind === 'gallery'
-    ? await Promise.all(
-        galleryFolderServices
-          .filter((s) => Boolean(s.slug) && s.showInGallery !== false)
-          .map(async (service) => ({
-            title: service.navLabel || service.title || (service.slug as string),
-            files: await getFolderFiles(service.folder?.trim() || (service.slug as string), opts).catch(
-              () => [],
-            ),
-          })),
-      )
-    : [];
 const paintingEntries = opts && view.kind === 'gallery' ? await getPaintings(opts).catch(() => []) : [];
 const mosaicRooms =
   view.kind === 'gallery'
-    ? galleryWallRooms(homeGalleries, folderListings, paintingsFromPaintings(paintingEntries))
+    ? galleryWallRooms(homeGalleries, paintingsFromPaintings(paintingEntries))
     : [];
 const mosaicWallpaper =
   view.kind === 'gallery' ? await getCitronWallpaper(opts).catch(() => null) : null;

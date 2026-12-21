@@ -81,11 +81,6 @@ export function roomsFromGalleries(galleries: StrapiEntity[]): Room[] {
   });
 }
 
-export interface FolderListing {
-  title: string;
-  files: Array<FileLike | null | undefined>;
-}
-
 // Paintings from Painting entries: the entry title/description/date win
 // over the image's own alt text/caption, and the linked wedding supplies
 // fallbacks (its date when the painting has none, its place appended to
@@ -123,15 +118,10 @@ export function paintingsFromPaintings(
   });
 }
 
-// /galerie wall: Gallery-entry rooms first, then the Painting room, then
-// one room per service folder. A file already hung (same src) is skipped in
-// later rooms, so a picture placed in several sources appears once, in the
-// earliest room.
-export function galleryWallRooms(
-  galleries: StrapiEntity[],
-  folders: FolderListing[],
-  paintings: Painting[] = [],
-): Room[] {
+// /galerie wall: Gallery-entry rooms first, then the Painting room. A
+// painting whose image already hangs in an entry room (same src) is
+// skipped, so a picture placed in both appears once, in the entry room.
+export function galleryWallRooms(galleries: StrapiEntity[], paintings: Painting[] = []): Room[] {
   const rooms = roomsFromGalleries(galleries);
   const seen = new Set(rooms.flatMap((room) => room.paintings.map((painting) => painting.src)));
   const fresh = (list: Painting[]) =>
@@ -152,10 +142,6 @@ export function galleryWallRooms(
   ];
   const paintingHang = fresh(orderedPaintings);
   if (paintingHang.length > 0) rooms.push({ title: 'Peintures', paintings: paintingHang });
-  for (const { title, files } of folders) {
-    const hung = fresh(paintingsFromFiles(files, title));
-    if (hung.length > 0) rooms.push({ title, paintings: hung });
-  }
   return rooms;
 }
 

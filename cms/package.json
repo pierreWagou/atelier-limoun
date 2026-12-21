@@ -15,16 +15,16 @@
     "upgrade:dry": "npx @strapi/upgrade latest --dry"
   },
   "dependencies": {
-    "@strapi/database": "5.66.0",
-    "@strapi/plugin-users-permissions": "5.66.0",
-    "@strapi/provider-email-nodemailer": "5.66.0",
-    "@strapi/strapi": "5.66.0",
+    "@strapi/database": "5.67.0",
+    "@strapi/plugin-users-permissions": "5.67.0",
+    "@strapi/provider-email-nodemailer": "5.67.0",
+    "@strapi/strapi": "5.67.0",
     "better-sqlite3": "13.2.0",
     "pg": "^8.23.1",
     "react": "^18.0.0",
     "react-dom": "^18.0.0",
     "react-router-dom": "^6.30.3",
-    "sharp": "0.35.5",
+    "sharp": "0.35.6",
     "styled-components": "^6.7.0"
   },
   "devDependencies": {

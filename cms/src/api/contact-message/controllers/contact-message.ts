@@ -602,45 +602,8 @@ export default factories.createCoreController(
         }
       ).service('email');
 
-      try {
-        if (!ownerEmail) {
-          strapi.log.warn(
-            'Contact message saved but no recipient: set MAIL_TO or Global contactEmail',
-          );
-        } else {
-          const emailBody: Record<string, string> = {};
-          if (data.prenom) emailBody.prenom = data.prenom;
-          if (data.nom) emailBody.nom = data.nom;
-          if (data.email) emailBody.email = data.email;
-          if (data.telephone) emailBody.telephone = data.telephone;
-          if (data.dates) emailBody.dates = data.dates;
-          if (data.lieu) emailBody.lieu = data.lieu;
-          if (data.projet) emailBody.projet = data.projet.join(', ');
-          if (data.message) emailBody.message = data.message;
-          for (const [key, value] of Object.entries(extra)) {
-            emailBody[`extra.${key}`] = typeof value === 'string' ? value : JSON.stringify(value);
-          }
-          const lines = Object.entries(emailBody).map(([key, value]) => `${key}: ${value}`);
-          await emailService.send({
-            to: ownerEmail,
-            replyTo: data.email,
-            subject: 'Nouveau projet — Atelier Limoun',
-            text: lines.join('\n'),
-          });
-          try {
-            await strapi.documents('api::contact-message.contact-message').update({
-              documentId: entry.documentId,
-              data: { notifiedAt: new Date().toISOString() },
-            });
-          } catch (err) {
-            strapi.log.warn(`Could not stamp notifiedAt: ${err}`);
-          }
-        }
-      } catch (err) {
-        // The entry is already saved; a mail failure must never lose it.
-        strapi.log.error(`Contact notification email failed: ${err}`);
-      }
-
+      // No separate owner notification: the acknowledgement below BCCs the
+      // owner (replyTo + bcc), so she already receives every submission.
       try {
         const ack = contact?.acknowledgementEmail;
         const subject = ack?.subject?.trim();

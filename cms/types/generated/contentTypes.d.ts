@@ -509,7 +509,6 @@ export interface ApiContactMessageContactMessage
       Schema.Attribute.Private;
     message: Schema.Attribute.Text;
     nom: Schema.Attribute.String;
-    notifiedAt: Schema.Attribute.DateTime;
     prenom: Schema.Attribute.String;
     projet: Schema.Attribute.JSON;
     publishedAt: Schema.Attribute.DateTime;

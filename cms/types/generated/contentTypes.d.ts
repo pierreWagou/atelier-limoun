@@ -485,7 +485,7 @@ export interface ApiContactMessageContactMessage
   collectionName: 'contact_messages';
   info: {
     description: 'Form submissions from /contact. Written server-side by the public submit route; never readable or writable by the public role.';
-    displayName: 'Message de contact';
+    displayName: 'Contact message';
     pluralName: 'contact-messages';
     singularName: 'contact-message';
   };
@@ -509,7 +509,6 @@ export interface ApiContactMessageContactMessage
       Schema.Attribute.Private;
     message: Schema.Attribute.Text;
     nom: Schema.Attribute.String;
-    notifiedAt: Schema.Attribute.DateTime;
     prenom: Schema.Attribute.String;
     projet: Schema.Attribute.JSON;
     publishedAt: Schema.Attribute.DateTime;
@@ -533,14 +532,14 @@ export interface ApiContactContact extends Struct.SingleTypeSchema {
     draftAndPublish: true;
   };
   attributes: {
-    acknowledgementIntro: Schema.Attribute.Text;
-    acknowledgementOutro: Schema.Attribute.Text;
-    acknowledgementSubject: Schema.Attribute.String;
+    acknowledgementEmail: Schema.Attribute.Component<
+      'contact.acknowledgement-email',
+      false
+    >;
     createdAt: Schema.Attribute.DateTime;
     createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
     fields: Schema.Attribute.Component<'contact.field', true>;
-    intro: Schema.Attribute.RichText;
     locale: Schema.Attribute.String & Schema.Attribute.Private;
     localizations: Schema.Attribute.Relation<
       'oneToMany',
@@ -557,12 +556,12 @@ export interface ApiContactContact extends Struct.SingleTypeSchema {
   };
 }
 
-export interface ApiGalerieGalerie extends Struct.CollectionTypeSchema {
+export interface ApiGalleryGallery extends Struct.CollectionTypeSchema {
   collectionName: 'galeries';
   info: {
-    displayName: 'Galerie';
-    pluralName: 'galeries';
-    singularName: 'galerie';
+    displayName: 'Gallery';
+    pluralName: 'galleries';
+    singularName: 'gallery';
   };
   options: {
     draftAndPublish: true;
@@ -577,7 +576,7 @@ export interface ApiGalerieGalerie extends Struct.CollectionTypeSchema {
     locale: Schema.Attribute.String & Schema.Attribute.Private;
     localizations: Schema.Attribute.Relation<
       'oneToMany',
-      'api::galerie.galerie'
+      'api::gallery.gallery'
     > &
       Schema.Attribute.Private;
     order: Schema.Attribute.Integer & Schema.Attribute.DefaultTo<0>;
@@ -610,11 +609,8 @@ export interface ApiGlobalGlobal extends Struct.SingleTypeSchema {
     ctaButtonLabel: Schema.Attribute.String;
     ctaSubtitle: Schema.Attribute.Text;
     ctaTitle: Schema.Attribute.String;
-    detailsTitle: Schema.Attribute.String;
     footerText: Schema.Attribute.Text;
-    formulesTitle: Schema.Attribute.String;
     galleryTitle: Schema.Attribute.String;
-    includesLabel: Schema.Attribute.String;
     locale: Schema.Attribute.String & Schema.Attribute.Private;
     localizations: Schema.Attribute.Relation<
       'oneToMany',
@@ -623,13 +619,11 @@ export interface ApiGlobalGlobal extends Struct.SingleTypeSchema {
       Schema.Attribute.Private;
     logo: Schema.Attribute.Media<'images'>;
     moreLabel: Schema.Attribute.String;
-    pricePrefix: Schema.Attribute.String;
     publishedAt: Schema.Attribute.DateTime;
     siteName: Schema.Attribute.String &
       Schema.Attribute.Required &
       Schema.Attribute.DefaultTo<'Atelier Limoun'>;
     socialLinks: Schema.Attribute.Component<'shared.social-link', true>;
-    stepsTitle: Schema.Attribute.String;
     tagline: Schema.Attribute.String;
     testimonialsTitle: Schema.Attribute.String;
     updatedAt: Schema.Attribute.DateTime;
@@ -659,8 +653,8 @@ export interface ApiHomeHome extends Struct.SingleTypeSchema {
     locale: Schema.Attribute.String & Schema.Attribute.Private;
     localizations: Schema.Attribute.Relation<'oneToMany', 'api::home.home'> &
       Schema.Attribute.Private;
-    prestationsTitle: Schema.Attribute.String;
     publishedAt: Schema.Attribute.DateTime;
+    servicesTitle: Schema.Attribute.String;
     storiesLinkLabel: Schema.Attribute.String;
     storiesTitle: Schema.Attribute.String;
     subtitle: Schema.Attribute.Text;
@@ -700,12 +694,78 @@ export interface ApiPagePage extends Struct.CollectionTypeSchema {
   };
 }
 
-export interface ApiPrestationPrestation extends Struct.CollectionTypeSchema {
+export interface ApiPaintingPainting extends Struct.CollectionTypeSchema {
+  collectionName: 'paintings';
+  info: {
+    displayName: 'Painting';
+    pluralName: 'paintings';
+    singularName: 'painting';
+  };
+  options: {
+    draftAndPublish: true;
+  };
+  attributes: {
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    date: Schema.Attribute.String;
+    description: Schema.Attribute.Text;
+    image: Schema.Attribute.Media<'images'>;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<
+      'oneToMany',
+      'api::painting.painting'
+    > &
+      Schema.Attribute.Private;
+    publishedAt: Schema.Attribute.DateTime;
+    title: Schema.Attribute.String;
+    type: Schema.Attribute.Enumeration<['live', 'atelier']>;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    wedding: Schema.Attribute.Relation<'manyToOne', 'api::wedding.wedding'>;
+  };
+}
+
+export interface ApiServiceSettingServiceSetting
+  extends Struct.SingleTypeSchema {
+  collectionName: 'prestation_settings';
+  info: {
+    displayName: 'Service settings';
+    pluralName: 'service-settings';
+    singularName: 'service-setting';
+  };
+  options: {
+    draftAndPublish: true;
+  };
+  attributes: {
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    detailsTitle: Schema.Attribute.String;
+    formulesTitle: Schema.Attribute.String;
+    includesLabel: Schema.Attribute.String;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<
+      'oneToMany',
+      'api::service-setting.service-setting'
+    > &
+      Schema.Attribute.Private;
+    pricePrefix: Schema.Attribute.String;
+    publishedAt: Schema.Attribute.DateTime;
+    stepsTitle: Schema.Attribute.String;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+  };
+}
+
+export interface ApiServiceService extends Struct.CollectionTypeSchema {
   collectionName: 'prestations';
   info: {
-    displayName: 'Prestation';
-    pluralName: 'prestations';
-    singularName: 'prestation';
+    displayName: 'Service';
+    pluralName: 'services';
+    singularName: 'service';
   };
   options: {
     draftAndPublish: true;
@@ -715,27 +775,71 @@ export interface ApiPrestationPrestation extends Struct.CollectionTypeSchema {
     createdAt: Schema.Attribute.DateTime;
     createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
-    details: Schema.Attribute.Component<'prestation.detail', true>;
+    details: Schema.Attribute.Component<'service.detail', true>;
     excerpt: Schema.Attribute.Text;
-    formules: Schema.Attribute.Component<'prestation.formule', true>;
+    folder: Schema.Attribute.String;
+    formules: Schema.Attribute.Component<'service.formule', true>;
     heroImage: Schema.Attribute.Media<'images'>;
     intro: Schema.Attribute.RichText;
     kicker: Schema.Attribute.String;
     locale: Schema.Attribute.String & Schema.Attribute.Private;
     localizations: Schema.Attribute.Relation<
       'oneToMany',
-      'api::prestation.prestation'
+      'api::service.service'
     > &
       Schema.Attribute.Private;
     navLabel: Schema.Attribute.String;
     order: Schema.Attribute.Integer & Schema.Attribute.DefaultTo<0>;
     publishedAt: Schema.Attribute.DateTime;
+    showInGallery: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<true>;
     slug: Schema.Attribute.UID<'title'> & Schema.Attribute.Required;
-    steps: Schema.Attribute.Component<'prestation.step', true>;
+    steps: Schema.Attribute.Component<'service.step', true>;
     title: Schema.Attribute.String & Schema.Attribute.Required;
     updatedAt: Schema.Attribute.DateTime;
     updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
+  };
+}
+
+export interface ApiStationeryStationery extends Struct.CollectionTypeSchema {
+  collectionName: 'stationeries';
+  info: {
+    displayName: 'Papeterie';
+    pluralName: 'stationeries';
+    singularName: 'stationery';
+  };
+  options: {
+    draftAndPublish: true;
+  };
+  attributes: {
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    image: Schema.Attribute.Media<'images'>;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<
+      'oneToMany',
+      'api::stationery.stationery'
+    > &
+      Schema.Attribute.Private;
+    publishedAt: Schema.Attribute.DateTime;
+    title: Schema.Attribute.String;
+    type: Schema.Attribute.Enumeration<
+      [
+        'faire-part',
+        'invitation',
+        'illustration',
+        'nom',
+        'menu',
+        'plan-de-table',
+        'remerciement',
+        'autre',
+      ]
+    >;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    wedding: Schema.Attribute.Relation<'manyToOne', 'api::wedding.wedding'>;
   };
 }
 
@@ -764,6 +868,41 @@ export interface ApiTestimonialTestimonial extends Struct.CollectionTypeSchema {
     order: Schema.Attribute.Integer & Schema.Attribute.DefaultTo<0>;
     publishedAt: Schema.Attribute.DateTime;
     quote: Schema.Attribute.Text & Schema.Attribute.Required;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+  };
+}
+
+export interface ApiWeddingWedding extends Struct.CollectionTypeSchema {
+  collectionName: 'weddings';
+  info: {
+    displayName: 'Wedding';
+    pluralName: 'weddings';
+    singularName: 'wedding';
+  };
+  options: {
+    draftAndPublish: true;
+  };
+  attributes: {
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    date: Schema.Attribute.String;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<
+      'oneToMany',
+      'api::wedding.wedding'
+    > &
+      Schema.Attribute.Private;
+    paintings: Schema.Attribute.Relation<'oneToMany', 'api::painting.painting'>;
+    place: Schema.Attribute.String;
+    publishedAt: Schema.Attribute.DateTime;
+    stationeries: Schema.Attribute.Relation<
+      'oneToMany',
+      'api::stationery.stationery'
+    >;
+    title: Schema.Attribute.String;
     updatedAt: Schema.Attribute.DateTime;
     updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
@@ -1307,12 +1446,16 @@ declare module '@strapi/strapi' {
       'admin::user': AdminUser;
       'api::contact-message.contact-message': ApiContactMessageContactMessage;
       'api::contact.contact': ApiContactContact;
-      'api::galerie.galerie': ApiGalerieGalerie;
+      'api::gallery.gallery': ApiGalleryGallery;
       'api::global.global': ApiGlobalGlobal;
       'api::home.home': ApiHomeHome;
       'api::page.page': ApiPagePage;
-      'api::prestation.prestation': ApiPrestationPrestation;
+      'api::painting.painting': ApiPaintingPainting;
+      'api::service-setting.service-setting': ApiServiceSettingServiceSetting;
+      'api::service.service': ApiServiceService;
+      'api::stationery.stationery': ApiStationeryStationery;
       'api::testimonial.testimonial': ApiTestimonialTestimonial;
+      'api::wedding.wedding': ApiWeddingWedding;
       'plugin::content-releases.release': PluginContentReleasesRelease;
       'plugin::content-releases.release-action': PluginContentReleasesReleaseAction;
       'plugin::i18n.locale': PluginI18NLocale;

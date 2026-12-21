@@ -57,7 +57,7 @@ async function loadCitronTile(name: string, opts?: StrapiFetchOpts): Promise<str
   }
 }
 
-// The yellow citron hangs the galerie; the black one is the fallback when
+// The yellow citron hangs the gallery; the black one is the fallback when
 // the media library has no yellow upload. null keeps the wall plain cream.
 export async function getCitronWallpaper(opts?: StrapiFetchOpts): Promise<string | null> {
   return (await loadCitronTile('citron-jaune', opts)) ?? loadCitronTile('citron-noir', opts);

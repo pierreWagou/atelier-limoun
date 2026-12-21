@@ -2,7 +2,7 @@
   "kind": "collectionType",
   "collectionName": "contact_messages",
   "info": {
-    "displayName": "Message de contact",
+    "displayName": "Contact message",
     "singularName": "contact-message",
     "pluralName": "contact-messages",
     "description": "Form submissions from /contact. Written server-side by the public submit route; never readable or writable by the public role."
@@ -42,10 +42,6 @@
     "submittedAt": {
       "type": "datetime",
       "required": true
-    },
-    "notifiedAt": {
-      "type": "datetime",
-      "description": "When the owner notification email was sent; empty if it failed or no recipient is configured"
     },
     "acknowledgedAt": {
       "type": "datetime",

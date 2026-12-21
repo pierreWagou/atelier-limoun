@@ -1,0 +1,30 @@
+---
+interface Props {
+  type: 'live' | 'atelier';
+}
+
+const { type } = Astro.props;
+---
+
+{
+  type === 'live' ? (
+    <span title="Peint en direct">
+      <svg class="museum-cartel-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 22a10 10 0 1 1 10-10c0 1.1-.9 2-2 2h-3a2.8 2.8 0 0 0-2.8 2.9c.1 1.1-.8 2.1-2.2 2.1Z" />
+        <circle cx="13.5" cy="6.5" r=".9" fill="currentColor" stroke="none" />
+        <circle cx="17" cy="10" r=".9" fill="currentColor" stroke="none" />
+        <circle cx="8.5" cy="7.5" r=".9" fill="currentColor" stroke="none" />
+        <circle cx="6.5" cy="12.5" r=".9" fill="currentColor" stroke="none" />
+      </svg>
+    </span>
+  ) : (
+    <span title="Peint à l'atelier">
+      <svg class="museum-cartel-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="6" y="3" width="12" height="10" rx="1" />
+        <path d="m7 13-3 9" />
+        <path d="m17 13 3 9" />
+        <path d="M12 13v9" />
+      </svg>
+    </span>
+  )
+}

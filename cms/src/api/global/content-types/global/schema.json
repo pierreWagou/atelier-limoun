@@ -67,29 +67,9 @@
       "type": "string",
       "description": "Texte des boutons des cartes d'accueil, ex : En savoir +."
     },
-    "stepsTitle": {
-      "type": "string",
-      "description": "Titre de la section Fonctionnement sur les pages Toiles et Papeterie."
-    },
-    "formulesTitle": {
-      "type": "string",
-      "description": "Titre de la section des prix sur les pages Toiles et Papeterie."
-    },
-    "detailsTitle": {
-      "type": "string",
-      "description": "Titre de la section des détails pratiques."
-    },
     "testimonialsTitle": {
       "type": "string",
       "description": "Titre de la section des témoignages (un cœur est ajouté automatiquement)."
-    },
-    "pricePrefix": {
-      "type": "string",
-      "description": "Texte affiché devant les prix, ex : À partir de."
-    },
-    "includesLabel": {
-      "type": "string",
-      "description": "Titre de la liste du contenu des formules, ex : Comprend :."
     }
   }
 }

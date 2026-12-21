@@ -1,0 +1,121 @@
+---
+import Base from '../layouts/Base.astro';
+import { type Painting, paintingsFromFiles, roomsFromGalleries } from '../lib/gallery';
+import { renderCmsContent } from '../lib/markdown';
+import { excerptOf } from '../lib/seo';
+import { getFolderFiles, mediaUrl, type StrapiEntity, type StrapiService } from '../lib/strapi';
+import Carousel from './Carousel.astro';
+import CtaContact from './CtaContact.astro';
+import HeroImage from './HeroImage.astro';
+import Offres from './Offres.astro';
+import Steps from './Steps.astro';
+
+interface Props {
+  service: StrapiService;
+  stepsTitle: string;
+  formulesTitle: string;
+  detailsTitle: string;
+  storiesTitle: string;
+  storiesLinkLabel: string;
+  galleries: StrapiEntity[];
+  pricePrefix: string;
+  includesLabel: string;
+  ctaTitle: string;
+  ctaSubtitle?: string;
+  ctaButtonLabel: string;
+  /** Entry-sourced carousel paintings (Painting / Papeterie); empty falls back to the folder hang. */
+  carouselPaintings?: Painting[];
+  // Draft preview overrides, forwarded to the inner Base shell so the
+  // nav/footer reflect the draft too. Static pages omit them (undefined
+  // means "fetch published", same as before).
+  previewGlobal?: StrapiEntity | null;
+  previewPages?: StrapiEntity[];
+  previewServices?: StrapiService[];
+}
+
+const {
+  service,
+  stepsTitle,
+  formulesTitle,
+  detailsTitle,
+  storiesTitle,
+  storiesLinkLabel,
+  galleries,
+  pricePrefix,
+  includesLabel,
+  ctaTitle,
+  ctaSubtitle,
+  ctaButtonLabel,
+  carouselPaintings,
+  previewGlobal,
+  previewPages,
+  previewServices,
+} = Astro.props;
+const hero = mediaUrl(service.heroImage);
+const seoDescription = service.excerpt ?? excerptOf(service.intro);
+// Folder-driven carousel: each service hangs its media-library folder
+// (folder field, slug by default). Falls back to the gallery entries when
+// the folder is missing or empty, so seeded builds without folders render.
+const folder = service.folder?.trim() || service.slug;
+let paintings: Painting[] =
+  carouselPaintings ?? roomsFromGalleries(galleries).flatMap((room) => room.paintings);
+if (!carouselPaintings && folder) {
+  const files = await getFolderFiles(folder).catch(() => []);
+  if (files.length > 0) paintings = paintingsFromFiles(files, service.title);
+}
+---
+
+<Base
+  title={(service.navLabel || service.title) ?? 'Prestation'}
+  description={seoDescription}
+  image={hero}
+  previewGlobal={previewGlobal}
+  previewPages={previewPages}
+  previewServices={previewServices}
+>
+  <section class="band bg-gold text-ink px-[calc(50vw_-_50%)] pt-12 pb-14">
+    <div
+      class:list={[
+        'max-w-shell mx-auto grid items-center gap-8',
+        hero ? 'grid-cols-1 md:grid-cols-[30rem_minmax(0,1fr)]' : 'grid-cols-1',
+      ]}
+    >
+      {
+        hero && (
+          <span class="group relative block aspect-[4/3]">
+            <HeroImage
+              src={hero}
+              alt={service.title ?? ''}
+              class="block h-full"
+            />
+          </span>
+        )
+      }
+      <div class="space-y-4">
+        <h1 class="mt-0 text-[1.5rem] md:text-[2.5rem] leading-[1.05]">{service.title}</h1>
+        {service.intro && (
+          <div class="content text-[0.6875rem] md:text-base leading-[1.4]" set:html={renderCmsContent(service.intro)} />
+        )}
+      </div>
+    </div>
+  </section>
+
+  <Steps steps={service.steps ?? []} title={stepsTitle} serviceSlug={service.slug} />
+  <Offres
+    formules={service.formules ?? []}
+    formulesTitle={formulesTitle}
+    pricePrefix={pricePrefix}
+    includesLabel={includesLabel}
+    details={service.details ?? []}
+    detailsTitle={detailsTitle}
+  />
+  <Carousel
+    paintings={paintings}
+    title={storiesTitle}
+    linkLabel={storiesLinkLabel}
+    linkHref="/galerie"
+  />
+
+  <CtaContact title={ctaTitle} subtitle={ctaSubtitle} buttonLabel={ctaButtonLabel} buttonHref="/contact" />
+
+</Base>

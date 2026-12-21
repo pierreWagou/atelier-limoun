@@ -1,0 +1,43 @@
+{
+  "kind": "collectionType",
+  "collectionName": "paintings",
+  "info": {
+    "displayName": "Painting",
+    "singularName": "painting",
+    "pluralName": "paintings"
+  },
+  "options": {
+    "draftAndPublish": true
+  },
+  "attributes": {
+    "title": {
+      "type": "string",
+      "description": "Titre de la peinture, affiché sur le cartel dans la galerie."
+    },
+    "type": {
+      "type": "enumeration",
+      "enum": ["live", "atelier"],
+      "description": "Type de réalisation : live = peint en direct le jour du mariage (icône palette) ; atelier = peint à l'atelier, d'après photos (icône chevalet)."
+    },
+    "description": {
+      "type": "text",
+      "description": "Sous-titre du cartel (ex : technique, lieu du mariage…)."
+    },
+    "date": {
+      "type": "string",
+      "description": "Date de la peinture au format MM/AA, ex : 09/26. Affichée sur le cartel."
+    },
+    "image": {
+      "type": "media",
+      "allowedTypes": ["images"],
+      "description": "Photo de la peinture."
+    },
+    "wedding": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::wedding.wedding",
+      "inversedBy": "paintings",
+      "description": "Mariage associé : sa date et son lieu s'affichent sur le cartel si la peinture n'a pas les siens."
+    }
+  }
+}

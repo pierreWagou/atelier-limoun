@@ -6,21 +6,25 @@ import CtaContact from '../components/CtaContact.astro';
 import HeroImage from '../components/HeroImage.astro';
 import LivreOr from '../components/LivreOr.astro';
 import MuseumWall from '../components/MuseumWall.astro';
-import PrestationCard from '../components/PrestationCard.astro';
-import PrestationPage from '../components/PrestationPage.astro';
+import ServiceCard from '../components/ServiceCard.astro';
+import ServicePage from '../components/ServicePage.astro';
 import Base from '../layouts/Base.astro';
-import { roomsFromGaleries } from '../lib/galerie';
+import { galleryWallRooms, paintingsFromFiles, paintingsFromPaintings, paintingsFromStationeries } from '../lib/gallery';
 import { renderCmsContent } from '../lib/markdown';
 import { excerptOf } from '../lib/seo';
 import {
   getContact,
-  getGaleries,
+  getFolderFiles,
+  getGalleries,
   getGlobal,
   getHome,
   getPage,
   getPages,
-  getPrestation,
-  getPrestations,
+  getPaintings,
+  getService,
+  getServiceSettings,
+  getServices,
+  getStationeries,
   getTestimonials,
   mediaUrl,
   STRAPI_URL,
@@ -55,7 +59,7 @@ if (authorized) {
 type View =
   | { kind: 'home' }
   | { kind: 'contact' }
-  | { kind: 'galerie' }
+  | { kind: 'gallery' }
   | { kind: 'slug'; slug: string }
   | { kind: 'error'; status: number; title: string; message: string };
 
@@ -73,7 +77,7 @@ function resolveView(): View {
   }
   if (target === '/') return { kind: 'home' };
   if (target === '/contact') return { kind: 'contact' };
-  if (target === '/galerie' || target.startsWith('/galerie/')) return { kind: 'galerie' };
+  if (target === '/galerie' || target.startsWith('/galerie/')) return { kind: 'gallery' };
   const slug = target.slice(1);
   if (!slug || slug.includes('/')) {
     return { kind: 'error', status: 404, title: 'Page introuvable', message: "Cette page n'existe pas ou plus." };
@@ -93,19 +97,52 @@ const opts =
 
 const previewGlobal = opts ? await getGlobal(opts).catch(() => null) : null;
 const previewPages = opts ? await getPages(opts).catch(() => []) : [];
-const previewPrestations = opts ? await getPrestations(opts).catch(() => []) : [];
+const previewServices = opts ? await getServices(opts).catch(() => []) : [];
 
 const home = opts && (view.kind === 'home' || view.kind === 'slug') ? await getHome(opts).catch(() => null) : null;
-const homePrestations = opts && view.kind === 'home' ? await getPrestations(opts).catch(() => []) : [];
-const homeGaleries = opts && (view.kind === 'home' || view.kind === 'galerie') ? await getGaleries(opts).catch(() => []) : [];
+const homeServices = opts && view.kind === 'home' ? await getServices(opts).catch(() => []) : [];
+const homeGalleries = opts && (view.kind === 'home' || view.kind === 'gallery') ? await getGalleries(opts).catch(() => []) : [];
 const homeTestimonials = opts && view.kind === 'home' ? await getTestimonials(opts).catch(() => []) : [];
+const homeFolderPaintings =
+  opts && view.kind === 'home'
+    ? paintingsFromFiles([
+        ...(await getFolderFiles('toiles', opts).catch(() => [])),
+        ...(await getFolderFiles('papeterie', opts).catch(() => [])),
+      ])
+    : [];
 const contact = opts && view.kind === 'contact' ? await getContact(opts).catch(() => null) : null;
-const galeries = opts && view.kind === 'slug' ? await getGaleries(opts).catch(() => []) : [];
-const prestation = opts && view.kind === 'slug' ? await getPrestation(view.slug, opts).catch(() => null) : null;
-const page = opts && view.kind === 'slug' && !prestation ? await getPage(view.slug, opts).catch(() => null) : null;
-const mosaicRooms = view.kind === 'galerie' ? roomsFromGaleries(homeGaleries) : [];
+const galleries = opts && view.kind === 'slug' ? await getGalleries(opts).catch(() => []) : [];
+const service = opts && view.kind === 'slug' ? await getService(view.slug, opts).catch(() => null) : null;
+const serviceSettings = opts && view.kind === 'slug' ? await getServiceSettings(opts).catch(() => null) : null;
+const page = opts && view.kind === 'slug' && !service ? await getPage(view.slug, opts).catch(() => null) : null;
+const carouselPaintings =
+  opts && service?.slug === 'toiles'
+    ? paintingsFromPaintings(await getPaintings(opts).catch(() => []))
+    : opts && service?.slug === 'papeterie'
+      ? paintingsFromStationeries(await getStationeries(opts).catch(() => []))
+      : undefined;
+const galleryFolderServices =
+  opts && view.kind === 'gallery' ? await getServices(opts).catch(() => []) : [];
+const folderListings =
+  view.kind === 'gallery'
+    ? await Promise.all(
+        galleryFolderServices
+          .filter((s) => Boolean(s.slug) && s.showInGallery !== false)
+          .map(async (service) => ({
+            title: service.navLabel || service.title || (service.slug as string),
+            files: await getFolderFiles(service.folder?.trim() || (service.slug as string), opts).catch(
+              () => [],
+            ),
+          })),
+      )
+    : [];
+const paintingEntries = opts && view.kind === 'gallery' ? await getPaintings(opts).catch(() => []) : [];
+const mosaicRooms =
+  view.kind === 'gallery'
+    ? galleryWallRooms(homeGalleries, folderListings, paintingsFromPaintings(paintingEntries))
+    : [];
 const mosaicWallpaper =
-  view.kind === 'galerie' ? await getCitronWallpaper(opts).catch(() => null) : null;
+  view.kind === 'gallery' ? await getCitronWallpaper(opts).catch(() => null) : null;
 
 // Home computed values (subset of src/pages/index.astro — no ArtWall:
 // the fullscreen landing needs scroll interaction, so the preview renders
@@ -124,23 +161,24 @@ const pageHero = page ? (mediaUrl(page.heroImage) ?? undefined) : undefined;
       <p>{view.message}</p>
     </section>
   </Base>
-) : view.kind === 'slug' && prestation ? (
-  <PrestationPage
-    prestation={prestation}
-    stepsTitle={previewGlobal?.stepsTitle ?? 'Fonctionnement'}
-    formulesTitle={previewGlobal?.formulesTitle ?? 'Formules'}
-    detailsTitle={previewGlobal?.detailsTitle ?? 'Détails pratiques'}
+) : view.kind === 'slug' && service ? (
+  <ServicePage
+    service={service}
+    stepsTitle={serviceSettings?.stepsTitle ?? 'Fonctionnement'}
+    formulesTitle={serviceSettings?.formulesTitle ?? 'Formules'}
+    detailsTitle={serviceSettings?.detailsTitle ?? 'Détails pratiques'}
     storiesTitle={home?.storiesTitle ?? 'Découvrez leurs histoires'}
     storiesLinkLabel={home?.storiesLinkLabel ?? 'Découvrir la galerie'}
-    galeries={galeries}
-    pricePrefix={previewGlobal?.pricePrefix ?? 'À partir de'}
-    includesLabel={previewGlobal?.includesLabel ?? 'Comprend :'}
+    galleries={galleries}
+    carouselPaintings={carouselPaintings?.length ? carouselPaintings : undefined}
+    pricePrefix={serviceSettings?.pricePrefix ?? 'À partir de'}
+    includesLabel={serviceSettings?.includesLabel ?? 'Comprend :'}
     ctaTitle={previewGlobal?.ctaTitle ?? 'Une question ?'}
     ctaSubtitle={previewGlobal?.ctaSubtitle}
     ctaButtonLabel={previewGlobal?.ctaButtonLabel ?? 'Parlons de votre projet'}
     previewGlobal={previewGlobal}
     previewPages={previewPages}
-    previewPrestations={previewPrestations}
+    previewServices={previewServices}
   />
 ) : (
 <Base
@@ -150,7 +188,7 @@ const pageHero = page ? (mediaUrl(page.heroImage) ?? undefined) : undefined;
   wallpaper={mosaicWallpaper ?? null}
   previewGlobal={previewGlobal}
   previewPages={previewPages}
-  previewPrestations={previewPrestations}
+  previewServices={previewServices}
 >
   {view.kind === 'home' && home && (
     <>
@@ -182,21 +220,21 @@ const pageHero = page ? (mediaUrl(page.heroImage) ?? undefined) : undefined;
           <p class="text-[1rem] leading-[1.4]">{home.subtitle}</p>
         </section>
       )}
-      {homePrestations.length > 0 && (
-        <section aria-label={home.prestationsTitle ?? 'Prestations'}>
-          <h2 class="section-title relative z-[1] -mb-[1.4rem] text-[3.5rem] leading-[1.05]">{home.prestationsTitle ?? 'Prestations'}</h2>
+      {homeServices.length > 0 && (
+        <section aria-label={home.servicesTitle ?? 'Prestations'}>
+          <h2 class="section-title relative z-[1] -mb-[1.4rem] text-[3.5rem] leading-[1.05]">{home.servicesTitle ?? 'Prestations'}</h2>
           <div class="band bg-sage px-[calc(50vw_-_50%)] pt-12 pb-14">
             <ul class="grid justify-center items-stretch gap-6 p-0 m-0 list-none grid-cols-[repeat(auto-fit,minmax(min(16rem,100%),20rem))]">
-              {homePrestations.map((entry) => (
+              {homeServices.map((entry) => (
                 <li class="h-full">
-                  <PrestationCard prestation={entry} moreLabel={previewGlobal?.moreLabel ?? 'En savoir +'} />
+                  <ServiceCard service={entry} moreLabel={previewGlobal?.moreLabel ?? 'En savoir +'} />
                 </li>
               ))}
             </ul>
           </div>
         </section>
       )}
-      <LivreOr testimonials={homeTestimonials} title={previewGlobal?.testimonialsTitle ?? "Les mots d'amour de nos mariés"} fallbackPaintings={roomsFromGaleries(homeGaleries).flatMap((room) => room.paintings)} />
+      <LivreOr testimonials={homeTestimonials} title={previewGlobal?.testimonialsTitle ?? "Les mots d'amour de nos mariés"} fallbackPaintings={homeFolderPaintings} />
       <CtaContact
         title={previewGlobal?.ctaTitle ?? 'Une question ?'}
         subtitle={previewGlobal?.ctaSubtitle}
@@ -208,7 +246,6 @@ const pageHero = page ? (mediaUrl(page.heroImage) ?? undefined) : undefined;
   {view.kind === 'contact' && (
     <>
       <h1 class="section-title relative z-[1] -mb-[1.4rem] text-[2.5rem] md:text-[3.5rem] leading-[1.05]">{contact?.title ?? 'Contact'}</h1>
-      {contact?.intro && <div class="content" set:html={renderCmsContent(contact.intro)} />}
       {(contact?.fields ?? []).length > 0 ? (
         <ContactForm
           fields={contact?.fields ?? []}
@@ -221,13 +258,13 @@ const pageHero = page ? (mediaUrl(page.heroImage) ?? undefined) : undefined;
       )}
     </>
   )}
-  {view.kind === 'galerie' && (
+  {view.kind === 'gallery' && (
     <>
       <h1 class="sr-only">{previewGlobal?.galleryTitle ?? 'Galerie'}</h1>
       <MuseumWall rooms={mosaicRooms} />
     </>
   )}
-  {view.kind === 'slug' && !prestation && page && (
+  {view.kind === 'slug' && !service && page && (
     <>
       <h1 class="section-title relative z-[1] -mb-[1.4rem] text-[2.5rem] md:text-[3.5rem] leading-[1.05]">{page.title}</h1>
       {pageHero && (
@@ -245,7 +282,7 @@ const pageHero = page ? (mediaUrl(page.heroImage) ?? undefined) : undefined;
       </section>
     </>
   )}
-  {view.kind === 'slug' && !prestation && !page && (
+  {view.kind === 'slug' && !service && !page && (
     <section>
       <h1 class="mt-0 text-[2.5rem] leading-[1.05]">Page introuvable</h1>
       <p>Cette page n'existe pas ou plus.</p>

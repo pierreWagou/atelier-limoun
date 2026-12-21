@@ -9,9 +9,9 @@ export function contentPathname(uid: string, slug: string | null): string | null
       return '/contact';
     case 'api::page.page':
       return slug ? `/${slug}` : null;
-    case 'api::galerie.galerie':
+    case 'api::gallery.gallery':
       return slug ? `/galerie/${slug}` : null;
-    case 'api::prestation.prestation':
+    case 'api::service.service':
       return slug ? `/${slug}` : null;
     default:
       return null;

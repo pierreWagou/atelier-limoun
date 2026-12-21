@@ -11,18 +11,21 @@ The CMS owns **content**, `site/` owns **design**. Editorial copy, images, price
 
 | Type | Shape | Consumed by |
 |---|---|---|
-| **Global settings** (singleton) | site name, tagline, contact, `logo` (single media), `socialLinks`, footer text, `galleryTitle`, CTA (`ctaTitle`, `ctaSubtitle`, `ctaButtonLabel`), labels (`moreLabel`, `stepsTitle`, `formulesTitle`, `detailsTitle`, `testimonialsTitle`, `pricePrefix`, `includesLabel`) | header, nav, footer, CTA band, section titles on every route |
-| **Home** (singleton) | title, `heroTitle`, subtitle, `heroImage`, intro, `heroBaseline`, `prestationsTitle`, `storiesTitle`, `storiesLinkLabel` | `/` hero, prestations band, gallery carousel |
-| **Prestation** (collection) | title, slug, `navLabel` (menu label), `cardTitle` (home card title; empty falls back to `navLabel`, then `title`), `order` (menu + card sort, ascending), `intro`, `heroImage`, `excerpt` (card text), `kicker` (brown card kicker), `steps`, `formules` (name/description/price/optional `image`), `details` (title/text/image) | `/toiles`, `/papeterie` detail template; cards on `/` |
-| **Testimonial** (collection) | `quote`, `author`, `image` (optional), `order` | `/` livre d'or (single source of truth; the embedded prestation component was removed 2026-12 after migrating its content) |
-| **Galerie** (collection) | title, slug, description, cover + gallery, `order` | `/galerie` mosaic, detail pages, home carousel |
+| **Global settings** (singleton) | site name, tagline, contact, `logo` (single media), `socialLinks`, footer text, `galleryTitle`, CTA (`ctaTitle`, `ctaSubtitle`, `ctaButtonLabel`), labels (`moreLabel`, `testimonialsTitle`) | header, nav, footer, CTA band, section titles on every route |
+| **Home** (singleton) | title, `heroTitle`, subtitle, `heroImage`, intro, `heroBaseline`, `servicesTitle`, `storiesTitle`, `storiesLinkLabel` | `/` hero, services band, gallery carousel |
+| **Service** (collection) | title, slug, `navLabel` (menu label), `cardTitle` (home card title; empty falls back to `navLabel`, then `title`), `order` (menu + card sort, ascending), `intro`, `heroImage`, `excerpt` (card text), `kicker` (brown card kicker), `steps`, `formules` (name/description/price/optional `image`), `details` (title/text/image), `folder` (media-library folder, empty = slug), `showInGallery` (also hang folder photos on `/galerie`) | `/toiles`, `/papeterie` detail template + stories carousel; cards on `/` |
+| **Service settings** (singleton) | `stepsTitle`, `formulesTitle`, `detailsTitle`, `pricePrefix`, `includesLabel` (generic service-template labels, shared by every service) | `/toiles`, `/papeterie` detail template section titles + formule prices |
+| **Testimonial** (collection) | `quote`, `author`, `image` (optional), `order` | `/` livre d'or (single source of truth; the embedded service component was removed 2026-12 after migrating its content) |
+| **Gallery** (collection) | title, slug, description, cover + gallery, `order` | `/galerie` mosaic, detail pages, home carousel |
+| **Painting** (collection) | title, `type` enum (`live`/`atelier` → palette/easel cartel icon), description (cartel subtitle), `date` (MM/YY string as entered), `image`, `wedding` relation (its date/place fall back onto the cartel) | `/galerie` « Peintures » room + `/toiles` stories carousel (backfilled once from the `toiles` media folder; entry title/description/date win over image alt/caption; folder carousel is the empty fallback) |
+| **Wedding** (collection) + **Papeterie** (`Stationery`, collection) | Wedding: title, `date` (MM/YY), `place`. Stationery: `wedding` relation, `type` enum (faire-part/invitation/illustration/nom/menu/plan-de-table/remerciement/autre), optional `title` override, `image` | `/papeterie` stories carousel (flat, grouped ordering by wedding then type; folder carousel is the empty fallback) |
 | **Page** (draft & publish) | title, slug, `navLabel` (menu label, e.g. À propos), richtext `content`, `heroImage` | generic `/[slug]` routes (`a-propos`, `mentions-legales`, …) — never `contact` (contact single type owns `/contact`) or `accueil` (hero is 100% Home singleton; `Accueil` nav label is hardcoded) |
 | **Contact form** (singleton) + **Message de contact** (collection, admin-only) | form def as before; messages hold one entry per submission (columns + `extra` JSON) | `/contact` form posts to `POST /api/contact/submit` (custom public route: validates, honeypots, throttles, saves, emails owner). Public role holds only that route; CRUD stays admin-only |
 
 Site structure rules (agents must respect these):
-- Nav labels come from the CMS (accueil/contact/à-propos page titles — à-propos via its `navLabel`, prestation `navLabel` falling back to `title` — and `galleryTitle`) in fixed order; only casing (`uppercase`) and the active state live in code.
+- Nav labels come from the CMS (accueil/contact/à-propos page titles — à-propos via its `navLabel`, service `navLabel` falling back to `title` — and `galleryTitle`) in fixed order; only casing (`uppercase`) and the active state live in code.
 - `/contact` is driven by the Contact singleton — a Page with slug `contact` would collide at build time, so never create one.
-- A new Prestation entry needs a matching static route (`site/src/pages/<slug>.astro`); the nav links `/${slug}` directly.
+- A new Service entry needs a matching static route (`site/src/pages/<slug>.astro`); the nav links `/${slug}` directly.
 
 Conventions: `~~double-tilde~~` segments in richtext are author notes — stripped at render, never shown. `excerpt` is the short card text. French editorial copy stays French; never "fix" it into English. Media-by-name slots: the livre d'or covers resolve exactly two files named `front`/`back` via `/upload/files`, the 404 page resolves one file named `404`, and the home stories band lists a media-library folder via `/folder-media` (responses carry `formats` — the carousel renders the medium thumb) (read-only public grants — see `docs/deploy.md`).
 
@@ -33,7 +36,7 @@ The repo `.opencode/opencode.json` defines one MCP server per CMS tier (`oauth: 
 - **staging** (`https://staging-cms.atelierlimoun.fr/mcp`): token created manually in the staging admin (Settings → API Tokens), pasted into `.secrets/strapi-staging-token`. Reads only.
 - **prod** (`https://cms.atelierlimoun.fr/mcp`): token created manually in the prod admin (Settings → API Tokens), pasted into `.secrets/strapi-prod-token`. Reads only. The CMS may sit behind a tunnel — if `mcp list` shows it unconnected, that is expected off-tunnel.
 
-- **Read first**: `get_*` / `list_*` (filter by `slug` for pages/prestations). Media: `media_list_assets` (numeric ids), no uploads over MCP — add files via the admin UI, then reference them.
+- **Read first**: `get_*` / `list_*` (filter by `slug` for pages/services). Media: `media_list_assets` (numeric ids), no uploads over MCP — add files via the admin UI, then reference them.
 - **Write**: `write_*`, `create_*`, `update_*`, then `publish_*` (drafts are invisible to the site until published). Single types merge create/update into `write_*`.
 - **Delete** migrated-away content so stale entries don't shadow the new structure (e.g. prose pages after moving to structured entries).
 

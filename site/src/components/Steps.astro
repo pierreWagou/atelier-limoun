@@ -10,10 +10,10 @@ import type { StrapiStep } from '../lib/strapi';
 interface Props {
   steps: StrapiStep[];
   title: string;
-  prestationSlug?: string;
+  serviceSlug?: string;
 }
 
-const { steps, title, prestationSlug } = Astro.props;
+const { steps, title, serviceSlug } = Astro.props;
 
 // pathLength=1 normalises the dash maths: the reveal is then 0..1 of the
 // stroke, whatever its real length (see .steps-thread in global.css).
@@ -35,7 +35,7 @@ const trail = steps.length === 4;
 
 {
   steps.length > 0 && (
-    <section aria-label={title} data-prestation={prestationSlug}>
+    <section aria-label={title} data-service={serviceSlug}>
       {trail ? (
         <>
           <script is:inline>

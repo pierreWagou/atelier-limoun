@@ -26,7 +26,7 @@ Full documentation lives at **https://pierreWagou.github.io/atelier-limoun/** ([
 ## Editing the site
 
 1. Open [cms.atelierlimoun.fr](https://cms.atelierlimoun.fr) and log in.
-2. Follow the [Guide d'édition](https://pierreWagou.github.io/atelier-limoun/edit): Home for the landing page, Galeries for entries, Pages for static pages, Prestations for Toiles/Papeterie.
+2. Follow the [Guide d'édition](https://pierreWagou.github.io/atelier-limoun/edit): Home for the landing page, Galleries for entries, Pages for static pages, Services for Toiles/Papeterie.
 3. Click **Save**, then **Publish**. The public site rebuilds automatically in a few minutes — use the **Preview** button on published entries to check the result.
 
 Every field explains itself in the admin (French hints under each input). If something doesn't update after ~5 minutes, contact Pierre.
@@ -104,7 +104,7 @@ atelier-limoun/
 ├── site/               # Astro — static build, fetches Strapi at build time
 │   ├── e2e/            # Playwright smoke specs (plumbing, not content)
 │   └── src/lib/strapi.ts  # CMS client — the API contract
-├── cms/                # Strapi 5 — Global, Home, Prestation, Galerie, Page, Contact, Testimonial, Contact-message types
+├── cms/                # Strapi 5 — Global, Home, Service, Gallery, Page, Contact, Testimonial, Contact-message types
 │   └── src/index.ts    # bootstrap: demo seed + public read permissions
 ├── docs/               # VitePress docs site (GitHub Pages)
 │   ├── edit.md         # French editing guide — the page to hand the atelier owner

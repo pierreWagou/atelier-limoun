@@ -68,8 +68,11 @@ The CMS owns content, the site owns design. Editorial copy, images, prices, and 
 |---|---|---|
 | **Global settings** (singleton) | site name, tagline, contact, `logo`, `socialLinks`, footer text, gallery/CTA titles, section labels | header, nav, footer, CTA band, section titles on every route |
 | **Home** (singleton) | title, subtitle, `heroImage`, intro, `heroBaseline`, `heroTitle`, section titles | `/` hero, prestations band, gallery carousel |
-| **Prestation** (collection) | title, slug, `intro`, `heroImage`, `excerpt`, `kicker`, `steps`, `formules`, `testimonials`, `details` | `/toiles`, `/papeterie` detail template; cards on `/` |
-| **Galerie** (collection) | title, slug, description, cover + gallery, `order` | `/galerie` mosaic, detail pages, home carousel |
+| **Service** (collection) | title, slug, `intro`, `heroImage`, `excerpt`, `kicker`, `steps`, `formules`, `testimonials`, `details`, `folder`, `showInGallery` | `/toiles`, `/papeterie` detail template + stories carousel; cards on `/` |
+| **Gallery** (collection) | title, slug, description, cover + gallery, `order` | `/galerie` mosaic, detail pages, home carousel |
+| **Painting** (collection) | title, `type` (`live`/`atelier`), description, `date` (MM/YY), `image`, `wedding` | `/galerie` « Peintures » room (cartel icon per type), `/toiles` carousel |
+| **Wedding** (collection) | title, `date` (MM/YY), `place` | `/papeterie` carousel subtitles |
+| **Papeterie** (collection) | `wedding`, `type` enum, `title`, `image` | `/papeterie` carousel |
 | **Page** (draft & publish) | title, slug, richtext `content`, `heroImage` | generic `/[slug]` routes (`a-propos`, `mentions-legales`, …) |
 | **Contact form** (singleton) + **Message de contact** (collection, admin-only) | form definition; one entry per submission | `/contact` form posts to `POST /api/contact/submit` (validated, honeypotted, throttled, stored, owner notified) |
 

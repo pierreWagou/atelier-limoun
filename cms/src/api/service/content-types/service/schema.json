@@ -1,0 +1,82 @@
+{
+  "kind": "collectionType",
+  "collectionName": "prestations",
+  "info": {
+    "displayName": "Service",
+    "singularName": "service",
+    "pluralName": "services"
+  },
+  "options": {
+    "draftAndPublish": true
+  },
+  "attributes": {
+    "title": {
+      "type": "string",
+      "required": true,
+      "description": "Nom de la prestation : titre de la page (H1) et de l'onglet."
+    },
+    "navLabel": {
+      "type": "string",
+      "description": "Texte court affiché dans le menu, ex : Papeterie. Laisser vide reprend le titre."
+    },
+    "cardTitle": {
+      "type": "string",
+      "description": "Titre affiché sur la carte d'accueil. Laisser vide reprend le libellé du menu, puis le titre de la page."
+    },
+    "order": {
+      "type": "integer",
+      "default": 0,
+      "description": "Ordre d'affichage dans le menu et sur l'accueil : plus le nombre est petit, plus la prestation apparaît en premier."
+    },
+    "slug": {
+      "type": "uid",
+      "targetField": "title",
+      "required": true,
+      "description": "Adresse de la page (…/toiles). Généré depuis le titre — ne plus modifier après publication : casserait les liens et le référencement."
+    },
+    "intro": {
+      "type": "richtext",
+      "description": "Texte de présentation sous le titre de la page. Les notes entre ~~tildes~~ restent privées."
+    },
+    "excerpt": {
+      "type": "text",
+      "description": "Courte description affichée sur la carte d'accueil."
+    },
+    "kicker": {
+      "type": "string",
+      "description": "Petite phrase au-dessus du titre sur la carte d'accueil, ex : Live painting — commandes."
+    },
+    "heroImage": {
+      "type": "media",
+      "allowedTypes": ["images"],
+      "description": "Image d'ouverture de la page."
+    },
+    "steps": {
+      "type": "component",
+      "repeatable": true,
+      "component": "service.step",
+      "description": "Étapes du Fonctionnement, dans l'ordre d'affichage (glisser pour réordonner)."
+    },
+    "formules": {
+      "type": "component",
+      "repeatable": true,
+      "component": "service.formule",
+      "description": "Cartes de prix, dans l'ordre d'affichage."
+    },
+    "details": {
+      "type": "component",
+      "repeatable": true,
+      "component": "service.detail",
+      "description": "Points pratiques affichés sous les formules, dans l'ordre (glisser pour réordonner)."
+    },
+    "folder": {
+      "type": "string",
+      "description": "Dossier de la médiathèque dont les photos s'affichent sur cette page. Laisser vide reprend le nom de la page (ex : toiles)."
+    },
+    "showInGallery": {
+      "type": "boolean",
+      "default": true,
+      "description": "Afficher aussi les photos du dossier dans la page Galerie."
+    }
+  }
+}

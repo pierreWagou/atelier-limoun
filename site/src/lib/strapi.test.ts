@@ -54,10 +54,10 @@ describe('mediaUrl', () => {
 describe('strapiFetch', () => {
   it('calls the expected endpoint without auth headers by default', async () => {
     mockFetchOnce({ data: [] });
-    const { getGaleries } = await loadClient();
-    await getGaleries();
+    const { getGalleries } = await loadClient();
+    await getGalleries();
     expect(fetch).toHaveBeenCalledWith(
-      `${STRAPI}/api/galeries?sort=order:asc&populate=coverImage&populate=gallery`,
+      `${STRAPI}/api/galleries?sort=order:asc&populate=coverImage&populate=gallery`,
       { headers: {} },
     );
   });
@@ -65,8 +65,8 @@ describe('strapiFetch', () => {
   it('sends a bearer token when STRAPI_TOKEN is set', async () => {
     vi.stubEnv('STRAPI_TOKEN', 'my-token');
     mockFetchOnce({ data: [] });
-    const { getGaleries } = await loadClient();
-    await getGaleries();
+    const { getGalleries } = await loadClient();
+    await getGalleries();
     expect(fetch).toHaveBeenCalledWith(expect.any(String), {
       headers: { Authorization: 'Bearer my-token' },
     });
@@ -106,30 +106,30 @@ describe('upload files', () => {
 });
 
 describe('slug queries', () => {
-  it('URL-encodes the slug in prestation lookups', async () => {
+  it('URL-encodes the slug in service lookups', async () => {
     mockFetchOnce({ data: [] });
-    const { getPrestation } = await loadClient();
-    await getPrestation('café & thé');
+    const { getService } = await loadClient();
+    await getService('café & thé');
     expect(fetch).toHaveBeenCalledWith(
       expect.stringContaining('filters[slug][$eq]=caf%C3%A9%20%26%20th%C3%A9'),
       expect.anything(),
     );
   });
 
-  it('fetches the prestation list with hero images', async () => {
+  it('fetches the service list with hero images', async () => {
     mockFetchOnce({ data: [] });
-    const { getPrestations } = await loadClient();
-    await getPrestations();
+    const { getServices } = await loadClient();
+    await getServices();
     expect(fetch).toHaveBeenCalledWith(
-      `${STRAPI}/api/prestations?fields=title,slug,navLabel,cardTitle,intro,excerpt,kicker,order&sort=order:asc&populate=heroImage`,
+      `${STRAPI}/api/services?fields=title,slug,navLabel,cardTitle,intro,excerpt,kicker,order,folder,showInGallery&sort=order:asc&populate=heroImage`,
       { headers: {} },
     );
   });
 
-  it('returns null when the prestation slug is unknown', async () => {
+  it('returns null when the service slug is unknown', async () => {
     mockFetchOnce({ data: [] });
-    const { getPrestation } = await loadClient();
-    await expect(getPrestation('inconnu')).resolves.toBeNull();
+    const { getService } = await loadClient();
+    await expect(getService('inconnu')).resolves.toBeNull();
   });
 
   it('appends the status param when requested', async () => {

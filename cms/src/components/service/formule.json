@@ -1,0 +1,31 @@
+{
+  "collectionName": "components_prestation_formules",
+  "info": {
+    "displayName": "Formula",
+    "icon": "tag"
+  },
+  "attributes": {
+    "name": {
+      "type": "string",
+      "required": true,
+      "description": "Nom de la formule."
+    },
+    "description": {
+      "type": "richtext",
+      "description": "Texte et contenu inclus ; mis en forme automatiquement sur le site."
+    },
+    "price": {
+      "type": "string",
+      "description": "Prix affiché, ex : À partir de 120 € ou Sur devis."
+    },
+    "kicker": {
+      "type": "string",
+      "description": "Courte accroche sous l'image, ex : Une œuvre qui naît sous vos yeux."
+    },
+    "image": {
+      "type": "media",
+      "allowedTypes": ["images"],
+      "description": "Visuel de la carte formule."
+    }
+  }
+}

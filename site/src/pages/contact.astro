@@ -1,8 +1,6 @@
 ---
 import ContactForm from '../components/ContactForm.astro';
 import Base from '../layouts/Base.astro';
-import { renderCmsContent } from '../lib/markdown';
-import { excerptOf } from '../lib/seo';
 import { getContact, STRAPI_URL } from '../lib/strapi';
 
 const contact = await getContact().catch(() => null);
@@ -11,9 +9,8 @@ const heading = contact?.title ?? 'Contact';
 const submitUrl = `${STRAPI_URL}/api/contact/submit`;
 ---
 
-<Base title="Contact" description={excerptOf(contact?.intro)}>
+<Base title="Contact">
   <h1 class="section-title relative z-[1] -mb-[1.4rem] text-[2.5rem] md:text-[3.5rem] leading-[1.05]">{heading}</h1>
-  {contact?.intro && <div class="content" set:html={renderCmsContent(contact.intro)} />}
 
   {
     fields.length > 0 && submitUrl ? (

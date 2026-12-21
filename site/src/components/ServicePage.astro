@@ -1,10 +1,10 @@
 ---
 import Base from '../layouts/Base.astro';
-import { type Painting, paintingsFromFiles, roomsFromGalleries } from '../lib/gallery';
+import { type Painting, roomsFromGalleries } from '../lib/gallery';
 import { type Locale, localeOf, localePath, stringsFor } from '../lib/i18n';
 import { renderCmsContent } from '../lib/markdown';
 import { excerptOf } from '../lib/seo';
-import { getFolderFiles, mediaUrl, type StrapiEntity, type StrapiService, srcSetFor } from '../lib/strapi';
+import { mediaUrl, type StrapiEntity, type StrapiService, srcSetFor } from '../lib/strapi';
 import Carousel from './Carousel.astro';
 import CtaContact from './CtaContact.astro';
 import HeroImage from './HeroImage.astro';
@@ -24,7 +24,7 @@ interface Props {
   ctaTitle: string;
   ctaSubtitle?: string;
   ctaButtonLabel: string;
-  /** Entry-sourced carousel paintings (Painting / Papeterie); empty falls back to the folder hang. */
+  /** Entry-sourced carousel paintings (Painting / Papeterie entries). */
   carouselPaintings?: Painting[];
   // Draft preview overrides, forwarded to the inner Base shell so the
   // nav/footer reflect the draft too. Static pages omit them (undefined
@@ -60,16 +60,11 @@ const hero = mediaUrl(service.heroImage);
 const seoTitle =
   service.seoTitle || t.serviceSeoTitles[service.slug ?? ''] || service.navLabel || service.title || t.serviceFallbackTitle;
 const seoDescription = service.seoDescription || service.excerpt || excerptOf(service.intro);
-// Folder-driven carousel: each service hangs its media-library folder
-// (folder field, slug by default). Falls back to the gallery entries when
-// the folder is missing or empty, so seeded builds without folders render.
-const folder = service.folder?.trim() || service.slug;
-let paintings: Painting[] =
+// Entry-driven carousel: the caller passes Painting/Stationery entries
+// for the two services; gallery rooms are only the fallback for other
+// services (or empty entry lists). Raw media-folder files never hang here.
+const paintings: Painting[] =
   carouselPaintings ?? roomsFromGalleries(galleries).flatMap((room) => room.paintings);
-if (!carouselPaintings && folder) {
-  const files = await getFolderFiles(folder).catch(() => []);
-  if (files.length > 0) paintings = paintingsFromFiles(files, service.title);
-}
 ---
 
 <Base

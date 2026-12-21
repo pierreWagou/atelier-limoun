@@ -112,6 +112,11 @@ const siteOrigin = Astro.site ?? new URL('https://atelierlimoun.fr');
 const frUrl = new URL(locale === 'fr' ? barePath : alternatePath(locale, Astro.url.pathname), siteOrigin).href;
 const enUrl = new URL(locale === 'en' ? localePath('en', barePath) : alternatePath(locale, Astro.url.pathname), siteOrigin).href;
 const switchHref = alternatePath(locale, Astro.url.pathname);
+const otherLocale: Locale = locale === 'en' ? 'fr' : 'en';
+// Circular flags for the language dropdown (inline SVG, clipped to a
+// circle; the GB is a simplified Union Jack — reads at 20px).
+const flagFr = `<svg viewBox="0 0 24 24" class="h-5 w-5" aria-hidden="true"><clipPath id="flag-fr"><circle cx="12" cy="12" r="12" /></clipPath><g clip-path="url(#flag-fr)"><rect width="8" height="24" fill="#0055A4" /><rect x="8" width="8" height="24" fill="#ffffff" /><rect x="16" width="8" height="24" fill="#EF4135" /></g></svg>`;
+const flagGb = `<svg viewBox="0 0 24 24" class="h-5 w-5" aria-hidden="true"><clipPath id="flag-gb"><circle cx="12" cy="12" r="12" /></clipPath><g clip-path="url(#flag-gb)"><rect width="24" height="24" fill="#012169" /><path d="M0 0L24 24M24 0L0 24" stroke="#ffffff" stroke-width="5" /><path d="M0 0L24 24M24 0L0 24" stroke="#C8102E" stroke-width="2" /><rect x="9.5" width="5" height="24" fill="#ffffff" /><rect y="9.5" width="24" height="5" fill="#ffffff" /><rect x="10.5" width="3" height="24" fill="#C8102E" /><rect y="10.5" width="24" height="3" fill="#C8102E" /></g></svg>`;
 const currentPath = Astro.url.pathname;
 const isPreview = Astro.props.previewGlobal !== undefined;
 const hasWall = Astro.slots.has('wall');
@@ -200,34 +205,35 @@ const fullTitle = title.trim() === siteName ? siteName : `${siteName} • ${titl
           siteName
         )}
       </a>
-      <nav
-        class="fixed top-4 left-3 z-50 flex items-center gap-1 rounded-full bg-[#faf7f2]/70 px-2 py-1 text-[0.75rem] font-bold uppercase tracking-[0.04em] text-[#24201d] backdrop-blur-sm"
-        aria-label={t.language}
-      >
-        {
-          (['fr', 'en'] as const).map((loc) =>
-            loc === locale ? (
-              <span aria-current="true" class="px-1.5 py-0.5 underline underline-offset-2">
-                {loc}
-              </span>
-            ) : (
-              <a href={switchHref} hreflang={loc} class="px-1.5 py-0.5 no-underline hover:underline">
-                {loc}
-              </a>
-            ),
-          )
-        }
-      </nav>
-      <button
-        id="theme-toggle"
-        type="button"
-        class="btn btn-circle btn-ghost fixed top-4 right-3 z-50 border-0 bg-[#faf7f2]/70 text-[#24201d] backdrop-blur-sm"
-        aria-pressed="false"
-        aria-label={t.themeDark}
-      >
+      <div class="fixed top-4 right-3 z-50 flex items-center gap-2">
+        <button
+          id="theme-toggle"
+          type="button"
+          class="btn btn-circle btn-ghost border-0 bg-[#faf7f2]/70 text-[#24201d] backdrop-blur-sm dark:bg-[#24201d]/70 dark:text-[#faf7f2]"
+          aria-pressed="false"
+          aria-label={t.themeDark}
+        >
         <svg class="theme-icon-sun h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v2" /><path d="M12 20v2" /><path d="m4.93 4.93 1.41 1.41" /><path d="m17.66 17.66 1.41 1.41" /><path d="M2 12h2" /><path d="M20 12h2" /><path d="m6.34 17.66-1.41 1.41" /><path d="m19.07 4.93-1.41 1.41" /><circle cx="12" cy="12" r="4" /></svg>
         <svg class="theme-icon-moon h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></svg>
-      </button>
+        </button>
+        <details data-lang-switch class="relative">
+          <summary
+            class="flex cursor-pointer list-none items-center gap-1.5 rounded-full bg-[#faf7f2]/70 px-2.5 py-1 text-[0.75rem] font-bold uppercase tracking-[0.04em] text-[#24201d] backdrop-blur-sm dark:bg-[#24201d]/70 dark:text-[#faf7f2] [&::-webkit-details-marker]:hidden"
+            aria-label={t.language}
+            data-lang-summary
+          >
+            <span class="lang-flag block h-5 w-5 overflow-hidden rounded-full" set:html={locale === 'fr' ? flagFr : flagGb} />
+            {locale}
+            <svg class="lang-chevron h-3 w-3 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+          </summary>
+          <div class="absolute right-0 top-full mt-2 min-w-[10rem] rounded-xl border border-hairline bg-[#faf7f2]/95 p-1.5 shadow-lg backdrop-blur-sm dark:bg-[#24201d]/95">
+            <a href={switchHref} hreflang={otherLocale} class="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-ink no-underline hover:bg-gold/20">
+              <span class="block h-5 w-5 overflow-hidden rounded-full" set:html={otherLocale === 'fr' ? flagFr : flagGb} />
+              <span>{otherLocale === 'fr' ? 'Français' : 'English'} <span class="text-taupe">({otherLocale.toUpperCase()})</span></span>
+            </a>
+          </div>
+        </details>
+      </div>
       <nav class="flex flex-wrap justify-center gap-x-5 gap-y-3 md:gap-x-10 md:gap-y-2" aria-label={t.navMain}>
         {navItems.map((item) => {
           const path = item.href.split('#')[0] || '/';
@@ -290,6 +296,16 @@ const fullTitle = title.trim() === siteName ? siteName : `${siteName} • ${titl
         </p>
       </div>
     </footer>
+    <style>
+      details[data-lang-switch][open ] .lang-chevron {
+        transform: rotate(180deg);
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .lang-chevron {
+          transition: none;
+        }
+      }
+    </style>
     <script>
       // Images reveal over their frame placeholder once loaded (the
       // opacity/shimmer rules are gated on html.js in global.css): the
@@ -391,6 +407,26 @@ const fullTitle = title.trim() === siteName ? siteName : `${siteName} • ${titl
         });
         wallObserver.observe(stage);
       };
+      // Language dropdown: native <details> toggle plus outside-click /
+      // Escape close. Document-level handlers query the live element, so
+      // they keep working across view-transition swaps.
+      document.addEventListener('click', (event) => {
+        const details = document.querySelector<HTMLDetailsElement>('[data-lang-switch]');
+        if (
+          details?.open &&
+          !(event.target instanceof Element && event.target.closest('[data-lang-switch]'))
+        ) {
+          details.open = false;
+        }
+      });
+      document.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape') return;
+        const details = document.querySelector<HTMLDetailsElement>('[data-lang-switch]');
+        if (details?.open) {
+          details.open = false;
+          details.querySelector<HTMLElement>('[data-lang-summary]')?.focus();
+        }
+      });
       const applyStoredTheme = () => {
         try {
           if (localStorage.getItem('atelier-theme') === 'dark') {

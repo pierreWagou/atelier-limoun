@@ -192,6 +192,16 @@ body.artwall-exiting [data-lang-switch] {
 /* Theme reveal: circular clip expanding from the toggle, scoped to the
    toggle's flip only (page navigations keep the router crossfade). The
    --theme-reveal-* vars are set from the toggle centre in Base.astro. */
+/* Snap colors instantly while revealing: the new snapshot is captured
+   at t=0, so anything still transitioning (toggle pill, buttons) would
+   lag behind it and pop mid-reveal. The class is only added on the
+   view-transition path; the direct flip keeps its gradual fade. */
+html.theme-revealing *,
+html.theme-revealing *::before,
+html.theme-revealing *::after {
+  /* biome-ignore lint/complexity/noImportantStyles: must beat every component transition rule during the snapshot */
+  transition: none !important;
+}
 html.theme-revealing::view-transition-old(root) {
   animation: none;
 }

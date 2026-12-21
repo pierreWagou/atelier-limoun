@@ -16,7 +16,7 @@ Showcase website for a craft atelier (`atelierlimoun.fr`): a **static Astro site
 | CI | GitHub Actions | Lint, typecheck, unit, E2E, image builds |
 | Docs | VitePress → GitHub Pages | This site, including the [owner's editing guide](/edit) |
 
-Pinned versions: Node `22.24.0` (root `.node-version`, `docs/` overrides `22.22.3`), Tailwind v4, Biome, Playwright, Vitest — see `mise.toml` and each `package.json`. `mise` is the command registry: every workflow (local, hooks, CI) calls `mise run <task>`, never a re-spelled command.
+Pinned versions: Node `22.24.0` (root `.node-version`; no app currently overrides it), Tailwind v4, Biome, Playwright, Vitest — see `mise.toml` and each `package.json`. `mise` is the command registry: every workflow (local, hooks, CI) calls `mise run <task>`, never a re-spelled command.
 
 ## Request path
 
@@ -68,23 +68,25 @@ The CMS owns content, the site owns design. Editorial copy, images, prices, and 
 |---|---|---|
 | **Global settings** (singleton) | site name, tagline, contact, `logo`, `socialLinks`, footer text, gallery/CTA titles, section labels | header, nav, footer, CTA band, section titles on every route |
 | **Home** (singleton) | title, subtitle, `heroImage`, intro, `heroBaseline`, `heroTitle`, section titles | `/` hero, prestations band, gallery carousel |
-| **Service** (collection) | title, slug, `intro`, `heroImage`, `excerpt`, `kicker`, `steps`, `formules`, `testimonials`, `details`, `folder` (carousel folder; `showInGallery` legacy, no longer read by `/galerie`) | `/toiles`, `/papeterie` detail template + stories carousel; cards on `/` |
-| **Gallery** (collection) | title, slug, description, cover + gallery, `order` | `/galerie` mosaic, detail pages, home carousel |
+| **Service** (collection) | title, slug, `intro`, `heroImage`, `excerpt`, `kicker`, `steps`, `formules`, `details` (title/text + optional `image` — kept in the schema, owner-uploaded in prod, but **not rendered** by the site) | `/toiles`, `/papeterie` detail template + stories carousel; cards on `/` |
+| **Gallery** (collection) | title, slug, description, cover + gallery, `order` | `/galerie` mosaic, home carousel (no per-gallery detail route) |
 | **Painting** (collection) | title, `type` (`live`/`atelier`), description, `date` (MM/YY), `image`, `wedding` | `/galerie` « Peintures » room (cartel icon per type), `/toiles` carousel |
 | **Wedding** (collection) | title, `date` (MM/YY), `place` | `/papeterie` carousel subtitles |
 | **Papeterie** (collection) | `wedding`, `type` enum, `title`, `image` | `/papeterie` carousel |
+| **Testimonial** (collection) | `quote`, `author`, optional `image`, `order` | `/` livre d'or band |
+| **Service settings** (singleton) | `stepsTitle`, `formulesTitle`, `detailsTitle`, `pricePrefix`, `includesLabel` | shared section titles + formule prices on every Service page |
 | **Page** (draft & publish) | title, slug, richtext `content`, `heroImage` | generic `/[slug]` routes (`a-propos`, `mentions-legales`, …) |
 | **Contact form** (singleton) + **Message de contact** (collection, admin-only) | form definition; one entry per submission | `/contact` form posts to `POST /api/contact/submit` (validated, honeypotted, throttled, stored, owner notified) |
 
-Conventions: `~~double-tilde~~` segments in richtext are author notes — stripped at render, never shown. `excerpt` is the short card text. French editorial copy stays French; never "fix" it into English. Every field documents itself in the admin in French (schema `description`s, e.g. where it appears and whether it feeds Google).
+Conventions: `~~double-tilde~~` segments in richtext are author notes — stripped at render, never shown. `excerpt` is the short card text. Content is French-first with English localizations shipped (`site/src/pages/en/**`, localized CMS fields, UI strings in `site/src/lib/i18n.ts`); French editorial copy stays verbatim — never "fix" it into English. Every field documents itself in the admin in French (schema `description`s, e.g. where it appears and whether it feeds Google).
 
 API access: the public role is **read-only** (granted in bootstrap, `cms/src/index.ts`); the only public write is the contact-submit route. Full contract: [AGENTS.md](https://github.com/pierreWagou/atelier-limoun/blob/staging/AGENTS.md).
 
 ## SEO posture
 
-- Static HTML per route, one `<h1>`, meta descriptions derived from CMS fields, `lang="fr"`.
-- `sitemap-index.xml` via `@astrojs/sitemap`, `robots.txt`, canonical URLs, Open Graph/Twitter cards, `LocalBusiness` JSON-LD.
-- Staging is never indexed: `site/src/middleware.ts` sends `X-Robots-Tag: noindex, nofollow` for the staging host only (the platform-layer equivalent of Vercel/Netlify preview headers); the draft `/preview` route always sends it.
+- Static HTML per route, one `<h1>`, meta descriptions derived from CMS fields, locale-aware `lang` (`fr` on bare paths, `en` under `/en/`) with `hreflang` alternates (`fr`, `en`, `x-default` → French).
+- `sitemap-index.xml` via `@astrojs/sitemap`, `robots.txt`, canonical URLs, Open Graph/Twitter cards (with `og:locale:alternate` for the other language), `LocalBusiness` JSON-LD.
+- Staging is never indexed: the `staging-noindex` Cloudflare Worker sends `X-Robots-Tag: noindex, nofollow` for the staging host only (see [Deployment](/deploy) §2 — prerendered pages bypass Astro middleware in the standalone Node adapter; `site/src/middleware.ts` remains as defense in depth for SSR routes); the draft `/preview` route always sends it.
 
 ## Further reading
 

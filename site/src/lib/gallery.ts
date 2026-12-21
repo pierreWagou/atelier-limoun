@@ -31,7 +31,7 @@ export interface Room {
 // toward its target while zooming exponentially, instead of translate and
 // scale drifting against each other.
 
-export interface CameraState {
+interface CameraState {
   scale: number;
   tx: number;
   ty: number;
@@ -180,7 +180,7 @@ export function galleryWallRooms(galleries: StrapiEntity[], paintings: Painting[
 }
 
 // Canonical stationery piece order within a wedding.
-export const STATIONERY_TYPE_ORDER = [
+const STATIONERY_TYPE_ORDER = [
   'faire-part',
   'invitation',
   'illustration',

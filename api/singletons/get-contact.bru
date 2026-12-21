@@ -1,0 +1,11 @@
+meta {
+  name: Get Contact
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/api/contact?populate=fields&populate=seoImage
+  body: none
+  authmode: none
+}

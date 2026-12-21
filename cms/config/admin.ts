@@ -3,8 +3,8 @@ import { contentPathname, docSlug } from '../src/api/shared/frontend-urls';
 
 const PREVIEWABLE_UIDS = [
   'api::page.page',
-  'api::galerie.galerie',
-  'api::prestation.prestation',
+  'api::gallery.gallery',
+  'api::service.service',
   'api::home.home',
   'api::contact.contact',
   'api::global.global',

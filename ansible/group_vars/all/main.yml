@@ -10,7 +10,7 @@ vps_timezone: Europe/Paris
 firewall_extra_open_ports: []
 
 vps_users:
-  # Break-glass: original OVH image user, same keys as wagou. Deeper fallback: OVH rescue mode + ops/vps-bootstrap.sh.
+  # Break-glass: original OVH image user, same keys as wagou. Deeper fallback: OVH rescue mode.
   - name: ubuntu
     sudo: true
     keys:

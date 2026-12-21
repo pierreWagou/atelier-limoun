@@ -7,7 +7,7 @@
 @import "@fontsource/kalam/latin-ext-400.css";
 @import "tailwindcss";
 
-/* daisyUI (poc/daisy spike): components come from the library, this theme
+/* daisyUI: components come from the library, this theme
    maps them onto the house tokens below so `btn btn-primary` renders in
    gold/ink/cream. Built-in themes are off — only "atelier" is emitted. */
 @plugin "daisyui" {
@@ -130,6 +130,24 @@ body.artwall-exiting [data-lang-switch] {
 #theme-toggle.theme-toggle-hidden {
   opacity: 0;
   pointer-events: none;
+}
+
+/* Fixed header cluster (toggle + language): on mobile it steps aside
+   while scrolling down so headings pass clear, back on scroll up. */
+#controls-cluster {
+  transition:
+    opacity 0.25s ease,
+    transform 0.25s ease;
+}
+#controls-cluster.controls-hidden {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-0.5rem);
+}
+@media (prefers-reduced-motion: reduce) {
+  #controls-cluster {
+    transition: none;
+  }
 }
 
 /* Header controls (theme toggle + language selector): playful hover —
@@ -649,6 +667,7 @@ html.theme-revealing::view-transition-new(root) {
   --color-flag-fr-red: #ef4135;
   --color-flag-gb-blue: #012169;
   --color-flag-gb-red: #c8102e;
+  --color-flag-white: #ffffff;
 
   --font-sans: Manrope, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-display: Gloock, Georgia, "Times New Roman", serif;
@@ -1692,6 +1711,14 @@ body[data-fit] > main > section {
   .artwall-stage {
     --artwall-tile: 300px;
     --artwall-tile-h: 380px;
+    /* The landing wall keeps its light presentation in dark mode: pin the
+       tokens it resolves against (stage, scrim, title, baseline, arrow). */
+    --color-cream: #faf7f2;
+    --color-ink: #24201d;
+    --color-taupe: #655345;
+    --color-hairline: #d9d3cc;
+    color-scheme: light;
+    color: var(--color-ink);
     position: sticky;
     top: 0;
     height: 100vh;

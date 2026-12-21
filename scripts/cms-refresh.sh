@@ -17,5 +17,8 @@ fi
 
 # Keep the automatic demo seed out of the way: the transferred copy is the content.
 export SEED_DEMO=false
+# Content+files only (same scope as the Dokploy refresh in cms/scripts/refresh.sh);
+# --force is deliberately omitted here — the local run keeps strapi's interactive
+# confirmation while the scheduled Dokploy job passes --force.
 # shellcheck disable=SC2086
-npm run transfer --prefix cms -- --from "$FROM" --from-token "$CMS_TRANSFER_TOKEN" ${CMS_REFRESH_EXTRA_ARGS:-}
+npm run transfer --prefix cms -- --from "$FROM" --from-token "$CMS_TRANSFER_TOKEN" --only content,files ${CMS_REFRESH_EXTRA_ARGS:-}

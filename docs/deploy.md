@@ -5,7 +5,7 @@ How code ships, and how the infrastructure it ships to is built and operated.
 Production topology:
 
 ```
-atelierlimoun.fr            → public site (Astro, static)
+atelierlimoun.fr            → public site (Astro standalone Node: static pages + SSR /preview)
 cms.atelierlimoun.fr        → Strapi admin, prod (your friend edits here)
 staging-cms.atelierlimoun.fr → Strapi admin, staging (own throwaway DB)
 staging.atelierlimoun.fr    → staging site (tracks staging, staging CMS content)
@@ -21,7 +21,7 @@ deploy.atelierlimoun.fr     → Dokploy dashboard
 | Purpose | schema + design work | review code against real content | the live site |
 | Branch | — | `staging` (auto-deploy on push) | `main` (auto-deploy on push) |
 
-The rule: **code lands on `staging` first (auto-deploys), then merges to `main` for prod (also auto-deploys on push); content lives in prod and is pulled down, never pushed up** (except the empty-DB seed). Open PRs against `staging`, never directly against `main` — `main` is protected (no force-pushes, no deletions, CI must pass). The friend edits prod directly and never sees staging. To work locally against her content: `CMS_TRANSFER_TOKEN=<transfer-token> mise run cms:setup` (see the `cms` skill) — after deploying current code to the source CMS, since transfer requires matching schemas.
+The rule: **code lands on `staging` first (auto-deploys), then merges to `main` for prod (also auto-deploys on push); content lives in prod and is pulled down, never pushed up** (except the empty-DB seed and the exceptional human-only `mise run cms:push` flow in "Pushing local content out" below). Open PRs against `staging`, never directly against `main` — `main` is protected (no force-pushes, no deletions, CI must pass). The friend edits prod directly and never sees staging. To work locally against her content: `CMS_TRANSFER_TOKEN=<transfer-token> mise run cms:setup` (see the `cms` skill) — after deploying current code to the source CMS, since transfer requires matching schemas.
 
 ## How code ships
 
@@ -399,7 +399,7 @@ before touching auth state.
 tags `<sha>` plus `:latest` on staging or `:release` on main)
 and Dokploy pulls them (Docker provider). Rationale: on-server Nixpacks builds
 spiked load (Oct OOM → edge 530s) and pinned a stale Node (22.14 vs the
-`>=22.22.0` floor — Nov staging outage). The Dockerfiles are the new deployer
+`>=22.23.4` floor in `site/package.json` engines — Nov staging outage). The Dockerfiles are the new deployer
 contract: `site/Dockerfile` (node build → standalone Node serves `dist/server` on 80) and
 `cms/Dockerfile` (`strapi build` → `npm start` on 1337). Runtime env still
 lives in Dokploy; `STRAPI_URL` is the only lane-dependent build-arg (baked into the site
@@ -420,9 +420,7 @@ backups → S3 destination when one exists (see §6).
 
 | Setting | Value |
 |---|---|
-| Provider | GitHub, same repo, branch `main` |
-| Root directory | `cms` |
-| Build type | Docker — image `ghcr.io/pierrewagou/atelier-limoun-cms` (built by CI, see `cms/Dockerfile`; start `npm start`) |
+| Provider | Docker (pull-only) — image `ghcr.io/pierrewagou/atelier-limoun-cms` (built by CI, see `cms/Dockerfile`; start `npm start`) |
 | Port | `1337` |
 | Domain | `cms.atelierlimoun.fr`, **HTTPS toggle OFF**, no certificate |
 | Watch paths | `cms/**` (a `site/`-only push must not rebuild the CMS) |
@@ -434,6 +432,7 @@ Env (secrets never committed — `.env.example` holds placeholders only):
 | `HOST` / `PORT` | `0.0.0.0` / `1337` |
 | `DATABASE_CLIENT` | `postgres` |
 | `DATABASE_HOST/PORT/NAME/USERNAME/PASSWORD` | from the `postgres` service |
+| `DATABASE_URL` (optional override) | single connection URL; when set it takes precedence over the `DATABASE_HOST/PORT/NAME/USERNAME/PASSWORD` vars above (see `cms/config/database.ts`) |
 | `APP_KEYS`, `JWT_SECRET` | fresh `openssl rand -hex 16` (APP_KEYS: two comma-separated) |
 | `API_TOKEN_SALT`, `ADMIN_JWT_SECRET`, `TRANSFER_TOKEN_SALT` | fresh `openssl rand -hex 16` each |
 | `ENCRYPTION_KEY` | fresh random secret (encrypts admin sessions; required since the admin auth rework) |
@@ -461,21 +460,25 @@ Two traps:
 
 | Setting | Value |
 |---|---|
-| Provider | GitHub, same repo, branch `main` |
-| Root directory | `site` |
-| Build type | Docker — image `ghcr.io/pierrewagou/atelier-limoun-site` (built by CI, see `site/Dockerfile`: `astro build` → standalone Node serves `dist/` on 80, static pages + the single SSR `/preview` draft route) |
+| Provider | Docker (pull-only) — image `ghcr.io/pierrewagou/atelier-limoun-site` (built by CI, see `site/Dockerfile`: `astro build` → standalone Node serves `dist/` on 80, static pages + the single SSR `/preview` draft route) |
 | Port | `80` |
 | Domains | `atelierlimoun.fr` + `www.atelierlimoun.fr`, **HTTPS OFF** |
 | Watch paths | `site/**` |
 
-Env — **build-time** (baked into `dist/` by `astro build`, set before the
-first build):
+Env — **build-time** (baked into the image by CI; `STRAPI_URL` is a build-arg
+in `build-site.yml`, derived from the branch, and is inert at runtime for the
+static pages):
 
 | Var | Value |
 |---|---|
-| `STRAPI_URL` | `https://cms.atelierlimoun.fr` (public origin; dev fallback `http://localhost:1337` in `site/src/lib/strapi.ts` is for local dev only) |
+| `STRAPI_URL` (build-arg) | `https://cms.atelierlimoun.fr` on prod / `https://staging-cms.atelierlimoun.fr` on staging (public origin; dev fallback `http://localhost:1337` in `site/src/lib/strapi.ts` is for local dev only) |
+
+Env — **runtime, server-side only** (Dokploy app env; never baked into the image):
+
+| Var | Value |
+|---|---|
 | `PREVIEW_SECRET` | shared with the CMS `PREVIEW_SECRET` — authenticates draft preview URLs (`/preview?url=…&secret=…&status=…`). Missing = preview 404s |
-| `STRAPI_PREVIEW_TOKEN` | API token allowed to read drafts (Strapi admin → Settings → API tokens, read on home/global/contact/page/prestation/galerie/testimonial). Server-side only, never baked — the `/preview` SSR route reads it at request time |
+| `STRAPI_PREVIEW_TOKEN` | API token allowed to read drafts (Strapi admin → Settings → API tokens, read on home/global/contact/page/prestation/galerie/testimonial). The `/preview` SSR route reads it at request time |
 | Contact form | posts to the CMS itself (`POST <STRAPI_URL>/api/contact/submit`, validated + throttled server-side, stored as `contact-message`, owner notified by email). No third-party endpoint. Verify on staging first: submit once, check the entry in Strapi admin and the owner inbox. |
 | Staging indexing | off by default: the `staging-noindex` Cloudflare Worker route (see §2 Edge Workers) sends `X-Robots-Tag: noindex, nofollow` for the staging host only — the same thing Vercel/Netlify do for previews. (Astro middleware cannot cover prerendered pages; `site/src/middleware.ts` remains as defense in depth for SSR routes, and the draft `/preview` route always sends its own header.) Prod responses carry no such header, and `robots.txt` stays crawlable on both hosts (a `Disallow` would stop crawlers from fetching pages, hiding the header and leaving URL-only entries in the index). Verify after deploy: `curl -sI https://staging.atelierlimoun.fr/ \| grep -i x-robots-tag` |
 | Redirects | relative: behind the tunnel everything is plain HTTP, so absolute redirects would downgrade https clients to `http://` on every hop (breaks CMS preview iframes, adds a round trip for everyone else). Verify: `curl -sI https://staging.atelierlimoun.fr/contact \| grep -i location` must print a path, not an `http://` URL |
@@ -685,5 +688,5 @@ IP, no open web ports) and protected by the Strapi login. Additionally:
 ## Handover (your friend)
 
 1. Go to `cms.atelierlimoun.fr`, log in (account created by you).
-2. **Home** for the landing page, **Gallery** to add gallery entries (images via the media library), **Page** for static pages.
+2. **Home** for the landing page, **Gallery** to add gallery entries (images via the media library), **Painting** for gallery paintings, **Wedding** + **Papeterie** for the wedding stationery pages, **Service** for the Toiles/Papeterie service pages, **Testimonial** for the guestbook quotes, **Page** for static pages, **Global settings** for site-wide text/logo/links, and **Contact form** / **Message de contact** for the contact form definition and its submissions (French step-by-step: [Guide d'édition](/edit)).
 3. Work as **Save** (draft, invisible — no rebuild) → **Preview** (renders the draft, published or not) → **Publish**. Only Publish rebuilds the public site (a few minutes).

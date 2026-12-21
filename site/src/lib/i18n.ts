@@ -1,8 +1,5 @@
 export type Locale = 'fr' | 'en';
 
-export const DEFAULT_LOCALE: Locale = 'fr';
-export const STRAPI_LOCALES: Record<Locale, string> = { fr: 'fr-FR', en: 'en' };
-
 export function localeOf(current: string | undefined | null): Locale {
   return current === 'en' ? 'en' : 'fr';
 }
@@ -255,4 +252,4 @@ const en: UiStrings = {
   paintedAtelier: 'Painted in the studio',
 };
 
-export const UI_STRINGS: Record<Locale, UiStrings> = { fr, en };
+const UI_STRINGS: Record<Locale, UiStrings> = { fr, en };

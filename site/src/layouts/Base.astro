@@ -48,7 +48,8 @@ const global = Astro.props.previewGlobal !== undefined ? Astro.props.previewGlob
 const siteName = global?.siteName ?? 'Atelier Limoun';
 const logo = global?.logo ? mediaUrl(global.logo) : null;
 const metaDescription = description ?? global?.tagline ?? undefined;
-const canonical = new URL(Astro.url.pathname, Astro.site ?? 'https://atelierlimoun.fr').href;
+const siteOrigin = Astro.site ?? new URL('https://atelierlimoun.fr');
+const canonical = new URL(Astro.url.pathname, siteOrigin).href;
 const socialImage =
   image ??
   mediaUrl(global?.defaultSeoImage, 'large') ??
@@ -61,14 +62,14 @@ const websiteJsonLd = {
   '@context': 'https://schema.org',
   '@type': 'WebSite',
   name: siteName,
-  url: Astro.site ?? 'https://atelierlimoun.fr',
+  url: siteOrigin.href,
   inLanguage: locale,
 };
 const jsonLd = {
   '@context': 'https://schema.org',
   '@type': 'LocalBusiness',
   name: siteName,
-  url: Astro.site ?? 'https://atelierlimoun.fr',
+  url: siteOrigin.href,
   inLanguage: locale,
   ...(logo && { logo, image: logo }),
   ...(global?.contactEmail && { email: global.contactEmail }),
@@ -108,15 +109,14 @@ const navItems: NavItem[] = [
 // Hreflang alternates: French unprefixed (also x-default), English /en/.
 // Slugs differ per locale, so alternatePath translates the segment.
 const barePath = stripLocalePrefix(Astro.url.pathname);
-const siteOrigin = Astro.site ?? new URL('https://atelierlimoun.fr');
 const frUrl = new URL(locale === 'fr' ? barePath : alternatePath(locale, Astro.url.pathname), siteOrigin).href;
 const enUrl = new URL(locale === 'en' ? localePath('en', barePath) : alternatePath(locale, Astro.url.pathname), siteOrigin).href;
 const switchHref = alternatePath(locale, Astro.url.pathname);
 const otherLocale: Locale = locale === 'en' ? 'fr' : 'en';
 // Circular flags for the language dropdown (inline SVG, clipped to a
 // circle; the GB is a simplified Union Jack — reads at 20px).
-const flagFr = `<svg viewBox="0 0 24 24" class="h-5 w-5" aria-hidden="true"><clipPath id="flag-fr"><circle cx="12" cy="12" r="12" /></clipPath><g clip-path="url(#flag-fr)"><rect width="8" height="24" fill="#0055A4" /><rect x="8" width="8" height="24" fill="#ffffff" /><rect x="16" width="8" height="24" fill="#EF4135" /></g></svg>`;
-const flagGb = `<svg viewBox="0 0 24 24" class="h-5 w-5" aria-hidden="true"><clipPath id="flag-gb"><circle cx="12" cy="12" r="12" /></clipPath><g clip-path="url(#flag-gb)"><rect width="24" height="24" fill="#012169" /><path d="M0 0L24 24M24 0L0 24" stroke="#ffffff" stroke-width="5" /><path d="M0 0L24 24M24 0L0 24" stroke="#C8102E" stroke-width="2" /><rect x="9.5" width="5" height="24" fill="#ffffff" /><rect y="9.5" width="24" height="5" fill="#ffffff" /><rect x="10.5" width="3" height="24" fill="#C8102E" /><rect y="10.5" width="24" height="3" fill="#C8102E" /></g></svg>`;
+const flagFr = `<svg viewBox="0 0 24 24" class="h-5 w-5" aria-hidden="true"><clipPath id="flag-fr"><circle cx="12" cy="12" r="12" /></clipPath><g clip-path="url(#flag-fr)"><rect width="8" height="24" fill="var(--color-flag-fr-blue)" /><rect x="8" width="8" height="24" fill="var(--color-flag-white)" /><rect x="16" width="8" height="24" fill="var(--color-flag-fr-red)" /></g></svg>`;
+const flagGb = `<svg viewBox="0 0 24 24" class="h-5 w-5" aria-hidden="true"><clipPath id="flag-gb"><circle cx="12" cy="12" r="12" /></clipPath><g clip-path="url(#flag-gb)"><rect width="24" height="24" fill="var(--color-flag-gb-blue)" /><path d="M0 0L24 24M24 0L0 24" stroke="var(--color-flag-white)" stroke-width="5" /><path d="M0 0L24 24M24 0L0 24" stroke="var(--color-flag-gb-red)" stroke-width="2" /><rect x="9.5" width="5" height="24" fill="var(--color-flag-white)" /><rect y="9.5" width="24" height="5" fill="var(--color-flag-white)" /><rect x="10.5" width="3" height="24" fill="var(--color-flag-gb-red)" /><rect y="10.5" width="24" height="3" fill="var(--color-flag-gb-red)" /></g></svg>`;
 const currentPath = Astro.url.pathname;
 const isPreview = Astro.props.previewGlobal !== undefined;
 const hasWall = Astro.slots.has('wall');
@@ -205,11 +205,11 @@ const fullTitle = title.trim() === siteName ? siteName : `${siteName} • ${titl
           siteName
         )}
       </a>
-      <div class="fixed top-4 right-3 z-50 flex items-center gap-2">
+      <div id="controls-cluster" class="fixed top-2 right-1 z-50 flex items-center gap-0.5 md:top-4 md:right-3 md:gap-2">
         <button
           id="theme-toggle"
           type="button"
-          class="btn btn-circle btn-ghost border-0 bg-[#faf7f2]/70 text-[#24201d] backdrop-blur-sm dark:bg-[#24201d]/70 dark:text-[#faf7f2]"
+          class="btn btn-circle btn-ghost border-0 bg-[#faf7f2]/70 text-[#24201d] backdrop-blur-sm"
           aria-pressed="false"
           aria-label={t.themeDark}
         >
@@ -218,7 +218,7 @@ const fullTitle = title.trim() === siteName ? siteName : `${siteName} • ${titl
         </button>
         <details data-lang-switch class="relative">
           <summary
-            class="flex cursor-pointer list-none items-center gap-1.5 rounded-full bg-[#faf7f2]/70 px-2.5 py-1 text-[0.75rem] font-bold uppercase tracking-[0.04em] text-[#24201d] backdrop-blur-sm dark:bg-[#24201d]/70 dark:text-[#faf7f2] [&::-webkit-details-marker]:hidden"
+            class="flex cursor-pointer list-none items-center gap-1.5 rounded-full bg-cream/70 px-2.5 py-1 text-[0.75rem] font-bold uppercase tracking-[0.04em] text-ink backdrop-blur-sm [&::-webkit-details-marker]:hidden"
             aria-label={t.language}
             data-lang-summary
           >
@@ -226,7 +226,7 @@ const fullTitle = title.trim() === siteName ? siteName : `${siteName} • ${titl
             {locale}
             <svg class="lang-chevron h-3 w-3 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
           </summary>
-          <div class="absolute right-0 top-full mt-2 min-w-[10rem] rounded-xl border border-hairline bg-[#faf7f2]/95 p-1.5 shadow-lg backdrop-blur-sm dark:bg-[#24201d]/95">
+          <div class="absolute right-0 top-full mt-2 min-w-[10rem] rounded-xl border border-hairline bg-cream/95 p-1.5 shadow-lg backdrop-blur-sm">
             <a href={switchHref} hreflang={otherLocale} class="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-ink no-underline hover:bg-gold/20">
               <span class="block h-5 w-5 overflow-hidden rounded-full" set:html={otherLocale === 'fr' ? flagFr : flagGb} />
               <span>{otherLocale === 'fr' ? 'Français' : 'English'} <span class="text-taupe">({otherLocale.toUpperCase()})</span></span>
@@ -292,7 +292,7 @@ const fullTitle = title.trim() === siteName ? siteName : `${siteName} • ${titl
           <a href={localePath(locale, `/${legalPage?.slug ?? t.legalSlug}`)} class="text-right no-underline hover:underline">{t.legal}</a>
         </div>
         <p class="m-0 flex w-full items-center justify-center gap-2 whitespace-nowrap text-center text-taupe">
-          {t.creditBy} <a href={creditUrl} target="_blank" rel="noopener" class="no-underline"><img src="/wagoucorp.svg" alt={creditName} width="162" height="40" loading="lazy" class="block h-[2em] w-auto" /></a>
+          {t.creditBy} <a href={creditUrl} target="_blank" rel="noopener" class="no-underline"><img src="/wagoucorp.svg" alt={creditName} width="162" height="40" loading="lazy" class="block h-[30px] w-auto md:h-[2em]" /></a>
         </p>
       </div>
     </footer>
@@ -449,6 +449,32 @@ const fullTitle = title.trim() === siteName ? siteName : `${siteName} • ${titl
       };
       applyStoredTheme();
       document.addEventListener('astro:after-swap', applyStoredTheme);
+      // Reading mode: the fixed cluster hides on scroll down and returns
+      // on scroll up (headroom pattern), so headings pass clear underneath
+      // it. Registered once; queries the live DOM each frame, so
+      // view-transition swaps need no rebinding. Never hides while the
+      // language dropdown is open.
+      let lastScrollY = window.scrollY;
+      let scrollTicking = false;
+      window.addEventListener(
+        'scroll',
+        () => {
+          if (scrollTicking) return;
+          scrollTicking = true;
+          requestAnimationFrame(() => {
+            scrollTicking = false;
+            const cluster = document.getElementById('controls-cluster');
+            if (!cluster) return;
+            const y = window.scrollY;
+            const delta = y - lastScrollY;
+            lastScrollY = y;
+            if (document.querySelector('[data-lang-switch]')?.hasAttribute('open')) return;
+            if (y <= 120 || delta < -4) cluster.classList.remove('controls-hidden');
+            else if (delta > 4) cluster.classList.add('controls-hidden');
+          });
+        },
+        { passive: true },
+      );
     </script>
   </body>
 </html>

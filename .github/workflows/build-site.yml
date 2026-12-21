@@ -5,8 +5,9 @@ on:
     branches: [main, staging]
     paths:
       - "site/**"
+      - ".node-version"
       - ".github/workflows/build-site.yml"
-  # Strapi content webhooks land here (repository_dispatch or manual run):
+  # Strapi content webhooks land here (manual run via workflow_dispatch):
   # a content publish rebuilds the site image without a code push.
   workflow_dispatch:
     inputs:

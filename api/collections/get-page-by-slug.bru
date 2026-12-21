@@ -1,0 +1,11 @@
+meta {
+  name: Get Page by Slug
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/api/pages?filters[slug][$eq]=a-propos&populate=heroImage&populate=seoImage
+  body: none
+  authmode: none
+}

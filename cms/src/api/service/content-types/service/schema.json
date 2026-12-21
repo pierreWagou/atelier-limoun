@@ -119,15 +119,6 @@
         }
       }
     },
-    "folder": {
-      "type": "string",
-      "description": "Dossier de la médiathèque dont les photos s'affichent sur cette page. Laisser vide reprend le nom de la page (ex : toiles)."
-    },
-    "showInGallery": {
-      "type": "boolean",
-      "default": true,
-      "description": "Afficher aussi les photos du dossier dans la page Galerie."
-    },
     "seoTitle": {
       "type": "string",
       "description": "Titre pour l'onglet et Google, sans le nom du site (ajouté automatiquement). Vide = libellé du menu.",

@@ -123,7 +123,7 @@ describe('slug queries', () => {
     const { getServices } = await loadClient();
     await getServices();
     expect(fetch).toHaveBeenCalledWith(
-      `${STRAPI}/api/services?fields=title,slug,navLabel,cardTitle,intro,excerpt,kicker,order,folder,showInGallery&sort=order:asc&populate=heroImage`,
+      `${STRAPI}/api/services?fields=title,slug,navLabel,cardTitle,intro,excerpt,kicker,order&sort=order:asc&populate=heroImage`,
       { headers: {} },
     );
   });

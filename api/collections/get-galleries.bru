@@ -1,0 +1,11 @@
+meta {
+  name: Get Galleries
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/galleries?sort=order:asc&populate=coverImage&populate=gallery
+  body: none
+  authmode: none
+}

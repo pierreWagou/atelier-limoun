@@ -9,23 +9,20 @@ import MuseumWall from '../components/MuseumWall.astro';
 import ServiceCard from '../components/ServiceCard.astro';
 import ServicePage from '../components/ServicePage.astro';
 import Base from '../layouts/Base.astro';
-import { galleryWallRooms, paintingsFromFiles, paintingsFromPaintings, paintingsFromStationeries } from '../lib/gallery';
+import { galleryWallRooms, paintingsFromFiles, paintingsFromPaintings } from '../lib/gallery';
 import { type Locale, localePath, stringsFor, stripLocalePrefix } from '../lib/i18n';
 import { renderCmsContent } from '../lib/markdown';
 import { excerptOf } from '../lib/seo';
+import { resolveSlugPage } from '../lib/slug-page';
 import {
   getContact,
   getFolderFiles,
   getGalleries,
   getGlobal,
   getHome,
-  getPage,
   getPages,
   getPaintings,
-  getService,
-  getServiceSettings,
   getServices,
-  getStationeries,
   getTestimonials,
   mediaAlt,
   mediaUrl,
@@ -110,11 +107,23 @@ const opts =
       : { status: 'published' as const, locale: previewLocale }
     : undefined;
 
-const previewGlobal = opts ? await getGlobal(opts).catch(() => null) : null;
+// Slug views resolve through the shared cascade (service/page/carousel);
+// the preview opts carry draft status + token, static pages only locale.
+// A resolved service already fetched its global, so reuse it for the shell
+// instead of fetching the same entry twice.
+const slugData = opts && view.kind === 'slug' ? await resolveSlugPage(view.slug, opts) : null;
+const previewGlobal = slugData?.service
+  ? slugData.global
+  : opts
+    ? await getGlobal(opts).catch(() => null)
+    : null;
 const previewPages = opts ? await getPages(opts).catch(() => []) : [];
 const previewServices = opts ? await getServices(opts).catch(() => []) : [];
 
-const home = opts && (view.kind === 'home' || view.kind === 'slug') ? await getHome(opts).catch(() => null) : null;
+const home =
+  opts && view.kind === 'home'
+    ? await getHome(opts).catch(() => null)
+    : (slugData?.home ?? null);
 const homeServices = opts && view.kind === 'home' ? await getServices(opts).catch(() => []) : [];
 const homeGalleries = opts && (view.kind === 'home' || view.kind === 'gallery') ? await getGalleries(opts).catch(() => []) : [];
 const homeTestimonials = opts && view.kind === 'home' ? await getTestimonials(opts).catch(() => []) : [];
@@ -126,16 +135,11 @@ const homeFolderPaintings =
       ])
     : [];
 const contact = opts && view.kind === 'contact' ? await getContact(opts).catch(() => null) : null;
-const galleries = opts && view.kind === 'slug' ? await getGalleries(opts).catch(() => []) : [];
-const service = opts && view.kind === 'slug' ? await getService(view.slug, opts).catch(() => null) : null;
-const serviceSettings = opts && view.kind === 'slug' ? await getServiceSettings(opts).catch(() => null) : null;
-const page = opts && view.kind === 'slug' && !service ? await getPage(view.slug, opts).catch(() => null) : null;
-const carouselPaintings =
-  opts && (service?.slug === 'toiles' || service?.slug === 'paintings')
-    ? paintingsFromPaintings(await getPaintings(opts).catch(() => []))
-    : opts && (service?.slug === 'papeterie' || service?.slug === 'stationery')
-      ? paintingsFromStationeries(await getStationeries(opts).catch(() => []))
-      : undefined;
+const galleries = slugData?.galleries ?? [];
+const service = slugData?.service ?? null;
+const serviceSettings = slugData?.serviceSettings ?? null;
+const page = slugData?.page ?? null;
+const carouselPaintings = slugData?.carouselPaintings;
 const paintingEntries = opts && view.kind === 'gallery' ? await getPaintings(opts).catch(() => []) : [];
 const mosaicRooms =
   view.kind === 'gallery'
@@ -144,7 +148,7 @@ const mosaicRooms =
 const mosaicWallpaper =
   view.kind === 'gallery' ? await getCitronWallpaper(opts).catch(() => null) : null;
 
-// Home computed values (subset of src/pages/index.astro — no ArtWall:
+// Home computed values (subset of HomePage.astro — no ArtWall:
 // the fullscreen landing needs scroll interaction, so the preview renders
 // a static hero block with the same content instead).
 const hero = home ? mediaUrl(home.heroImage) : undefined;
@@ -286,7 +290,7 @@ const pageHero = page ? (mediaUrl(page.heroImage) ?? undefined) : undefined;
       />
         </figure>
       )}
-      <section class="band bg-gold text-ink dark:text-[#24201d] px-[calc(50vw_-_50%)] pt-12 pb-14 md:grid md:grid-cols-[30rem_minmax(0,1fr)] md:items-center md:gap-8" aria-label={page.title ?? 'Page'}>
+      <section class="band bg-gold text-ink dark:text-cream px-[calc(50vw_-_50%)] pt-12 pb-14 md:grid md:grid-cols-[30rem_minmax(0,1fr)] md:items-center md:gap-8" aria-label={page.title ?? 'Page'}>
         {pageHero && (
           <HeroImage src={pageHero} alt="" class="hidden aspect-[4/3] md:block" />
         )}

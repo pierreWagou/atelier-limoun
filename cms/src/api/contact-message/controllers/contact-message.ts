@@ -22,7 +22,6 @@ interface ContactField {
 }
 
 interface EmailService {
-  send(options: Record<string, unknown>): Promise<void>;
   sendTemplatedEmail(
     options: Record<string, unknown>,
     template: Record<string, string>,

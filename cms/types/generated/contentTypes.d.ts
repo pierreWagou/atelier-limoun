@@ -1082,7 +1082,6 @@ export interface ApiServiceService extends Struct.CollectionTypeSchema {
           localized: true;
         };
       }>;
-    folder: Schema.Attribute.String;
     formules: Schema.Attribute.Component<'service.formule', true> &
       Schema.Attribute.SetPluginOptions<{
         i18n: {
@@ -1135,7 +1134,6 @@ export interface ApiServiceService extends Struct.CollectionTypeSchema {
           localized: true;
         };
       }>;
-    showInGallery: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<true>;
     slug: Schema.Attribute.UID<'title'> &
       Schema.Attribute.Required &
       Schema.Attribute.SetPluginOptions<{

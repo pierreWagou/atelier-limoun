@@ -247,7 +247,8 @@ export interface StrapiTestimonial {
 export interface StrapiDetail {
   title?: string;
   text?: string;
-  image?: StrapiImage | null;
+  // The CMS `image` field is kept (owner-uploaded) but not rendered by the
+  // site design, so it is deliberately not populated below.
 }
 
 export interface StrapiService {
@@ -265,8 +266,6 @@ export interface StrapiService {
   seoNoIndex?: boolean;
   kicker?: string;
   heroImage?: StrapiImage | null;
-  folder?: string;
-  showInGallery?: boolean;
   steps?: StrapiStep[];
   formules?: StrapiFormule[];
   details?: StrapiDetail[];
@@ -302,7 +301,7 @@ interface StrapiContact {
 
 export async function getServices(opts?: StrapiFetchOpts) {
   const { data } = await strapiFetch<StrapiResponse<StrapiService[]>>(
-    '/services?fields=title,slug,navLabel,cardTitle,intro,excerpt,kicker,order,folder,showInGallery&sort=order:asc&populate=heroImage',
+    '/services?fields=title,slug,navLabel,cardTitle,intro,excerpt,kicker,order&sort=order:asc&populate=heroImage',
     opts,
   );
   return data;
@@ -332,13 +331,6 @@ export async function getPaintings(opts?: StrapiFetchOpts) {
   return data;
 }
 
-export interface StrapiWedding {
-  documentId?: string;
-  title?: string;
-  date?: string;
-  place?: string;
-}
-
 export interface StrapiStationery {
   title?: string;
   type?: string;
@@ -356,7 +348,7 @@ export async function getStationeries(opts?: StrapiFetchOpts) {
 
 export async function getService(slug: string, opts?: StrapiFetchOpts) {
   const { data } = await strapiFetch<StrapiResponse<StrapiService[]>>(
-    `/services?filters[slug][$eq]=${encodeURIComponent(slug)}&populate[heroImage]=true&populate[seoImage]=true&populate[steps]=*&populate[formules][populate]=*&populate[details][populate]=*`,
+    `/services?filters[slug][$eq]=${encodeURIComponent(slug)}&populate[heroImage]=true&populate[seoImage]=true&populate[steps]=*&populate[formules][populate]=*&populate[details]=true`,
     opts,
   );
   return data[0] ?? null;
@@ -383,5 +375,5 @@ export async function getPage(slug: string, opts?: StrapiFetchOpts) {
     `/pages?filters[slug][$eq]=${encodeURIComponent(slug)}&populate=heroImage&populate=seoImage`,
     opts,
   );
-  return data[0];
+  return data[0] ?? null;
 }

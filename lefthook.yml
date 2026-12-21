@@ -8,7 +8,7 @@ pre-commit:
       stage_fixed: true
       glob: "*.{js,jsx,ts,tsx,mjs,cjs,astro,json,jsonc,css}"
     - name: gitleaks
-      run: gitleaks protect --staged --redact
+      run: gitleaks git --staged --redact
       # provisioned by mise, not an npm dep
     - name: ansible-lint
       # Split root/nested globs: this lefthook version silently skips

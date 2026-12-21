@@ -5,6 +5,7 @@ on:
     branches: [main, staging]
     paths:
       - "cms/**"
+      - ".node-version"
       - ".github/workflows/build-cms.yml"
   # Manual rebuilds from the Actions tab (no inputs needed).
   workflow_dispatch:

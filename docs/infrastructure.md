@@ -33,7 +33,7 @@ mise run ops:check      # dry-run: shows what WOULD change, changes nothing
 mise run ops:converge    # apply (keep the SSH session open, verify a new login works)
 ```
 
-First converge on a fresh image user needs the `:first` variants (see runbook). Galaxy collections install automatically when missing.
+First converge on a fresh image user needs the `:first` variants (see runbook). Galaxy collections install automatically when missing. The `tunnel` and `autoupdates` roles pin the Cloudflare apt suite to `noble` deliberately (no Cloudflare repo for the host's Ubuntu 26.04 "resolute" yet — revisit on OS upgrade).
 
 | Role (applied in order) | Purpose |
 |---|---|
@@ -59,7 +59,10 @@ Managed in the Cloudflare dashboard (manual), each route pointing at `http://loc
 | `cms.atelierlimoun.fr` | Strapi admin (prod) |
 | `staging-cms.atelierlimoun.fr` | Strapi admin (staging, own throwaway DB) |
 | `staging.atelierlimoun.fr` | staging site |
+| `staging-mail.atelierlimoun.fr` | Mailpit UI (staging mail capture; Cloudflare Access-protected, allowlist only) |
 | `deploy.atelierlimoun.fr` | Dokploy dashboard |
+
+Three edge **Workers** run on this zone (details in the [runbook](/deploy) §2): `www-apex-redirect` (301 www → apex), `staging-noindex` (`X-Robots-Tag` on staging), and `lang-redirect` (cookie/`Accept-Language`-driven `/en/` redirects).
 
 Per-PR preview hostnames (`*.preview.*`) are deliberately absent: nested two levels deep, they can never terminate TLS here (Universal cert covers one wildcard level; Total TLS excludes tunnel-routed hostnames). `staging.*` is the review lane instead.
 

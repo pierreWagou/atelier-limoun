@@ -168,7 +168,7 @@ const lenClass = (quote: string | undefined) => {
                               class="m-0 text-taupe text-[0.75rem] md:text-[0.9375rem] livreor-w"
                               style={`--d:${authorDelay(t.quote)}`}
                             >
-                              ● {t.author}
+                              {t.author}
                             </p>
                           )}
                           <span class="livreor-folio text-taupe text-[0.8125rem] tabular-nums">{i + 1} / {n}</span>
@@ -218,7 +218,7 @@ const lenClass = (quote: string | undefined) => {
                           class="m-0 text-taupe text-[0.75rem] md:text-[0.9375rem] livreor-w"
                           style={`--d:${authorDelay(testimonials[n - 1].quote)}`}
                         >
-                          ● {testimonials[n - 1].author}
+                          {testimonials[n - 1].author}
                         </p>
                       )}
                       <span class="livreor-folio text-taupe text-[0.8125rem] tabular-nums">{n} / {n}</span>

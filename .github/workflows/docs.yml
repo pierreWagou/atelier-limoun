@@ -31,11 +31,13 @@ jobs:
           cache: npm
           cache-dependency-path: docs/package-lock.json
 
+      - uses: jdx/mise-action@v5
+
       - name: Install dependencies
         run: npm ci --prefix docs
 
       - name: Build docs
-        run: npm run build --prefix docs
+        run: mise run docs:build
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v4

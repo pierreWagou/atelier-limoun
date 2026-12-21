@@ -5,7 +5,7 @@ description: Make the Astro site identical to the Penpot design (page structure,
 
 ## Preconditions
 
-Penpot is **read-only** — never create, update, or delete Penpot content. All reads go through the `penpot` MCP server (`execute_code` runs in the plugin context, `export_shape` for visuals).
+Penpot is **read-only** — never create, update, or delete Penpot content. All reads go through the `penpot` MCP server (`execute_code` runs in the plugin context, `export_shape` for visuals). **That MCP server is not currently configured in this repo** (checked `~/.config/opencode/opencode.json` and repo `.opencode/opencode.json` — no `penpot` server entry): Pierre must configure it before this skill can run; do not assume a location for the config.
 
 Before doing anything, verify the plugin link is alive:
 
@@ -69,7 +69,7 @@ penpotUtils.tokenOverview()
 | Gallery views | `site/src/components/{MuseumWall,ArtWall,Carousel}.astro` |
 | CTA band | `site/src/components/CtaContact.astro` |
 | Contact form + date picker | `contact.astro` + `DatePicker.astro` (JS-built cells styled in `global.css`) |
-| Gallery mosaic / detail | `galerie/index.astro`, `galerie/[slug].astro` |
+| Gallery mosaic | `galerie/index.astro` (no detail route) |
 | Generic pages | `[slug].astro` |
 
 ## CMS contract (see the `cms` skill for the full model)
@@ -82,7 +82,7 @@ Mobile-first utilities: unprefixed value = Mobile 375 spec, `md:` value = Deskto
 
 ## Gates (all must pass before finishing)
 
-Per `site/AGENTS.md` and repo rules: `mise run lint`, `mise run check`, `mise run test`, `npm run check:design --prefix site`, `npm run test:e2e -- e2e/design.spec.ts` (no overflow, no overlap, h1 in viewport at 1440px and 375px). Then full-page captures at both widths for every touched route (at minimum `/`, `/toiles`, `/papeterie`, `/contact`, `/a-propos`, `/galerie`, one `/galerie/*`), `read` every PNG, and fix what the checklist flags. E2E specs assert plumbing against demo seed content — keep them independent of owner-edited copy (no hardcoded labels).
+Per `site/AGENTS.md` and repo rules: `mise run lint`, `mise run lint:ansible`, `mise run check`, `mise run test`, `npm run check:design --prefix site`, `npm run test:e2e -- e2e/design.spec.ts` (no overflow, no overlap, h1 in viewport at 1440px and 375px). Then full-page captures at both widths for every touched route (at minimum `/`, `/toiles`, `/papeterie`, `/contact`, `/a-propos`, `/galerie`), `read` every PNG, and fix what the checklist flags. E2E specs assert plumbing against demo seed content — keep them independent of owner-edited copy (no hardcoded labels).
 
 ## Non-goals
 

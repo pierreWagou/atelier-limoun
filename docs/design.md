@@ -49,7 +49,7 @@ After any `.astro`/CSS change affecting rendering, the work is only done when it
 
 1. Render locally — seeded CMS on `:1337` + `astro dev`. No pushes to see local work; no committed scripts. Captures are throwaway local commands into gitignored `test-results/`.
 2. Run the machine gates first: `npm run check:design` (no hardcoded hex outside tokens) and `test:e2e -- e2e/design.spec.ts` (no horizontal overflow, no key-element overlap, h1 in viewport at 1440px and 375px). Fix red gates before judging pixels.
-3. Capture full-page at desktop 1440px and mobile 375px: `/`, `/toiles`, `/papeterie`, `/contact`, `/a-propos`, `/galerie`, one `/galerie/*` detail page.
+3. Capture full-page at desktop 1440px and mobile 375px: `/`, `/toiles`, `/papeterie`, `/contact`, `/a-propos`, `/galerie` (there is no `/galerie/[slug]` detail route — legacy URLs 404 by design).
 4. Read every PNG and walk the checklist: no overlap → no horizontal scroll → no clipped headings/buttons → sections aligned to the shell → rhythm/whitespace even → hierarchy clear → contrast OK → mobile stacks instead of squeezing.
 5. Fix, re-capture, re-read until clean and matching `site/DESIGN.md`.
 

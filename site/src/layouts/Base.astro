@@ -176,7 +176,7 @@ const fullTitle = title.trim() === siteName ? siteName : `${siteName} • ${titl
       <button
         id="theme-toggle"
         type="button"
-        class="btn btn-circle btn-ghost fixed top-4 right-3 z-50 border-0 bg-cream/70 text-ink backdrop-blur-sm"
+        class="btn btn-circle btn-ghost fixed top-4 right-3 z-50 border-0 bg-[#faf7f2]/70 text-[#24201d] backdrop-blur-sm"
         aria-pressed="false"
         aria-label="Activer le mode sombre"
       >
@@ -320,6 +320,23 @@ const fullTitle = title.trim() === siteName ? siteName : `${siteName} • ${titl
           }
         }
       };
+      // Hide the fixed toggle while the homepage photo wall (#mur) is on
+      // screen; it fades back once the wall scrolls away. Rebuilt on every
+      // swap because the DOM (and #mur) is replaced.
+      let murObserver: IntersectionObserver | null = null;
+      const initMurToggle = () => {
+        murObserver?.disconnect();
+        murObserver = null;
+        const toggle = document.getElementById('theme-toggle');
+        const mur = document.getElementById('mur');
+        if (!(toggle instanceof HTMLButtonElement) || !mur) return;
+        murObserver = new IntersectionObserver((entries) => {
+          for (const entry of entries) {
+            toggle.classList.toggle('theme-toggle-hidden', entry.isIntersecting);
+          }
+        });
+        murObserver.observe(mur);
+      };
       const applyStoredTheme = () => {
         try {
           if (localStorage.getItem('atelier-theme') === 'dark') {
@@ -329,6 +346,7 @@ const fullTitle = title.trim() === siteName ? siteName : `${siteName} • ${titl
           }
         } catch {}
         applyThemeState();
+        initMurToggle();
       };
       applyStoredTheme();
       document.addEventListener('astro:after-swap', applyStoredTheme);

@@ -1,10 +1,11 @@
 name: "Bump tag"
 
-# A push to main touching site/ or cms/ increments the lockstep tag.
-# This job only bumps and pushes the tag — it runs in parallel with the
-# branch builds (build-site.yml / build-cms.yml), which are the sole
-# image builders and deploy prod as :release. The tag is a marker on
-# the deployed commit, not a build trigger (docs/deploy.md §5).
+# A push to main touching site/ or cms/ increments the lockstep tag
+# and creates its GitHub Release (auto-generated notes).
+# This job only bumps — it runs in parallel with the branch builds
+# (build-site.yml / build-cms.yml), which are the sole image builders
+# and deploy prod as :release. The tag is a marker on the deployed
+# commit, not a build trigger (docs/deploy.md §5).
 on:
   push:
     branches: [main]
@@ -81,3 +82,9 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git tag -a "$TAG" -m "Release $TAG"
           git push origin "$TAG"
+      - name: Create GitHub release
+        if: steps.determine.outputs.skip != 'true'
+        env:
+          TAG: ${{ steps.determine.outputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$TAG" --title "$TAG" --generate-notes --verify-tag

@@ -107,6 +107,20 @@
   display: none;
 }
 
+/* Theme toggle sits it out while the homepage #mur wall fills the screen. */
+#theme-toggle {
+  transition: opacity 0.25s ease;
+}
+#theme-toggle.theme-toggle-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  #theme-toggle {
+    transition: none;
+  }
+}
+
 /* The ink logo artwork needs inverting on the dark surface. */
 [data-theme="atelier-dark"] .site-logo {
   filter: invert(1);

@@ -419,6 +419,15 @@ const fullTitle = title.trim() === siteName ? siteName : `${siteName} • ${titl
           details.open = false;
         }
       });
+      // Persist the explicit language choice: the edge worker redirects
+      // by cookie/Accept-Language, so the click must set it first.
+      document.addEventListener('click', (event) => {
+        if (!(event.target instanceof Element)) return;
+        const link = event.target.closest<HTMLAnchorElement>('[data-lang-switch] a[hreflang]');
+        if (!link) return;
+        // biome-ignore lint/suspicious/noDocumentCookie: the explicit language choice must persist before the edge worker sees the next request
+        document.cookie = `atelier-lang=${link.hreflang}; path=/; max-age=31536000; SameSite=Lax`;
+      });
       document.addEventListener('keydown', (event) => {
         if (event.key !== 'Escape') return;
         const details = document.querySelector<HTMLDetailsElement>('[data-lang-switch]');

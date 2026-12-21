@@ -267,6 +267,16 @@ prerendered pages bypass it in the standalone Node adapter):
   `X-Robots-Tag: noindex, nofollow` to every staging response (prod
   unaffected). Verify: `curl -sI https://staging.atelierlimoun.fr/ | grep -i x-robots-tag`
   prints the header; apex prints none.
+- `lang-redirect` on `atelierlimoun.fr/*` — language selection at the edge
+  (2026-12-21). Explicit `/en/…` URLs always serve and set the
+  `atelier-lang=en` cookie (1 yr); French URLs 307-redirect to the `/en/`
+  equivalent (FR↔EN slug pairs mapped in the worker) when the cookie is
+  `en`, or when no cookie exists and `Accept-Language` prefers English.
+  A `fr` cookie (set by the selector in `Base.astro`) always wins over
+  `Accept-Language`. Only known page paths redirect — assets, `/preview`,
+  sitemap/robots and unknown paths pass through. Verify:
+  `curl -sI -H 'Accept-Language: en' https://atelierlimoun.fr/toiles` →
+  `307 location: …/en/paintings`; with `-H 'Cookie: atelier-lang=fr'` → `200`.
 3. Nested hostnames (`*.preview.atelierlimoun.fr`) can never terminate TLS on
    this setup — verified 2026-10-19 via `curl` handshake failure. Why: the
    Universal cert covers exactly one wildcard level, and Total TLS

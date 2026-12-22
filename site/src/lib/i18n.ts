@@ -41,7 +41,7 @@ export function alternatePath(locale: Locale, pathname: string): string {
     const first = segments[0];
     if (first && map[first]) segments[0] = map[first];
   }
-  return localePath(target, `/${segments.join('/')}`.replace(/\/$/, '/'));
+  return localePath(target, `/${segments.join('/')}`);
 }
 
 const fr = {

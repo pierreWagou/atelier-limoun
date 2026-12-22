@@ -252,6 +252,9 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
           // Never stomp an already-running drift (e.g. the immediate one
           // from load beating the observer's first callback).
           if (wallVisible) {
+            // Became visible with no measurement (init ran hidden):
+            // measure now that the unit has layout.
+            if (unitW === 0) measureAll();
             if (!driftRaf) scheduleDrift();
           } else stopDrift();
         });
@@ -419,6 +422,10 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
         document.body.classList.remove('is-past');
         document.documentElement.classList.remove('wall-past');
         window.scrollTo({ top: 0, behavior: 'instant' });
+        // The wall is rendered again: re-measure before posing. An init
+        // that ran collapsed (hard load at #contenu) cached 0×0 dims,
+        // which pin the wrap math at zero — pan and the exit rush dead.
+        measureAll();
         applyProgress(0);
         lock();
         // Fresh landing, fresh drift: the wall is visible again, so stroll

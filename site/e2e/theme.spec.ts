@@ -110,6 +110,43 @@ test('mur wall keeps light colours in dark mode', async ({ page }) => {
   expect(light?.title).toBe('rgb(36, 32, 29)');
 });
 
+test('logo restores the wall on first click after a hard load at #contenu', async ({ page }) => {
+  await page.goto('/#contenu');
+  // The wall only renders when the CMS has imagery (absent on the seeded
+  // CI database), so there is nothing to restore there.
+  test.skip((await page.locator('[data-artwall]').count()) === 0, 'no artwall rendered');
+  const wall = page.locator('.artwall-scroll');
+  await expect(wall).toBeHidden();
+  await page.evaluate(() => window.scrollTo(0, 800));
+  // One click only: restoring via replaceState('#mur') leaves :target
+  // stale at #contenu, which must not keep the restored wall hidden.
+  await page.locator('header a[href$="/#mur"]').click({ force: true });
+  await expect(wall).toBeVisible();
+  await expect(page.locator('body')).toHaveClass(/wall-up/);
+  await expect(page.locator('body')).not.toHaveClass(/is-past/);
+  // Panning must actually move the track: collapsed init measured the
+  // hidden unit at 0, and wrap(…, 0) pins the transform at zero.
+  const trackTransform = () =>
+    page.evaluate(() => {
+      const track = document.querySelector('[data-artwall-track]');
+      return track instanceof HTMLElement ? track.style.transform : undefined;
+    });
+  const size = page.viewportSize() ?? { width: 1280, height: 720 };
+  await page.mouse.move(size.width / 2, size.height / 2);
+  await page.mouse.wheel(300, 200);
+  await page.waitForTimeout(300);
+  const moved = await trackTransform();
+  expect(moved).toBeTruthy();
+  expect(moved).not.toBe('translate3d(0px, 0px, 0px)');
+  await page.mouse.wheel(300, 200);
+  await page.waitForTimeout(200);
+  expect(await trackTransform()).not.toBe(moved);
+  // The guided exit still completes cleanly afterwards.
+  await page.getByRole('link', { name: 'Défiler vers le contenu' }).click({ force: true });
+  await expect(page.locator('body')).toHaveClass(/is-past/);
+  await expect(wall).toBeHidden();
+});
+
 test('toggle stays clickable on the wallpaper gallery page', async ({ page }) => {
   // /galerie headers are pointer-events:none so the wall can be dragged
   // underneath; the toggle must opt back in (global.css [data-wallpaper]).

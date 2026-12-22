@@ -10,15 +10,16 @@ vps_timezone: Europe/Paris
 firewall_extra_open_ports: []
 
 vps_users:
-  # Break-glass: original OVH image user, same keys as wagou. Deeper fallback: OVH rescue mode.
+  # Break-glass: original OVH image user, own key (not wagou's). Deeper fallback: OVH rescue mode.
   - name: ubuntu
     sudo: true
     keys:
-      - "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK5i6pRser7uD4XAKTh7ofkqTQqaaONmFPP/EJ8Ks2OT atelier-limoun"
+      - "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPNbbevmsKfyLSJZrDBgNtL55gcyFjmyB512/raoCEaB atelier-limoun-ubuntu"
   - name: wagou
     sudo: true
     keys:
       - "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIK5i6pRser7uD4XAKTh7ofkqTQqaaONmFPP/EJ8Ks2OT atelier-limoun"
   - name: chloe
     sudo: true
-    keys: []
+    keys:
+      - "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIANlBb+RHvYeNBe+A0Kyh65OEwMZGi5fGCFrOlvfy2wA atelier-limoun-chloe"

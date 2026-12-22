@@ -9,4 +9,4 @@
 # and commits the re-encrypted file.
 creation_rules:
   - path_regex: ansible/group_vars/all/secrets\.sops\.yml$
-    age: age1ya5p9n5p90p8jsml4lnw6jlfyu8t872khjf5vaff9gxzlkav2u4qcrsxcr
+    age: age18v23tn027zu6zqs84hlh2sydteeuztnyamnrtzfdyhgp0rgxt4zqdwjwc3

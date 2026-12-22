@@ -116,8 +116,8 @@ atelier-limoun access never touches homeserver access and vice versa:
 
 ```bash
 # Generated once on your Mac (passphrase prompt — use one, Keychain remembers it)
-ssh-keygen -t ed25519 -C "atelier-limoun" -f ~/.ssh/id_ed25519_atelier_limoun
-ssh-add --apple-use-keychain ~/.ssh/id_ed25519_atelier_limoun
+ssh-keygen -t ed25519 -C "atelier-limoun" -f ~/.ssh/id_ed25519_atelier_limoun_wagou
+ssh-add --apple-use-keychain ~/.ssh/id_ed25519_atelier_limoun_wagou
 # Back up the private key encrypted (Bitwarden secure note). The .pub goes in vps_users below.
 ```
 
@@ -128,7 +128,14 @@ the multi-key `MaxAuthTries` trap):
 Host atelier-limoun
     HostName 149.202.40.156
     User wagou
-    IdentityFile ~/.ssh/id_ed25519_atelier_limoun
+    IdentityFile ~/.ssh/id_ed25519_atelier_limoun_wagou
+    AddKeysToAgent yes
+    UseKeychain yes
+
+Host atelier-limoun-ubuntu
+    HostName 149.202.40.156
+    User ubuntu
+    IdentityFile ~/.ssh/id_ed25519_atelier_limoun_ubuntu
     AddKeysToAgent yes
     UseKeychain yes
 ```
@@ -138,13 +145,15 @@ Rollout is two converges so a bad key can never lock you out:
 1. **Add, don't replace**: append the new `.pub` to `ubuntu` + `wagou` in
    `vps_users`, converge (authenticating with the old key), then verify from
    a new session with *only* the new key:
-   `ssh -i ~/.ssh/id_ed25519_atelier_limoun -o IdentitiesOnly=yes wagou@149.202.40.156`.
+   `ssh -i ~/.ssh/id_ed25519_atelier_limoun_wagou -o IdentitiesOnly=yes wagou@149.202.40.156`.
 2. **Remove**: delete the old personal-key lines, converge again. Old keys
    are dead from that point; homeservers are untouched.
 
 ### Onboarding Chloe (SSH access when she's ready)
 
-Chloe's account exists but is locked (no keys yet). When she needs SSH:
+Chloe's account has its own keypair (`atelier-limoun-chloe`, generated on
+the operator's Mac and delivered to her via Bitwarden Send; login verified).
+To onboard or rotate:
 
 1. Generate an ed25519 pair: easiest is Termius (Settings → Keychain → + generates
    in-app, no terminal needed). Otherwise generate one for her and hand over the
@@ -159,10 +168,12 @@ SSH). Revoking later = removing the key line + converge.
 ### The `ubuntu` account (break-glass, not daily use)
 
 `ubuntu` is the original OVH image user, kept and managed by Ansible so its
-access can't drift outside the repo. Same keys as `wagou`, sudo, never used
-day-to-day. Reach for it only if the personal accounts are locked out (lost
-keys). If SSH itself is broken (bad `sshd_config`, firewall lockout), no
-account helps — use OVH rescue mode (Fallback below).
+access can't drift outside the repo. Its own dedicated keypair
+(`atelier-limoun-ubuntu`, separate from `wagou`'s daily key so either can be
+revoked independently; backed up in Bitwarden like the daily key), sudo,
+never used day-to-day. Reach for it only if the personal accounts are locked
+out (lost keys). If SSH itself is broken (bad `sshd_config`, firewall
+lockout), no account helps — use OVH rescue mode (Fallback below).
 
 Re-running `ops:converge` is always safe (idempotent): the second run reports
 zero changes. To converge again after a repo change, just re-run it.
@@ -180,7 +191,7 @@ in plaintext.
 Contributor setup (one-time, via mise): `mise install` provides `sops` +
 `age`. Your private key lives at `~/.config/sops/age/keys.txt` — generated
 with `age-keygen -o ~/.config/sops/age/keys.txt`, never shared, backed up
-in Bitwarden like the SSH key.
+in Bitwarden like the SSH key (entry `Atelier Limoun age key`).
 
 Onboarding a new contributor: they PR their `age1…` public key into
 `.sops.yaml`; a maintainer runs
@@ -193,6 +204,16 @@ source (tunnel token: Zero Trust → Networks → Tunnels → `atelier-vps`),
 update the sops file, `sops -e -i` is not needed for edits —
 `sops ansible/group_vars/all/secrets.sops.yml` opens the decrypted editor —
 then converge.
+
+Lost identity (happened 2026-12, recipient rotated): if no local key
+matches `.sops.yaml`, converge fails at the tunnel sops lookup. Recover
+the value from the VPS (`sudo cat /etc/cloudflared/token` over SSH into a
+temp file — never printed), write a fresh `secrets.sops.yml` with only
+`cloudflared_token:` encrypted to the current
+`~/.config/sops/age/keys.txt` identity (`sops --encrypt --age <pub>`),
+update `.sops.yaml`, verify with `sops -d … >/dev/null` and a plain
+`ops:check` (token task `ok`, no connector restart), then back up the
+current age key in Bitwarden (entry `Atelier Limoun age key`).
 
 Explicit non-goals: no ansible-vault (shared-passphrase distribution
 problem). Emergency interim if sops is ever unusable:

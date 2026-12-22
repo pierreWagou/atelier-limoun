@@ -109,7 +109,7 @@ async function seedDemoContent({ strapi }: { strapi: Core.Strapi }) {
             { network: 'email', url: 'contact@atelierlimoun.fr' },
           ],
           galleryTitle: 'Galerie',
-          gallerySeoTitle: 'Galerie ● Peintures et Papeteries de Mariage',
+          gallerySeoTitle: 'Galerie — Peintures et Papeteries de Mariage',
           gallerySeoDescription:
             'Découvrez les peintures réalisées en direct et les papeteries de mariage sur mesure créées par Atelier Limoun.',
           ctaTitle: 'Une question ?',
@@ -126,7 +126,7 @@ async function seedDemoContent({ strapi }: { strapi: Core.Strapi }) {
       // Backfill label fields added after first boot; never touch owner copy.
       const patched = await backfillEmpty(strapi, 'api::global.global', {
         galleryTitle: 'Galerie',
-        gallerySeoTitle: 'Galerie ● Peintures et Papeteries de Mariage',
+        gallerySeoTitle: 'Galerie — Peintures et Papeteries de Mariage',
         gallerySeoDescription:
           'Découvrez les peintures réalisées en direct et les papeteries de mariage sur mesure créées par Atelier Limoun.',
         ctaTitle: 'Une question ?',
@@ -325,7 +325,7 @@ async function seedDemoContent({ strapi }: { strapi: Core.Strapi }) {
     await backfillContactMessageOptional({ strapi });
     {
       const patched = await backfillEmpty(strapi, 'api::contact.contact', {
-        seoTitle: 'Contact ● Devis Peinture et Papeterie de Mariage',
+        seoTitle: 'Contact — Devis Peinture et Papeterie de Mariage',
         seoDescription:
           'Une question, un devis ? Écrivez à Atelier Limoun pour votre toile de mariage peinte en direct ou votre papeterie de mariage sur mesure.',
       });
@@ -513,7 +513,7 @@ async function seedContactForm({ strapi }: { strapi: Core.Strapi }) {
         },
       ],
       submitLabel: 'Envoyer',
-      seoTitle: 'Contact ● Devis Peinture et Papeterie de Mariage',
+      seoTitle: 'Contact — Devis Peinture et Papeterie de Mariage',
       seoDescription:
         'Une question, un devis ? Écrivez à Atelier Limoun pour votre toile de mariage peinte en direct ou votre papeterie de mariage sur mesure.',
       successMessage: CONTACT_SUCCESS_MESSAGE,
@@ -817,7 +817,7 @@ async function seedServices({ strapi }: { strapi: Core.Strapi }) {
       slug: 'toiles',
       order: 1,
       excerpt: 'Une toile créée en direct, sous vos yeux et ceux de vos invités.',
-      seoTitle: 'Peinture de Mariage en Direct ● Toile Personnalisée',
+      seoTitle: 'Peinture de Mariage en Direct — Toile Personnalisée',
       seoDescription:
         'Une toile peinte en direct le jour de votre mariage, sous vos yeux et ceux de vos invités : un souvenir unique créé sur mesure.',
       kicker: 'Live painting ● commandes',
@@ -853,7 +853,7 @@ async function seedServices({ strapi }: { strapi: Core.Strapi }) {
       order: 2,
       navLabel: 'Papeterie',
       excerpt: 'Faire-part et papeterie de mariage, dessinés sur mesure.',
-      seoTitle: 'Papeterie de Mariage sur Mesure ● Faire-part Illustré',
+      seoTitle: 'Papeterie de Mariage sur Mesure — Faire-part Illustré',
       seoDescription:
         'Faire-part et papeterie de mariage sur mesure, illustrés à la main pour raconter votre histoire : invitations, menus et marque-places assortis.',
       kicker: 'Faire-part ● sur mesure',
@@ -980,7 +980,7 @@ const EN_TRANSLATIONS: Record<string, string> = {
   'Créations artisanales': 'Handmade creations',
   'Tous droits réservés': 'All rights reserved',
   Galerie: 'Gallery',
-  'Galerie — Peintures et Papeteries de Mariage': 'Gallery ● Wedding Paintings & Stationery',
+  'Galerie — Peintures et Papeteries de Mariage': 'Gallery — Wedding Paintings & Stationery',
   'Découvrez les peintures réalisées en direct et les papeteries de mariage sur mesure créées par Atelier Limoun.':
     'Discover the paintings created live and the bespoke wedding stationery created by Atelier Limoun.',
   'Une question ?': 'A question?',
@@ -998,9 +998,9 @@ const EN_TRANSLATIONS: Record<string, string> = {
     '<p>From live-painted canvases and atelier pieces to bespoke illustrated stationery, I imagine unique creations designed to tell your story and preserve its most beautiful memories.</p>',
   'Donner vie à votre plus belle histoire': 'Bringing your most beautiful story to life',
   'Donnons vie à votre plus belle histoire': 'Bringing your most beautiful story to life',
-  'Basée en Provence — disponible partout': 'Based in Provence ● available everywhere',
+  'Basée en Provence — disponible partout': 'Based in Provence — available everywhere',
   "Basée en Provence — Disponible en France et à l'étranger":
-    'Based in Provence ● available across France and abroad',
+    'Based in Provence — available across France and abroad',
   Prestations: 'Services',
   'Découvrez leurs histoires': 'Discover their stories',
   'Découvrir la galerie': 'Discover the gallery',
@@ -1031,12 +1031,12 @@ const EN_TRANSLATIONS: Record<string, string> = {
     'Painting\nLive painting|live-painting\nStudio painting|atelier\nOther|autre-peinture\nStationery\nUnique illustration|illustration\nInvitation|faire-part\nFull stationery suite|complete\nOther|autre-papeterie',
   Envoyer: 'Send',
   'Contact — Devis Peinture et Papeterie de Mariage':
-    'Contact ● Wedding Painting & Stationery Quotes',
-  'Contact — Devis Live Painting & Papeterie': 'Contact ● Live Painting & Stationery Quote',
+    'Contact — Wedding Painting & Stationery Quotes',
+  'Contact — Devis Live Painting & Papeterie': 'Contact — Live Painting & Stationery Quote',
   'Une question, un devis ? Écrivez à Atelier Limoun pour votre toile de mariage en live painting ou votre papeterie sur mesure.':
     'A question, a quote? Write to Atelier Limoun about your live wedding painting or your bespoke stationery.',
   "Les mots d'❤︎ de nos mariés": 'Words of love from our couples',
-  'Galerie — Toiles & Papeteries de Mariage': 'Gallery ● Wedding Paintings & Stationery',
+  'Galerie — Toiles & Papeteries de Mariage': 'Gallery — Wedding Paintings & Stationery',
   'Découvrez les toiles peintes en direct et les papeteries sur mesure créées pour les mariages par Atelier Limoun.':
     'Discover the paintings created live and the bespoke stationery made for weddings by Atelier Limoun.',
   'Une question, un devis ? Écrivez à Atelier Limoun pour votre toile de mariage peinte en direct ou votre papeterie de mariage sur mesure.':
@@ -1047,7 +1047,7 @@ const EN_TRANSLATIONS: Record<string, string> = {
     'You can also reply directly to this email to add any details.\n\nSee you soon,\nChloé from Atelier Limoun',
   'Merci de votre confiance ! Votre demande a bien été confirmée et je reviens vers vous rapidement.':
     'Thank you for your trust! Your request has been confirmed and I will get back to you shortly.',
-  'Atelier Limoun — Demande': 'Atelier Limoun ● Enquiry',
+  'Atelier Limoun — Demande': 'Atelier Limoun — Enquiry',
   'Merci pour votre message ! Je l’ai bien reçu — je reviens vers vous sous 2–3 jours ouvrés.':
     'Thank you for your message! I have received it, I will get back to you within 2–3 business days.',
   'Vous pouvez répondre directement à cet email pour ajouter des précisions.\n\nÀ très vite,\nAtelier Limoun':
@@ -1112,17 +1112,21 @@ const EN_TRANSLATIONS: Record<string, string> = {
   Toiles: 'Paintings',
   'Une toile créée en direct, sous vos yeux et ceux de vos invités.':
     'A canvas created live, before your eyes and those of your guests.',
-  'Peinture de Mariage en Direct — Toile Personnalisée': 'Live Wedding Painting ● Bespoke Canvas',
+  'Peinture de Mariage en Direct — Toile Personnalisée': 'Live Wedding Painting — Bespoke Canvas',
   'Une toile peinte en direct le jour de votre mariage, sous vos yeux et ceux de vos invités : un souvenir unique créé sur mesure.':
     'A canvas painted live on your wedding day, before your eyes and those of your guests: a unique, bespoke keepsake.',
-  'Live painting — commandes': 'Live painting ● commissions',
+  'Live painting — commandes': 'Live painting — commissions',
+  'Live painting mariage & Toile personnalisée pour Mariage':
+    'Wedding Live Painting — Personalised Canvas',
+  'Une toile peinte en direct le jour de votre mariage, sous vos yeux et ceux de vos invités : un souvenir unique créé sur mesure en Provence.':
+    'A canvas painted live on your wedding day, before your eyes and those of your guests: a unique, bespoke keepsake created in Provence.',
   "Conservez l'émotion d'un instant unique.": 'Keep the emotion of a unique moment.',
   'Regardez votre souvenir prendre vie sous vos yeux et ceux de vos invités.\nVotre toile peut aussi être réalisée dans l’intimité de mon atelier.':
     'Watch your memory come to life before your eyes and those of your guests.\nYour canvas can also be created in the privacy of my studio.',
   // Services — toiles (owner copy)
   "Le jour de votre mariage est une succession de moments fugaces : une lumière particulière, un regard, un lieu qui vous est cher, l'énergie de vos proches réunis. Grâce à la peinture acrylique, je transforme cette émotion en une œuvre unique, en live painting pendant votre mariage ou a posteriori dans mon atelier.":
     'Your wedding day is a succession of fleeting moments: a particular light, a glance, a place dear to you, the energy of those closest to you gathered together. Through acrylic painting, I transform that emotion into a unique work, live painting during your wedding or afterwards in my studio.',
-  'Live Painting Mariage — Toile Personnalisée': 'Wedding Live Painting ● Personalised Canvas',
+  'Live Painting Mariage — Toile Personnalisée': 'Wedding Live Painting — Personalised Canvas',
   "Via l'onglet contact, parlez-moi de vous et de vos envies pour cette toile. Qu’il s’agisse d’un live painting ou d’une création en atelier, chaque projet commence par un échange pour comprendre votre histoire, votre univers et ce que vous aimeriez voir représenté sur votre tableau.":
     "Via the contact tab, tell me about yourselves and what you imagine for this canvas. Whether it's live painting or a studio creation, every project begins with a conversation to understand your story, your world, and what you would love to see represented in your painting.",
   'Préparation du projet': 'Preparing the project',
@@ -1149,18 +1153,19 @@ const EN_TRANSLATIONS: Record<string, string> = {
   'Faire-part et papeterie de mariage, dessinés sur mesure.':
     'Wedding invitations and stationery, designed bespoke.',
   'Papeterie de Mariage sur Mesure — Faire-part Illustré':
-    'Bespoke Wedding Stationery ● Illustrated Invitation',
+    'Bespoke Wedding Stationery — Illustrated Invitation',
   'Faire-part et papeterie de mariage sur mesure, illustrés à la main pour raconter votre histoire : invitations, menus et marque-places assortis.':
     'Bespoke wedding invitations and stationery, hand-illustrated to tell your story: invitations, menus and matching place cards.',
-  'Faire-part — sur mesure': 'Invitation ● bespoke',
+  'Faire-part — sur mesure': 'Invitation — bespoke',
   'Créez une papeterie à votre image': 'Create stationery that looks like you',
   'De l’illustration unique à la papeterie complète, chaque création est pensée sur mesure autour de votre univers.':
     'From a single illustration to a complete stationery suite, every creation is thoughtfully designed around your world.',
+  'Papeterie sur mesure pour Mariage': 'Bespoke Wedding Stationery — Illustrated Invitation',
   // Services — papeterie (owner copy)
   "Chaque mariage découle d’une histoire unique, la vôtre. À travers l'aquarelle, je réalise une papeterie qui vous ressemble, où chaque illustration représente une partie de votre univers.\n\nDu faire-part au carton de remerciement, ces créations accompagneront vos invités pendant votre mariage et en prolongeront le souvenir.":
     'Every wedding grows out of a unique story, yours. Through watercolour, I create stationery that reflects who you are, where every illustration represents part of your world.\n\nFrom the invitation to the thank-you card, these creations will accompany your guests throughout your wedding and prolong its memory.',
   'Papeterie de Mariage sur Mesure — Faire-part illustré':
-    'Bespoke Wedding Stationery ● Illustrated Invitation',
+    'Bespoke Wedding Stationery — Illustrated Invitation',
   "Via l'onglet contact, racontez-moi votre projet. Parlez-moi de vous, de votre rencontre et de vos envies pour la papeterie de votre mariage, tous ces éléments me permettront de traduire au mieux votre histoire sur le papier.":
     'Via the contact tab, tell me about your project. Tell me about yourselves, how you met and what you imagine for your wedding stationery, all of these elements will help me translate your story onto paper as faithfully as possible.',
   Projet: 'Project',
@@ -1197,8 +1202,8 @@ const EN_TRANSLATIONS: Record<string, string> = {
     'A big thank you to Chloé who, thanks to her talent, captured the emotion of this very precious moment for us.',
   'Grâce à sa large palette de compétences, Chloé a sublimé nos faire-part et réalisé de magnifiques aquarelles mettant en image avec justesse les émotions du jour J.':
     'Thanks to her wide range of skills, Chloé elevated our invitations and created magnificent watercolours that aptly captured the emotions of the big day.',
-  'Sakina et Nicolas - mai 2026': 'Sakina and Nicolas ● May 2026',
-  'Julie et Thomas - décembre 2026': 'Julie and Thomas ● December 2026',
+  'Sakina et Nicolas - mai 2026': 'Sakina and Nicolas — May 2026',
+  'Julie et Thomas - décembre 2026': 'Julie and Thomas — December 2026',
   // Gallery demo + owner paintings
   'Exemple de galerie': 'Sample gallery',
   'Un exemple de démonstration — remplacez-le depuis le CMS.':

@@ -70,8 +70,8 @@ Security posture notes (dashboard, manual): Bot Fight Mode is **OFF** (it 403'd 
 
 ## Access: SSH, not passwords
 
-- Dedicated ed25519 keypair (`atelier-limoun`), pinned per-host in `~/.ssh/config` (also avoids the multi-key `MaxAuthTries` trap). Backed up in Bitwarden.
-- Users: `wagou` (daily), `ubuntu` (break-glass image user, kept managed), `chloe` (locked until she provides a key). All sudo; day-to-day work on the CMS never needs SSH.
+- Dedicated ed25519 keypairs (`atelier-limoun` for `wagou`, `atelier-limoun-ubuntu` for break-glass `ubuntu`), pinned per-host in `~/.ssh/config` (also avoids the multi-key `MaxAuthTries` trap). Backed up in Bitwarden.
+- Users: `wagou` (daily), `ubuntu` (break-glass image user, kept managed), `chloe` (own keypair, break-glass sudo only). All sudo; day-to-day work on the CMS never needs SSH.
 - Rollout is two converges (add key → converge → verify → remove old) so a bad key can never lock anyone out. Worst case: OVH rescue mode.
 
 ## Secrets model

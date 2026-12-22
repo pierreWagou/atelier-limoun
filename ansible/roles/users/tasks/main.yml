@@ -38,15 +38,18 @@
 
 - name: Deploy user SSH keys (revokes keys not listed)
   ansible.posix.authorized_key:
-    user: "{{ item.0.name }}"
+    user: "{{ item.name }}"
     # Full path: users may not exist yet on dry-run.
-    path: "/home/{{ item.0.name }}/.ssh/authorized_keys"
-    key: "{{ item.1 }}"
+    # One invocation per user with all keys joined: looping per key with
+    # exclusive:true would leave only the last key in the file.
+    path: "/home/{{ item.name }}/.ssh/authorized_keys"
+    key: "{{ item['keys'] | join('\n') }}"
     state: present
     exclusive: true
-  loop: "{{ vps_users | subelements('keys', skip_missing=true) }}"
+  loop: "{{ vps_users }}"
+  when: (item['keys'] | default([])) | length > 0
   loop_control:
-    label: "{{ item.0.name }}"
+    label: "{{ item.name }}"
 
 # Keyless users skip the task above (empty loop), so truncate explicitly.
 - name: Ensure .ssh exists for keyless users

@@ -75,7 +75,7 @@ describe('roomsFromGalleries', () => {
 });
 
 describe('galleryWallRooms', () => {
-  it('hangs the Painting room after entries, deduped by src', () => {
+  it('flattens entries and Painting entries into one deduped hang', () => {
     const rooms = galleryWallRooms(
       [
         galleryEntry({
@@ -96,43 +96,78 @@ describe('galleryWallRooms', () => {
         },
       ]),
     );
-    expect(rooms.map((room) => room.title)).toEqual(['Galerie', 'Peintures']);
-    expect(rooms[1]?.paintings).toHaveLength(1);
-    expect(rooms[1]?.paintings[0]).toMatchObject({
-      title: 'La Baigneuse',
+    expect(rooms).toHaveLength(1);
+    expect(rooms[0]?.paintings.map((p) => p.title)).toEqual(['Doublon', 'La Baigneuse']);
+    expect(rooms[0]?.paintings[1]).toMatchObject({
       description: 'Huile sur toile',
       date: '09/26',
+    });
+  });
+
+  it('merges entry wedding flags onto the gallery copy of the same image', () => {
+    const rooms = galleryWallRooms(
+      [
+        galleryEntry({
+          gallery: [{ url: '/uploads/shared.png', width: 4, height: 3 }],
+        }),
+      ],
+      paintingsFromPaintings([
+        {
+          title: 'Toile du mariage',
+          image: { url: '/uploads/shared.png', width: 4, height: 3 },
+          wedding: { date: '09/26', place: 'Provence' },
+        },
+      ]),
+    );
+    expect(rooms[0]?.paintings).toHaveLength(1);
+    expect(rooms[0]?.paintings[0]).toMatchObject({
+      title: 'Toile du mariage',
+      wedding: true,
+      weddingDate: '09/26',
     });
   });
 });
 
 describe('galleryWallRooms painting order', () => {
-  const painting = (title: string, wedding = false) => ({
+  const painting = (title: string, weddingDate?: string) => ({
     src: `/uploads/${title}.png`,
     alt: title,
     title,
-    ...(wedding ? { wedding: true } : {}),
+    ...(weddingDate ? { wedding: true, weddingDate } : {}),
   });
 
-  it('centres wedding-linked paintings among the unlinked ones', () => {
+  it('centres the wedding block, most recent wedding at the centre', () => {
     const rooms = galleryWallRooms(
       [],
       [
         painting('u1'),
         painting('u2'),
-        painting('L1', true),
+        painting('L1', '01/25'),
         painting('u3'),
         painting('u4'),
-        painting('L2', true),
+        painting('L2', '09/26'),
       ],
     );
-    expect(rooms[0]?.paintings.map((p) => p.title)).toEqual(['u1', 'u2', 'L1', 'L2', 'u3', 'u4']);
+    expect(rooms[0]?.paintings.map((p) => p.title)).toEqual(['u1', 'u2', 'L2', 'L1', 'u3', 'u4']);
+  });
+
+  it('alternates older weddings around the most recent one', () => {
+    const rooms = galleryWallRooms(
+      [],
+      [painting('w2024', '05/24'), painting('w2026', '06/26'), painting('w2025', '07/25')],
+    );
+    expect(rooms[0]?.paintings.map((p) => p.title)).toEqual(['w2024', 'w2026', 'w2025']);
+  });
+
+  it('reads bare-year wedding dates as recency too', () => {
+    const rooms = galleryWallRooms([], [painting('old', '09/25'), painting('new', '2026')]);
+    expect(rooms[0]?.paintings.map((p) => p.title)).toEqual(['new', 'old']);
   });
 
   it('leaves order unchanged when none or all paintings are linked', () => {
     const unlinked = galleryWallRooms([], [painting('a'), painting('b'), painting('c')]);
     expect(unlinked[0]?.paintings.map((p) => p.title)).toEqual(['a', 'b', 'c']);
-    const linked = galleryWallRooms([], [painting('a', true), painting('b', true)]);
+    const linked = galleryWallRooms([], [painting('a', '01/26'), painting('b', '01/26')]);
     expect(linked[0]?.paintings.map((p) => p.title)).toEqual(['a', 'b']);
   });
 });
@@ -196,6 +231,7 @@ describe('paintingsFromPaintings', () => {
       description: 'Huile sur toile ● Provence',
     });
     expect(paintings[0]?.wedding).toBe(true);
+    expect(paintings[0]?.weddingDate).toBe('09/26');
     // The painting's own date still wins over the wedding's.
     expect(paintings[1]?.date).toBe('01/25');
     expect(paintings[1]?.description).toBe('Provence');

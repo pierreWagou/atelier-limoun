@@ -46,11 +46,15 @@ const { formules, formulesTitle, pricePrefix, includesLabel, details, detailsTit
                     {formule.name}
                   </h3>
                   {cover ? (
-                    <img
-                      src={cover}
-                      alt={formule.name ?? ''}
-                      class="offres-row-media block w-full aspect-[4/3] object-cover rounded mb-4"
-                    />
+                    <span class="img-frame offres-row-media relative block aspect-[4/3] overflow-hidden rounded mb-4">
+                      <img
+                        src={cover}
+                        alt={formule.name ?? ''}
+                        loading="lazy"
+                        decoding="async"
+                        class="absolute inset-0 h-full w-full object-cover"
+                      />
+                    </span>
                   ) : (
                     <span class="offres-row-media block w-full aspect-[4/3] rounded bg-hairline mb-4" aria-hidden="true" />
                   )}

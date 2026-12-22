@@ -4,40 +4,28 @@
 // drawing is a pure function of scroll position within the page's own
 // scrolling journey (the Apple pattern): the scrollbar always represents the
 // whole page, flings and momentum land on the state belonging to that
-// position, and scrolling back up scrubs the thread in reverse. Motion's
-// scroll() observer supplies progress, transform() maps it to reveal
-// fractions, and a retargeted spring gives the ink its lag-and-settle feel.
-// Node fractions are measured from the live path, so replacing the artwork
-// file keeps the choreography honest. Reduced motion and no-JS visitors get
-// the static full drawing (the track collapses to one viewport there).
+// position, and scrolling back up scrubs the thread in reverse. A
+// passive scroll listener supplies progress, a piecewise map turns it
+// into reveal fractions, and a small spring integrator gives the ink
+// its lag-and-settle feel — no animation library on this page.
+// Node fractions are precomputed from the artwork (see STOPS below).
+// Reduced motion and no-JS visitors get the static full drawing (the
+// track collapses to one viewport there).
 
-import { type AnimationPlaybackControls, animate, motionValue, scroll, transform } from 'motion';
 import { onPageCleanup, pageSignal } from '../lib/page-lifecycle';
 
-// Leaf clusters inside the path.svg viewBox (2439x815): x/y drives the reveal
-// timing. Card placement is pure CSS (--card-x/--card-y in global.css) because
-// desktop and mobile use different coordinate frames (rotated artwork).
-const ANCHORS = [
-  { x: 391, y: 223 },
-  { x: 704, y: 531 },
-  { x: 1119, y: 393 },
-  { x: 1483, y: 551 },
-];
-
-// Pastel wash blobs (designer's color export, segmented per cluster into
-// assets/blobs/*.png and injected by Steps.astro): one jade fill per leaf
-// cluster, one gold fill on the lemon. Centres drive the fade-in thresholds
-// — a blob appears as its leaf outline completes.
-const BLOB_CENTRES = [
-  { x: 436, y: 188 },
-  { x: 773, y: 566 },
-  { x: 1181, y: 289 },
-  { x: 1536, y: 592 },
-  { x: 1635, y: 661 },
-];
-// Leaf outlines finish a little after the stem's closest approach to the
-// node centre; blobs fade in from there (CSS spans 1/20 of arc to full).
-const BLOB_LEAD = 0.03;
+// Reveal thresholds precomputed from assets/path.svg (viewBox 2439x815):
+// a 1600-sample nearest-point pass over the thread for the four node
+// anchors and five blob centres, with calibrated leads applied — cards
+// −0.045 so the perceived pop (mid-fade, ~0.046 of arc after threshold;
+// CSS fade spans [t+0.01, t+0.08]) lands on the node centre, blobs +0.03
+// as leaf outlines finish after the stem passes their centre. The
+// runtime pass cost ~650ms of getPointAtLength() on hard refresh, so
+// the fractions are frozen here: recompute if the artwork changes.
+// Card placement itself is pure CSS (--card-x/--card-y in global.css).
+const STOPS = [0.05, 0.0925, 0.3475, 0.6244];
+const BLOB_STOPS = [0.0994, 0.2206, 0.4744, 0.8019, 0.8313];
+const STOP_VALUES = [0, 0, ...STOPS, 1, 1];
 
 // Scroll fractions at which the four steps land. The flat head (ink stays 0
 // until 0.35 — past the pin-engage fraction, stage/track ≈ 0.31–0.34
@@ -46,16 +34,10 @@ const BLOB_LEAD = 0.03;
 // is still pinned — never mid-exit — in both scroll directions.
 const STOP_KEYS = [0, 0.35, 0.44, 0.59, 0.74, 0.86, 0.92, 1];
 
-const SAMPLES = 1600;
-// The thread artwork is identical on every page, so measured stops are
-// computed once per session and reused on router arrivals.
-let cachedStops: number[] | null = null;
-let cachedBlobs: number[] | null = null;
-let cachedFromEnd: boolean | null = null;
 // Cards reveal in fallback metrics if the webfonts land after first paint and
 // visibly re-wrap mid-reveal; hold them hidden until fonts settle (the
 // timeout keeps a font-less visit from hiding content forever).
-const FONT_GATE_TIMEOUT = 1500;
+const FONT_GATE_TIMEOUT = 600;
 
 export function initStepsTrail() {
   const root = document.querySelector<HTMLElement>('[data-steps-trail]');
@@ -117,61 +99,33 @@ export function initStepsTrail() {
   mobileMq.addEventListener('change', onMobileChange, { signal });
 
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-  const draw = motionValue(1);
-  let stops: number[] = [];
-  let blobStops: number[] = [];
-  let map = (n: number) => n;
-  let controls: AnimationPlaybackControls | null = null;
+  let value = 1;
+  let velocity = 0;
+  let target = 1;
+  let springRaf = 0;
+  let lastT = 0;
   let stopScroll: VoidFunction | null = null;
-  let measured = false;
 
-  const measure = () => {
-    if (measured) return;
-    measured = true;
-    if (cachedStops && cachedBlobs && cachedFromEnd !== null) {
-      if (cachedFromEnd) root.dataset.reveal = 'end';
-      stops = cachedStops;
-      blobStops = cachedBlobs;
-    } else {
-      const len = path.getTotalLength();
-      const a = path.getPointAtLength(0);
-      const b = path.getPointAtLength(len);
-      const fromEnd = b.x < a.x;
-      if (fromEnd) root.dataset.reveal = 'end';
-      const nearest = ANCHORS.map(() => ({ d: Infinity, f: 0 }));
-      const nearestBlob = BLOB_CENTRES.map(() => ({ d: Infinity, f: 0 }));
-      for (let i = 0; i <= SAMPLES; i += 1) {
-        const f = i / SAMPLES;
-        const p = path.getPointAtLength(f * len);
-        const reveal = fromEnd ? 1 - f : f;
-        ANCHORS.forEach((an, k) => {
-          const d = Math.hypot(p.x - an.x, p.y - an.y);
-          if (d < nearest[k].d) nearest[k] = { d, f: reveal };
-        });
-        BLOB_CENTRES.forEach((c, k) => {
-          const d = Math.hypot(p.x - c.x, p.y - c.y);
-          if (d < nearestBlob[k].d) nearestBlob[k] = { d, f: reveal };
-        });
+  // Piecewise-linear scroll-progress -> reveal map (clamped).
+  const mapProgress = (s: number) => {
+    if (s <= 0) return STOP_VALUES[0];
+    for (let k = 1; k < STOP_KEYS.length; k += 1) {
+      if (s <= STOP_KEYS[k]) {
+        const t = (s - STOP_KEYS[k - 1]) / (STOP_KEYS[k] - STOP_KEYS[k - 1]);
+        return STOP_VALUES[k - 1] + (STOP_VALUES[k] - STOP_VALUES[k - 1]) * t;
       }
-      // Thresholds sit a calibrated lead before closest node approach so the
-      // card's perceived pop (mid-fade, ~0.046 of arc after its threshold —
-      // the CSS fade spans [t+0.01, t+0.08]) lands on the node centre itself:
-      // with no lead the card only became noticeable well after the leaf.
-      const ENTRY_LEAD = 0.045;
-      stops = nearest.map((n) => Math.max(0.004, n.f - ENTRY_LEAD));
-      blobStops = nearestBlob.map((n) => Math.max(0.004, n.f + BLOB_LEAD));
-      cachedStops = stops;
-      cachedBlobs = blobStops;
-      cachedFromEnd = fromEnd;
     }
-    map = transform(STOP_KEYS, [0, 0, stops[0], stops[1], stops[2], stops[3], 1, 1], {
-      clamp: true,
-    });
+    return 1;
+  };
+
+  const applyStops = () => {
+    // Thread endpoints decrease in x: it is drawn end-to-start.
+    root.dataset.reveal = 'end';
     cards.forEach((card, k) => {
-      card.style.setProperty('--t', stops[k].toFixed(4));
+      card.style.setProperty('--t', STOPS[k].toFixed(4));
     });
     blobEls.forEach((el, k) => {
-      el.style.setProperty('--tb', blobStops[k].toFixed(4));
+      el.style.setProperty('--tb', BLOB_STOPS[k].toFixed(4));
     });
   };
 
@@ -186,31 +140,60 @@ export function initStepsTrail() {
     return Math.min(1, Math.max(0, (vh - track.getBoundingClientRect().top) / track.offsetHeight));
   };
 
+  // Velocity spring toward the scroll target: stiffness/damping tuned
+  // for roughly the previous library spring's feel (0.4s settle, a
+  // whisper of overshoot). Two half-steps keep it stable at low fps.
+  const stepSpring = (t: number) => {
+    const dt = Math.min(0.032, (t - lastT) / 1000 || 0.016);
+    lastT = t;
+    for (let i = 0; i < 2; i += 1) {
+      const acc = 180 * (target - value) - 24 * velocity;
+      velocity += acc * (dt / 2);
+      value += velocity * (dt / 2);
+    }
+    render(value);
+    if (Math.abs(target - value) > 0.0005 || Math.abs(velocity) > 0.0005) {
+      springRaf = requestAnimationFrame(stepSpring);
+    } else {
+      value = target;
+      velocity = 0;
+      springRaf = 0;
+      render(value);
+    }
+  };
+
+  const retarget = () => {
+    target = mapProgress(progress());
+    if (!springRaf) {
+      lastT = performance.now();
+      springRaf = requestAnimationFrame(stepSpring);
+    }
+  };
+
+  const onScroll = () => retarget();
+
   const disarm = () => {
     stopScroll?.();
     stopScroll = null;
-    controls?.stop();
-    controls = null;
+    if (springRaf) cancelAnimationFrame(springRaf);
+    springRaf = 0;
     root.style.removeProperty('--p');
   };
 
   const arm = () => {
-    if (stopScroll || reduce.matches) return;
-    measure();
-    stopScroll = scroll(
-      (s) => {
-        controls?.stop();
-        controls = animate(draw, map(s), { type: 'spring', duration: 0.4, bounce: 0.08 });
-      },
-      { target: track, offset: ['start end', 'end end'] },
-    );
-    draw.jump(map(progress()));
-    render(draw.get());
+    if (stopScroll || reduce.matches || signal.aborted) return;
+    applyStops();
+    target = mapProgress(progress());
+    value = target;
+    velocity = 0;
+    render(value);
+    addEventListener('scroll', onScroll, { passive: true, signal });
+    stopScroll = () => removeEventListener('scroll', onScroll);
   };
 
-  // Defer arming (the measure pass blocks the main thread) until the
-  // track nears the viewport, so a router arrival paints first and the
-  // section still arms ahead of being scrolled into.
+  // Defer arming until the track nears the viewport, so a router
+  // arrival paints first and the section still arms ahead of being
+  // scrolled into.
   if (!reduce.matches) {
     if ('IntersectionObserver' in window) {
       const io = new IntersectionObserver(
@@ -228,19 +211,23 @@ export function initStepsTrail() {
       arm();
     }
   }
-  // Initial state is applied (or the static RM state needs none): reveal.
+  // Initial state before reveal: undrawn (--p unset would fall back to
+  // the fully-drawn no-JS/RM default and flash the finished pattern
+  // before arm() applies the true progress). arm() overwrites this
+  // inline value on scroll; disarm() removes it, restoring the static
+  // fallback under reduced motion.
+  if (!reduce.matches) root.style.setProperty('--p', '0');
   delete document.documentElement.dataset.trailWaiting;
+  delete document.documentElement.dataset.trailFailed;
   reduce.addEventListener('change', () => (reduce.matches ? disarm() : arm()), { signal });
-  const unsubDraw = draw.on('change', render);
   addEventListener(
     'resize',
     () => {
-      if (stopScroll) render(draw.get());
+      if (stopScroll) render(value);
     },
     { signal },
   );
   onPageCleanup(() => {
-    unsubDraw();
     disarm();
   });
 

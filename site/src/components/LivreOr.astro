@@ -131,12 +131,15 @@ const lenClass = (quote: string | undefined) => {
                         const photo = photoFor(testimonials[0].image, 0);
                         return photo ? (
                           <figure class="livreor-print" style={`--tilt:${tiltFor(0)}`}>
-                            <img
-                              src={photo.src}
-                              alt={photo.alt}
-                              loading="lazy"
-                              draggable="false"
-                            />
+                            <span class="livreor-photo-wrap relative block overflow-hidden">
+                              <img
+                                src={photo.src}
+                                alt={photo.alt}
+                                loading="lazy"
+                                decoding="async"
+                                draggable="false"
+                              />
+                            </span>
                             {tapesFor(0).map((tape) => (
                               <span class={`livreor-tape ${tape}`} aria-hidden="true" />
                             ))}
@@ -181,12 +184,15 @@ const lenClass = (quote: string | undefined) => {
                             const photo = photoFor(testimonials[i + 1].image, i + 1);
                             return photo ? (
                               <figure class="livreor-print" style={`--tilt:${tiltFor(i + 1)}`}>
-                                <img
-                                  src={photo.src}
-                                  alt={photo.alt}
-                                  loading="lazy"
-                                  draggable="false"
-                                />
+                                <span class="livreor-photo-wrap relative block overflow-hidden">
+                                  <img
+                                    src={photo.src}
+                                    alt={photo.alt}
+                                    loading="lazy"
+                                    decoding="async"
+                                    draggable="false"
+                                  />
+                                </span>
                                 {tapesFor(i + 1).map((tape) => (
                                   <span class={`livreor-tape ${tape}`} aria-hidden="true" />
                                 ))}

@@ -417,6 +417,7 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
       const expand = () => {
         if (!isPast()) return;
         document.body.classList.remove('is-past');
+        document.documentElement.classList.remove('wall-past');
         window.scrollTo({ top: 0, behavior: 'instant' });
         applyProgress(0);
         lock();

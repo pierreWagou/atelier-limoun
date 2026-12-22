@@ -49,7 +49,7 @@ const cards = paintings
               return (
                 <li class="flex-none snap-center w-[18rem]">
                   <span class="img-frame relative block aspect-[4/3] overflow-hidden rounded">
-                    <img src={cover} srcset={srcset} sizes="(min-width: 800px) 33vw, 80vw" alt={cardTitle ?? ''} class="absolute inset-0 h-full w-full object-cover" />
+                    <img src={cover} srcset={srcset} sizes="(min-width: 800px) 33vw, 80vw" alt={cardTitle ?? ''} loading="lazy" decoding="async" class="absolute inset-0 h-full w-full object-cover" />
                   </span>
                   <h3 class="mt-4 text-[1.1875rem] leading-[1.05]">
                     {type && <TypeIcon type={type} />}
@@ -62,7 +62,7 @@ const cards = paintings
               return (
                 <li aria-hidden="true" class="flex-none snap-center w-[18rem]">
                   <span class="img-frame relative block aspect-[4/3] overflow-hidden rounded">
-                    <img src={cover} srcset={srcset} sizes="(min-width: 800px) 33vw, 80vw" alt="" loading="lazy" class="absolute inset-0 h-full w-full object-cover" />
+                    <img src={cover} srcset={srcset} sizes="(min-width: 800px) 33vw, 80vw" alt="" loading="lazy" decoding="async" class="absolute inset-0 h-full w-full object-cover" />
                   </span>
                   <h3 class="mt-4 text-[1.1875rem] leading-[1.05]">
                     {type && <TypeIcon type={type} />}

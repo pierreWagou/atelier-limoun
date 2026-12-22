@@ -20,7 +20,7 @@ export function localePath(locale: Locale, path: string): string {
   return path === '/' ? '/en/' : `/en${path}`;
 }
 
-const SLUG_PAIRS: Record<string, string> = {
+export const SLUG_PAIRS: Record<string, string> = {
   toiles: 'paintings',
   papeterie: 'stationery',
   'a-propos': 'about',

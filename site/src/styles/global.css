@@ -96,6 +96,14 @@
   --color-error: #e0655f;
 }
 
+/* Lemon-branch mark embedded as base64 PNG (338x341 crop of the CMS
+   logo's pictorial part; regenerate via sharp extract of the left
+   38%): arrives with the stylesheet, so the pending-image logo never
+   needs its own fetch. */
+:root {
+  --logo-mask: url("data:image/png;base64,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");
+}
+
 /* Theme toggle icons (Base header): moon in light, sun in dark. */
 .theme-icon-moon {
   display: none;
@@ -111,7 +119,7 @@
    same 1s linear fade (see ArtWall applyProgress), back in .25s once
    the sheet has landed (class removed in collapse()). */
 [data-lang-switch] {
-  transition: opacity 0.25s ease;
+  transition: opacity 0.4s ease;
 }
 body.artwall-exiting [data-lang-switch] {
   opacity: 0;
@@ -122,10 +130,10 @@ body.artwall-exiting [data-lang-switch] {
 /* Theme toggle sits it out while the homepage #mur wall fills the screen. */
 #theme-toggle {
   transition:
-    opacity 0.25s ease,
-    transform 0.25s ease,
-    background-color 0.25s ease,
-    color 0.25s ease;
+    opacity 0.4s ease,
+    transform 0.4s ease,
+    background-color 0.4s ease,
+    color 0.4s ease;
 }
 #theme-toggle.theme-toggle-hidden {
   opacity: 0;
@@ -135,19 +143,26 @@ body.artwall-exiting [data-lang-switch] {
 /* Fixed header cluster (toggle + language): on mobile it steps aside
    while scrolling down so headings pass clear, back on scroll up. */
 #controls-cluster {
+  transform-origin: top right;
   transition:
-    opacity 0.25s ease,
-    transform 0.25s ease;
+    opacity 0.4s ease,
+    transform 0.4s ease;
 }
 #controls-cluster.controls-hidden {
   opacity: 0;
   pointer-events: none;
-  transform: translateY(-0.5rem);
+  transform: translateY(-0.75rem) scale(0.95);
 }
-@media (prefers-reduced-motion: reduce) {
-  #controls-cluster {
-    transition: none;
-  }
+/* Frosted glass shared by the theme toggle and the language pill:
+   translucent cream with the page blurred behind, hairline edge so it
+   reads on plain grounds. Tokens flip in dark mode and pin light over
+   the landing wall (see .artwall-stage pin below). */
+.controls-glass {
+  background-color: color-mix(in oklab, var(--color-cream) 40%, transparent);
+  border: 1px solid var(--color-hairline);
+  color: var(--color-ink);
+  -webkit-backdrop-filter: blur(12px) saturate(1.5);
+  backdrop-filter: blur(12px) saturate(1.5);
 }
 
 /* Header controls (theme toggle + language selector): playful hover —
@@ -185,6 +200,7 @@ body.artwall-exiting [data-lang-switch] {
   transform: rotateY(360deg);
 }
 @media (prefers-reduced-motion: reduce) {
+  #controls-cluster,
   #theme-toggle,
   [data-lang-switch] {
     transition: none;
@@ -279,21 +295,26 @@ html.theme-revealing::view-transition-new(root) {
   /* Color-change hovers wipe horizontally, painted by the button's own
      background (animated background-size) so the engine clips it by the
      button's own border-radius in the same paint step — no second box
-     to misalign at fractional widths (the tip-sliver defect). The
-     border transitions to ink over the same sweep, and the text color
-     flips late so it never sits cream-on-gold. */
+     to misalign at fractional widths (the tip-sliver defect). Solid
+     pills carry a transparent border (geometry preserved, ring gone):
+     a same-colour border is invisible at rest and its uniform fade
+     mismatches the directional wipe on hover — and the wipe needs
+     background-origin: border-box or the fill colour rings through
+     the transparent border. Text color flips late
+     so it never sits cream-on-gold. */
   .btn-primary,
   .btn-reverse {
     background-image: linear-gradient(var(--color-ink), var(--color-ink));
+    background-origin: border-box;
     background-repeat: no-repeat;
     background-position: 0 0;
     background-size: 0% 100%;
+    border-color: transparent;
     transition:
       color 0.35s ease 0.12s,
       transform 0.15s ease,
       background-color 0.35s ease,
-      background-size 0.35s cubic-bezier(0.65, 0, 0.35, 1),
-      border-color 0.35s cubic-bezier(0.65, 0, 0.35, 1);
+      background-size 0.35s cubic-bezier(0.65, 0, 0.35, 1);
   }
 
   .btn-primary:not(:disabled):hover,
@@ -301,7 +322,6 @@ html.theme-revealing::view-transition-new(root) {
   .btn-reverse:hover,
   .btn-reverse:focus-visible {
     background-size: 100% 100%;
-    border-color: var(--color-ink);
     color: var(--color-cream);
   }
 
@@ -311,7 +331,6 @@ html.theme-revealing::view-transition-new(root) {
 
   .btn-primary:disabled {
     background-color: var(--color-gold);
-    border-color: var(--color-gold);
     color: #24201d;
     opacity: 0.6;
     cursor: wait;
@@ -329,9 +348,7 @@ html.theme-revealing::view-transition-new(root) {
   .btn-atelier-ghost {
     --btn-bg: transparent;
     --btn-border: var(--color-hairline);
-    background-color: transparent;
-    border: 1px solid var(--color-hairline);
-    color: var(--color-taupe);
+    --btn-fg: var(--color-taupe);
     transition:
       background-color 0.18s ease,
       border-color 0.18s ease,
@@ -342,13 +359,11 @@ html.theme-revealing::view-transition-new(root) {
   .btn-atelier-ghost:focus-visible {
     --btn-bg: color-mix(in srgb, var(--color-taupe) 12%, transparent);
     --btn-border: var(--color-taupe);
-    border-color: var(--color-taupe);
-    background-color: color-mix(in srgb, var(--color-taupe) 12%, transparent);
-    color: var(--color-ink);
+    --btn-fg: var(--color-ink);
   }
 
   .btn-atelier-ghost:active {
-    background-color: color-mix(in srgb, var(--color-taupe) 20%, transparent);
+    --btn-bg: color-mix(in srgb, var(--color-taupe) 20%, transparent);
   }
 
   /* Carousel arrows: daisy btn-circle, solid white disc with a hairline
@@ -356,15 +371,15 @@ html.theme-revealing::view-transition-new(root) {
      No color change on hover — the glyph leans in its scroll direction
      and the circle breathes slightly (motion instead of tint). */
   .btn-atelier-icon {
-    --btn-bg: transparent;
-    background-color: var(--color-base-200);
-    border: 1px solid var(--color-hairline);
+    --btn-bg: var(--color-base-200);
+    --btn-border: var(--color-hairline);
     box-shadow: 0 12px 30px -18px rgb(0 0 0 / 0.5);
     font-size: 1.25rem;
   }
 
   .btn-atelier-icon:hover,
   .btn-atelier-icon:focus-visible {
+    --btn-bg: var(--color-base-200);
     transform: scale(1.06);
   }
 
@@ -1011,7 +1026,7 @@ body[data-fit] > main > section {
     transform: rotate(var(--tilt, -2deg));
   }
 
-  .livreor-print > img {
+  .livreor-print img {
     display: block;
     width: 100%;
     aspect-ratio: 4 / 3;
@@ -1505,11 +1520,18 @@ body[data-fit] > main > section {
      utilities layer near the top of this file (.btn-primary hover
      inversion, .btn-reverse, .btn-atelier-ghost/.btn-atelier-icon). */
 
+  /* Alt text never paints while an image loads (reduced-motion/no-JS
+     included): transparent text colour hides the fallback rendering,
+     while the alt attribute stays in the DOM for assistive tech. */
+  img {
+    color: transparent;
+  }
+
   /* Image loading animations (motion-safe only), readiness-driven — no
      fixed durations to wait out, and the page itself is never gated:
-     content paints as soon as the HTML arrives. Framed images show a
-     breathing arch placeholder while actually loading (see .img-frame
-     below), then settle their scale as the image paints. Gated on
+     content paints as soon as the HTML arrives. Pending images show
+     the logo colouring in (see the img-color loop below), then settle
+     their scale as the image paints. Gated on
      html.js so no-JS visitors always see images immediately. */
   @media (prefers-reduced-motion: no-preference) {
     /* Arrival animation: the placeholder lives on the frame (below), so
@@ -1559,10 +1581,11 @@ body[data-fit] > main > section {
 
   /* Placeholder on the frame, not the img: a background on a loading
      replaced element is unreliable (Firefox/Zen may not paint it),
-     while a plain wrapper paints everywhere. A centered arch breathes
-     while the image is pending and vanishes the same frame the img is
-     marked loaded. */
+     while a plain wrapper paints everywhere. The centered logo
+     coloration loop (below) runs while the image is pending and
+     vanishes the same frame the img is marked loaded. */
   .img-frame {
+    position: relative;
     /* Arrival endpoints for framed images (used by img-arrive above):
        washed-out pastel developing into the plain final grade. */
     --wash-from: saturate(0.45) contrast(0.95) brightness(1.18);
@@ -1576,49 +1599,121 @@ body[data-fit] > main > section {
     );
   }
 
-  .img-frame::before {
-    content: "";
-    position: absolute;
-    left: 50%;
-    bottom: 14%;
-    width: 32%;
-    aspect-ratio: 3 / 4;
-    transform: translateX(-50%);
-    background-color: color-mix(in srgb, var(--color-sage) 22%, var(--color-cream));
-    border-radius: 999px 999px 10px 10px;
-  }
-
-  /* Hero frames: no arch placeholder. While pending, the static cream
-     frame (shared gradient) shows alone. */
-  .img-frame-pastel::before {
-    display: none;
-  }
-
   /* Pastel frames develop into the chalky grade instead of neutral.
      One hero size everywhere: capped at 480px wide, scaling down
      proportionally in narrower containers. */
   .img-frame-pastel {
     width: min(30rem, 100%);
     --wash-to: saturate(0.94) contrast(0.97) brightness(1.02);
+    /* Base corner: rounder than the formule cards' photos. */
+    border-radius: 0.75rem;
   }
 
   .img-frame.img-frame-pastel img.img-loaded {
     filter: saturate(0.94) contrast(0.97) brightness(1.02);
   }
 
+  /* Base logo present while pending (under the coloration loop in the
+     motion-safe block below): the lemon-branch mark (inline --logo-mask,
+     no fetch) filled with the ink token at low opacity on every picture
+     surface. Pending-only selectors, so it vanishes the frame the img
+     is marked loaded. Museum frames invert the pairing (cream mark on
+     the ink frame). */
+  .js .img-frame:not(:has(img.img-loaded))::before,
+  .js .museum-frame:has(img:not(.img-loaded))::before,
+  .js .artwall-tile:has(img:not(.img-loaded))::before,
+  .js .livreor-face:has(> img:not(.img-loaded))::before,
+  .js .livreor-photo-wrap:has(img:not(.img-loaded))::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: min(42%, 200px);
+    aspect-ratio: 338 / 341;
+    transform: translate(-50%, -50%);
+    background: var(--color-ink);
+    -webkit-mask-image: var(--logo-mask);
+    mask-image: var(--logo-mask);
+    -webkit-mask-size: contain;
+    mask-size: contain;
+    -webkit-mask-position: center;
+    mask-position: center;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    mask-mode: alpha;
+    opacity: 0.22;
+    pointer-events: none;
+  }
+
   @media (prefers-reduced-motion: no-preference) {
-    .img-frame::before {
+    .js .img-frame:not(:has(img.img-loaded))::before,
+    .js .museum-frame:has(img:not(.img-loaded))::before,
+    .js .artwall-tile:has(img:not(.img-loaded))::before,
+    .js .livreor-face:has(> img:not(.img-loaded))::before,
+    .js .livreor-photo-wrap:has(img:not(.img-loaded))::before {
       animation: img-breathe 3.2s ease-in-out infinite alternate;
     }
 
     @keyframes img-breathe {
       from {
-        transform: translateX(-50%) scale(0.96);
-        opacity: 0.5;
+        transform: translate(-50%, -50%) scale(0.97);
+        opacity: 0.16;
       }
       to {
-        transform: translateX(-50%) scale(1.04);
-        opacity: 0.75;
+        transform: translate(-50%, -50%) scale(1.03);
+        opacity: 0.28;
+      }
+    }
+
+    /* Logo coloration loop while an image is pending, on every picture
+       surface (framed photos, museum frames, wall tiles, book
+       faces/prints): the lemon-branch mark (--logo-mask, inline) is
+       used as a mask, and a sage→gold
+       pigment gradient sweeps through it over the base mark above —
+       the logo colours in, looped. Selector-matching stops the moment initImages marks the
+       img loaded; html.js gates it so no-JS visits never colour over a
+       painted image. Parents clip it (overflow: hidden). */
+    .js .img-frame:not(:has(img.img-loaded))::after,
+    .js .museum-frame:has(img:not(.img-loaded))::after,
+    .js .artwall-tile:has(img:not(.img-loaded))::after,
+    .js .livreor-face:has(> img:not(.img-loaded))::after,
+    .js .livreor-photo-wrap:has(img:not(.img-loaded))::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: min(42%, 200px);
+      aspect-ratio: 338 / 341;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      background: linear-gradient(
+        100deg,
+        transparent 8%,
+        color-mix(in srgb, var(--color-sage) 60%, transparent) 32%,
+        color-mix(in srgb, var(--color-gold) 80%, transparent) 52%,
+        color-mix(in srgb, var(--color-cream) 55%, transparent) 64%,
+        transparent 88%
+      );
+      background-size: 220% 100%;
+      -webkit-mask-image: var(--logo-mask);
+      mask-image: var(--logo-mask);
+      -webkit-mask-size: contain;
+      mask-size: contain;
+      -webkit-mask-position: center;
+      mask-position: center;
+      -webkit-mask-repeat: no-repeat;
+      mask-repeat: no-repeat;
+      mask-mode: alpha;
+      opacity: 0.85;
+      animation: img-color 3s linear infinite;
+    }
+
+    @keyframes img-color {
+      from {
+        background-position: 115% 0;
+      }
+      to {
+        background-position: -15% 0;
       }
     }
   }
@@ -1627,10 +1722,6 @@ body[data-fit] > main > section {
      directly on the page/band behind the frame instead of the gradient. */
   .img-frame:has(img.img-loaded) {
     background: transparent;
-  }
-
-  .img-frame:has(img.img-loaded)::before {
-    display: none;
   }
 
   /* Client-router page transitions: a calm cross-fade, none when the
@@ -1704,20 +1795,37 @@ body[data-fit] > main > section {
 
   /* Once past the content header the landing leaves the document: the
      scrollbar then maps the content alone, so its thumb sits at the top. */
-  body.is-past .artwall-scroll {
+  body.is-past .artwall-scroll,
+  html.wall-past .artwall-scroll {
     display: none;
   }
 
-  .artwall-stage {
-    --artwall-tile: 300px;
-    --artwall-tile-h: 380px;
-    /* The landing wall keeps its light presentation in dark mode: pin the
-       tokens it resolves against (stage, scrim, title, baseline, arrow). */
+  /* Deep-linked #contenu (Accueil) post-load hash changes: hide the wall
+     the same frame (:target is unreliable during initial load, hence
+     the head-script html.wall-past above). artwall-exiting is excluded
+     so the guided exit — which sets the #contenu hash itself — is not
+     cut short; the script still syncs is-past on init. */
+  body:not(.artwall-exiting):has(#contenu:target) .artwall-scroll {
+    display: none;
+  }
+
+  /* The landing wall keeps its light presentation in dark mode: pin the
+     light tokens it resolves against (stage, scrim, title, baseline,
+     arrow) — and, while the wall is up, the fixed header controls
+     floating over it (they sit outside the stage). `is-past` (guided
+     exit done) hands the controls back to the theme tokens. */
+  .artwall-stage,
+  body:not(.is-past):has(.artwall-stage) #controls-cluster {
     --color-cream: #faf7f2;
     --color-ink: #24201d;
     --color-taupe: #655345;
     --color-hairline: #d9d3cc;
     color-scheme: light;
+  }
+
+  .artwall-stage {
+    --artwall-tile: 300px;
+    --artwall-tile-h: 380px;
     color: var(--color-ink);
     position: sticky;
     top: 0;
@@ -1831,6 +1939,8 @@ body[data-fit] > main > section {
 
   .artwall-tile {
     display: block;
+    position: relative;
+    overflow: hidden;
     min-width: 0;
     -webkit-user-select: none;
     user-select: none;
@@ -2032,10 +2142,22 @@ body[data-fit] > main > section {
   /* The recenter button itself is a daisy btn-circle; its skin lives in
      the utilities-layer override block near the top of this file. */
 
-  /* Without JS the track scrolls natively; live mode pans by transform. */
+  /* Without JS (or before the wall script boots) the track scrolls
+     natively on both axes; live mode pans by transform. The height caps
+     the scrollport at the wall's box so vertical native scroll exists in
+     the fallback too — where the parent height is indefinite (preview
+     embed) the percentage resolves to auto and this is a no-op. */
   .museum-viewport {
     position: relative;
-    overflow-x: auto;
+    overflow: auto;
+    height: 100%;
+    /* The native fallback scrolls invisibly: a shown scrollbar would sit
+       right over the bottom of the hang during the boot window. */
+    scrollbar-width: none;
+  }
+
+  .museum-viewport::-webkit-scrollbar {
+    display: none;
   }
 
   .museum-viewport.is-live {
@@ -2198,6 +2320,28 @@ body[data-fit] > main > section {
     transform-origin: 0 0;
   }
 
+  /* Wallpaper pre-JS fallback geometry: scrollport capped like the live
+     height and the track stretched past it, so native scroll has a real
+     vertical range before the wall script boots — at natural heights
+     track and viewport coincide and there is nothing to scroll. */
+  body[data-wallpaper] .museum-viewport:not(.is-live) {
+    height: calc(100vh - 12rem);
+  }
+
+  body[data-wallpaper] .museum-viewport:not(.is-live) .museum-track {
+    min-height: calc(100vh - 4rem);
+  }
+
+  @supports (height: 100svh) {
+    body[data-wallpaper] .museum-viewport:not(.is-live) {
+      height: calc(100svh - 12rem);
+    }
+
+    body[data-wallpaper] .museum-viewport:not(.is-live) .museum-track {
+      min-height: calc(100svh - 4rem);
+    }
+  }
+
   /* Room plaque: the galerie title hangs on the wall like a section sign. */
   .museum-room {
     align-self: center;
@@ -2240,6 +2384,8 @@ body[data-fit] > main > section {
   /* Dark wood frame + cream mount, lifted off the wall by a soft shadow. */
   .museum-frame {
     display: block;
+    position: relative;
+    overflow: hidden;
     border: 0;
     border-radius: 4px;
     background: var(--color-ink);
@@ -2255,6 +2401,17 @@ body[data-fit] > main > section {
 
   .museum-frame:hover {
     transform: translateY(-4px);
+  }
+
+  /* Pending: cream mount area inside the dark frame (the img is
+     transparent until loaded, so the ink frame would otherwise show
+     through the whole interior). */
+  .museum-frame:has(img:not(.img-loaded)) {
+    background-color: var(--color-ink);
+    background-image: linear-gradient(var(--color-cream), var(--color-cream));
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: calc(100% - 20px) calc(100% - 20px);
   }
 
   /* The approached work stays put: a hover lift under the resting cursor
@@ -2865,18 +3022,37 @@ body[data-wallpaper] > footer p {
    it boots — on slow connections that flash of finished drawing was visible.
    The title stays painted (it never changes state). An inline script flags
    <html> before first paint; the island clears the flag after applying its
-   initial state. Noscript overrides to visible instantly, and the fail-open
-   animation reveals the static fallback after 2s if the island never boots.
+   initial state. If the island never boots, that inline script's rescue
+   timer flags trail-failed after 3.5s and the static fallback below
+   takes over — a CSS timer cannot be used here: it races slow boots and
+   flashes the finished pattern before the island undraws it.
    Kept last in the steps block so its higher specificity descends into no
    later steps rule. */
 html[data-trail-waiting] .steps-scene {
   visibility: hidden;
-  animation: steps-failopen 0s linear 2s forwards;
 }
 
-@keyframes steps-failopen {
-  to {
-    visibility: visible;
+html[data-trail-waiting] .steps-trail {
+  --p: 0;
+}
+
+html[data-trail-failed] .steps-scene {
+  visibility: visible;
+}
+
+html[data-trail-failed] .steps-trail {
+  --p: 1;
+}
+
+/* JS + motion-safe: start undrawn (--p: 0) so the gap before arm()
+   never flashes the finished pattern; the island's inline --p (set at
+   init, then scrubbed) overrides this. No-JS/RM keep the --p: 1
+   fallback above. */
+@media (prefers-reduced-motion: no-preference) {
+  .js .steps-trail {
+    --p: 0;
+    --t: 0;
+    --tb: 0;
   }
 }
 

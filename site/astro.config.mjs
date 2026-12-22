@@ -3,21 +3,21 @@ import node from '@astrojs/node';
 import sitemap from '@astrojs/sitemap';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'astro/config';
+import { SLUG_PAIRS } from './src/lib/i18n.ts';
+
+// Wrong-locale slug guesses land on the right page instead of 404.
+// SLUG_PAIRS (src/lib/i18n.ts) is the single source: the language
+// switcher/hreflang translate with it, these redirects carry both ways.
+const slugRedirects = Object.fromEntries(
+  Object.entries(SLUG_PAIRS).flatMap(([fr, en]) => [
+    [`/en/${fr}`, `/en/${en}`],
+    [`/${en}`, `/${fr}`],
+  ]),
+);
 
 export default defineConfig({
   site: 'https://atelierlimoun.fr',
-  // Wrong-locale slug guesses land on the right page instead of 404.
-  // Pairs mirror SLUG_PAIRS in src/lib/i18n.ts — keep both in sync.
-  redirects: {
-    '/en/papeterie': '/en/stationery',
-    '/en/toiles': '/en/paintings',
-    '/en/a-propos': '/en/about',
-    '/en/mentions-legales': '/en/legal-notice',
-    '/stationery': '/papeterie',
-    '/paintings': '/toiles',
-    '/about': '/a-propos',
-    '/legal-notice': '/mentions-legales',
-  },
+  redirects: slugRedirects,
   // Static by default; the draft preview route opts out per-page
   // (`export const prerender = false` in src/pages/preview.astro).
   // Standalone Node serves both the static files and that one SSR route —

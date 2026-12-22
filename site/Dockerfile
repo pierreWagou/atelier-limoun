@@ -1,4 +1,4 @@
-FROM node:22.24.0-bookworm-slim AS build
+FROM node:26.15.0-bookworm-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
@@ -14,7 +14,7 @@ RUN echo "rebuild ${REBUILD_ID}" && npm run build
 # Standalone Node serves the static pages plus the single SSR route
 # (src/pages/preview.astro, `export const prerender = false`). Runtime env
 # (Dokploy): STRAPI_PREVIEW_TOKEN + PREVIEW_SECRET for draft preview.
-FROM node:22.24.0-bookworm-slim AS runtime
+FROM node:26.15.0-bookworm-slim AS runtime
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev

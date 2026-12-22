@@ -75,6 +75,13 @@ test('english pages carry lang, hreflang and a working switcher', async ({ page 
   );
 });
 
+test('wrong-locale slug guesses redirect to the matching page', async ({ page }) => {
+  await page.goto('/en/papeterie');
+  await expect(page).toHaveURL(/\/en\/stationery$/);
+  await page.goto('/stationery');
+  await expect(page).toHaveURL(/\/papeterie$/);
+});
+
 test('legal notice is noindexed when present', async ({ page }) => {
   const response = await page.goto('/mentions-legales');
   test.skip(!response?.ok(), 'no legal page in this seed');

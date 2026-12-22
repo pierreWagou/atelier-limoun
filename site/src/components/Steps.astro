@@ -41,16 +41,18 @@ const trail = steps.length === 4;
     <section aria-label={title} data-service={serviceSlug}>
       {trail ? (
         <>
+          {/* Rescue if the trail module never boots (blocked chunk): reveal
+              the static fallback. A booted island clears trailWaiting first,
+              making this a no-op — unlike a CSS timer, it cannot fire on a
+              slow-but-successful boot. */}
           <script is:inline>
             document.documentElement.dataset.trailWaiting = 'true';
-          </script>
-          <noscript>
-            <style>
-              html[data-trail-waiting] .steps-scene {
-                visibility: visible !important;
+            setTimeout(() => {
+              if (document.documentElement.dataset.trailWaiting) {
+                document.documentElement.dataset.trailFailed = 'true';
               }
-            </style>
-          </noscript>
+            }, 3500);
+          </script>
           <div class="steps-trail" data-steps-trail>
           <div class="steps-track">
             <div class="steps-stage band">

@@ -133,6 +133,10 @@ const fullTitle = title.trim() === siteName ? siteName : `${siteName} • ${titl
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <script is:inline>
       document.documentElement.classList.add('js');
+      // Deep-linked #contenu must paint without the landing wall: stamp
+      // it pre-paint (:target is unreliable during initial load).
+      // Synced on swaps in applyStoredTheme, cleared on wall restore.
+      if (location.hash === '#contenu') document.documentElement.classList.add('wall-past');
       try {
         if (localStorage.getItem('atelier-theme') === 'dark') {
           document.documentElement.dataset.theme = 'atelier-dark';
@@ -209,7 +213,7 @@ const fullTitle = title.trim() === siteName ? siteName : `${siteName} • ${titl
         <button
           id="theme-toggle"
           type="button"
-          class="btn btn-circle btn-ghost border-0 bg-[#faf7f2]/70 text-[#24201d] backdrop-blur-sm"
+          class="btn btn-circle btn-ghost controls-glass"
           aria-pressed="false"
           aria-label={t.themeDark}
         >
@@ -218,7 +222,7 @@ const fullTitle = title.trim() === siteName ? siteName : `${siteName} • ${titl
         </button>
         <details data-lang-switch class="relative">
           <summary
-            class="flex cursor-pointer list-none items-center gap-1.5 rounded-full bg-cream/70 px-2.5 py-1 text-[0.75rem] font-bold uppercase tracking-[0.04em] text-ink backdrop-blur-sm [&::-webkit-details-marker]:hidden"
+            class="controls-glass flex cursor-pointer list-none items-center gap-1.5 rounded-full px-2.5 py-1 text-[0.75rem] font-bold uppercase tracking-[0.04em] [&::-webkit-details-marker]:hidden"
             aria-label={t.language}
             data-lang-summary
           >
@@ -444,6 +448,7 @@ const fullTitle = title.trim() === siteName ? siteName : `${siteName} • ${titl
             delete document.documentElement.dataset.theme;
           }
         } catch {}
+        document.documentElement.classList.toggle('wall-past', location.hash === '#contenu');
         applyThemeState();
         initMurToggle();
       };

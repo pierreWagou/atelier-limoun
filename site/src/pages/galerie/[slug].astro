@@ -1,0 +1,8 @@
+---
+// Legacy per-gallery detail URLs land on the single mosaic. SSR catch-all:
+// config redirects cannot map a dynamic source to a static destination,
+// and enumerating CMS slugs would miss URLs of since-deleted entries.
+export const prerender = false;
+
+return Astro.redirect('/galerie');
+---

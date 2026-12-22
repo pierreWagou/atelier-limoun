@@ -166,7 +166,7 @@ const hasPaintings = sections.some((section) => section.paintings.length > 0);
 }
 
 <script>
-  import { type AnimationPlaybackControls, animate, motionValue } from 'motion';
+  import type { AnimationPlaybackControls, MotionValue } from 'motion';
   import { cameraCenter, flightDuration } from '../lib/gallery';
   import { onPageCleanup, pageSignal } from '../lib/page-lifecycle';
 
@@ -268,7 +268,7 @@ const hasPaintings = sections.some((section) => section.paintings.length > 0);
     // Keep the wall under the viewport: sideways the hang floats on an
     // infinite wallpaper, so a half-screen leash lets a stroll past the last
     // frame reveal more lemons — never a void. Vertically the hang stays
-    // inside one small, symmetric viewport rim. Native scroll stays pinned
+    // inside the free zone between the fixed bars (see apply). Native scroll stays pinned
     // at zero (a focus/tab scrollIntoView would otherwise shift the wall
     // under the transform's feet); the camera owns positioning exclusively.
     // Raw camera write (no clamp, no layout reads): flight frames use this
@@ -298,16 +298,21 @@ const hasPaintings = sections.some((section) => section.paintings.length > 0);
       // overview/reset/flights, never to the per-frame clamp — otherwise a
       // stroll that fits its zone would feel nailed down.
       tx = Math.min(lx, Math.max(vw - sw - lx, tx));
-      // When the span fits, keep its edges equally inset from the viewport.
-      // Taller hangs/deep zoom keep the content-box leash so a void never
-      // shows.
+      // Vertical pan lives in the free zone between the fixed bars
+      // (zoneTop/zoneBottom, zeroed while focused): frames rest against
+      // the bars, never sliced behind their scrims. When the span fits
+      // the zone, its edges stay RIM-inset from the bars; zoomed past
+      // the zone the content-box leash shifts by the same zones, so
+      // every edge stays reachable without crossing under a bar.
+      const freeH = vh - zoneTop - zoneBottom;
       const { top: spanTop, bottom: spanBottom } = spanBox();
-      if (spanTop <= spanBottom && (spanBottom - spanTop) * scale + RIM * 2 <= vh) {
-        ty = Math.min(vh - RIM - spanBottom * scale, Math.max(RIM - spanTop * scale, ty));
+      if (spanTop <= spanBottom && (spanBottom - spanTop) * scale + RIM * 2 <= freeH) {
+        ty = Math.min(
+          vh - zoneBottom - RIM - spanBottom * scale,
+          Math.max(zoneTop + RIM - spanTop * scale, ty),
+        );
       } else {
-        // Span overflows the viewport: contain the content box so no
-        // void ever shows.
-        ty = Math.min(0, Math.max(vh - sh, ty));
+        ty = Math.min(zoneTop, Math.max(vh - zoneBottom - sh, ty));
       }
       writeCamera();
     };
@@ -330,20 +335,41 @@ const hasPaintings = sections.some((section) => section.paintings.length > 0);
     let flightToken = 0;
     let flightControls: Array<{ stop: () => void }> = [];
     let overlapUnsub: (() => void) | null = null;
-    const flightCx = motionValue(0);
-    const flightCy = motionValue(0);
-    const flightLogScale = motionValue(0);
+    // Motion loads lazily in the background: the pan/zoom handlers below
+    // must register as soon as this small chunk runs, not after the 80KB
+    // motion chunk arrives. Flights degrade to an instant landing until
+    // the library is in (preloaded at init; see loadMotion call below).
+    type MotionLib = typeof import('motion');
+    let motionLib: MotionLib | null = null;
+    let motionPromise: Promise<MotionLib> | null = null;
+    const loadMotion = () => {
+      motionPromise ??= import('motion').then((lib) => {
+        motionLib = lib;
+        return lib;
+      });
+      return motionPromise;
+    };
+    let flightCx: MotionValue<number> | null = null;
+    let flightCy: MotionValue<number> | null = null;
+    let flightLogScale: MotionValue<number> | null = null;
     let flightVw = 0;
     let flightVh = 0;
     const paintFlight = () => {
+      if (!flightCx || !flightCy || !flightLogScale) return;
       scale = Math.exp(flightLogScale.get());
       tx = flightVw / 2 - flightCx.get() * scale;
       ty = flightVh / 2 - flightCy.get() * scale;
       writeCamera();
     };
-    flightCx.on('change', paintFlight);
-    flightCy.on('change', paintFlight);
-    flightLogScale.on('change', paintFlight);
+    const ensureFlightValues = () => {
+      if (flightCx || !motionLib) return;
+      flightCx = motionLib.motionValue(0);
+      flightCy = motionLib.motionValue(0);
+      flightLogScale = motionLib.motionValue(0);
+      flightCx.on('change', paintFlight);
+      flightCy.on('change', paintFlight);
+      flightLogScale.on('change', paintFlight);
+    };
     const cancelFlight = () => {
       for (const controls of flightControls) controls.stop();
       flightControls = [];
@@ -361,17 +387,20 @@ const hasPaintings = sections.some((section) => section.paintings.length > 0);
       const toCentre = cameraCenter(to, flightVw, flightVh);
       // Capture velocity before stop/reset zeroes the spring state.
       const vel = {
-        cx: flightCx.getVelocity(),
-        cy: flightCy.getVelocity(),
-        logScale: flightLogScale.getVelocity(),
+        cx: flightCx?.getVelocity() ?? 0,
+        cy: flightCy?.getVelocity() ?? 0,
+        logScale: flightLogScale?.getVelocity() ?? 0,
       };
       const hadFlight = flightControls.length > 0;
       cancelFlight();
       const token = flightToken;
-      if (reduce || dur === 0) {
-        flightCx.set(toCentre.cx);
-        flightCy.set(toCentre.cy);
-        flightLogScale.set(Math.log(to.scale));
+      if (reduce || dur === 0 || !motionLib) {
+        // Instant path (reduced motion, zero duration, or motion still
+        // loading): sync the values if they exist, land, done.
+        if (!motionLib) void loadMotion();
+        flightCx?.set(toCentre.cx);
+        flightCy?.set(toCentre.cy);
+        flightLogScale?.set(Math.log(to.scale));
         scale = to.scale;
         tx = to.tx;
         ty = to.ty;
@@ -379,15 +408,23 @@ const hasPaintings = sections.some((section) => section.paintings.length > 0);
         onDone?.();
         return;
       }
+      ensureFlightValues();
+      if (!flightCx || !flightCy || !flightLogScale) return;
+      const mvCx = flightCx;
+      const mvCy = flightCy;
+      const mvLog = flightLogScale;
       const ms = dur ?? flightDuration(from, to, flightVw, flightVh);
-      flightCx.set(fromCentre.cx);
-      flightCy.set(fromCentre.cy);
-      flightLogScale.set(Math.log(from.scale));
+      mvCx.set(fromCentre.cx);
+      mvCy.set(fromCentre.cy);
+      mvLog.set(Math.log(from.scale));
       const spring = { type: 'spring', duration: ms / 1000, bounce: 0 } as const;
       const controls = [
-        animate(flightCx, toCentre.cx, { ...spring, velocity: hadFlight ? vel.cx : 0 }),
-        animate(flightCy, toCentre.cy, { ...spring, velocity: hadFlight ? vel.cy : 0 }),
-        animate(flightLogScale, Math.log(to.scale), { ...spring, velocity: hadFlight ? vel.logScale : 0 }),
+        motionLib.animate(mvCx, toCentre.cx, { ...spring, velocity: hadFlight ? vel.cx : 0 }),
+        motionLib.animate(mvCy, toCentre.cy, { ...spring, velocity: hadFlight ? vel.cy : 0 }),
+        motionLib.animate(mvLog, Math.log(to.scale), {
+          ...spring,
+          velocity: hadFlight ? vel.logScale : 0,
+        }),
       ];
       flightControls = controls;
       // Deferred chrome restore (unzoom) overlaps the flight tail: fire
@@ -409,8 +446,8 @@ const hasPaintings = sections.some((section) => section.paintings.length > 0);
         const fromLog = Math.log(from.scale);
         const deltaLog = Math.log(to.scale) - fromLog;
         if (Math.abs(deltaLog) > 1e-6) {
-          overlapUnsub = flightLogScale.on('change', () => {
-            if ((flightLogScale.get() - fromLog) / deltaLog >= 0.5) fireDone();
+          overlapUnsub = mvLog.on('change', () => {
+            if ((mvLog.get() - fromLog) / deltaLog >= 0.5) fireDone();
           });
         }
       }
@@ -513,8 +550,13 @@ const hasPaintings = sections.some((section) => section.paintings.length > 0);
           el.style.transform = slideOutFor(el);
           el.style.visibility = 'hidden';
           el.style.pointerEvents = 'none';
+        } else if (!motionLib) {
+          // Motion still loading: jump to the collapsed end state.
+          el.style.transform = slideOutFor(el);
+          el.style.visibility = 'hidden';
+          el.style.pointerEvents = 'none';
         } else {
-          const controls = animate(
+          const controls = motionLib.animate(
             el,
             { y: el.tagName === 'HEADER' ? '-100%' : '100%' },
             { duration: 0.35, ease: CHROME_EASE },
@@ -541,10 +583,10 @@ const hasPaintings = sections.some((section) => section.paintings.length > 0);
         el.inert = false;
         el.style.visibility = '';
         el.style.pointerEvents = '';
-        if (reduced) {
+        if (reduced || !motionLib) {
           el.style.transform = '';
         } else {
-          const controls = animate(el, { y: '0%' }, { duration: 0.35, ease: CHROME_EASE });
+          const controls = motionLib.animate(el, { y: '0%' }, { duration: 0.35, ease: CHROME_EASE });
           chromeControls.push(controls);
           controls.then(() => {
             if (chromeCollapsed || !chromeControls.includes(controls)) return;
@@ -872,6 +914,9 @@ const hasPaintings = sections.some((section) => section.paintings.length > 0);
     }
     // Spawn in the middle of the hang: paintings spread left and right.
     refit();
+    // Handlers are live now; fetch motion in the background so the first
+    // camera flight usually finds it ready.
+    void loadMotion();
     }
   };
   initMuseumWalls();

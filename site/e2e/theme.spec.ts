@@ -43,7 +43,7 @@ test('toggle switches theme and persists across reload', async ({ page }) => {
   await expect(page.locator('html')).not.toHaveAttribute('data-theme', 'atelier-dark');
 });
 
-test('toggle colours stay pinned across themes', async ({ page }) => {
+test('toggle colours follow the theme tokens (frosted glass)', async ({ page }) => {
   await page.goto('/toiles');
   const light = await page.locator('#theme-toggle').evaluate((el) => {
     const style = getComputedStyle(el);
@@ -56,13 +56,13 @@ test('toggle colours stay pinned across themes', async ({ page }) => {
     const style = getComputedStyle(el);
     return { color: style.color, background: style.backgroundColor };
   });
-  // Pinned hex (not theme tokens): identical pill + icon in both themes.
-  // The two values are compared within the same browser run, so exact
-  // equality is serialization-safe (unlike cross-version oklab strings).
+  // .controls-glass resolves cream/ink tokens: light pill + dark icon by
+  // day, dark pill + light icon by night, both at 40% frosted alpha.
   expect(light.color).toBe('rgb(36, 32, 29)');
-  expect(dark.color).toBe('rgb(36, 32, 29)');
-  expect(dark.background).toBe(light.background);
-  expect(dark.background.trim()).toMatch(/0\.7\)$/);
+  expect(dark.color).toBe('rgb(243, 237, 228)');
+  expect(dark.background).not.toBe(light.background);
+  expect(light.background.trim()).toMatch(/\/ 0\.4\)$/);
+  expect(dark.background.trim()).toMatch(/\/ 0\.4\)$/);
 });
 
 test('controls cluster auto-hides on scroll down at any width', async ({ page }) => {

@@ -8,9 +8,9 @@ const routes = [
   '/contact',
   '/a-propos',
   '/galerie',
-  // Legacy detail URLs are gone (single mosaic): the branded 404 must
-  // still lay out cleanly.
-  '/galerie/exemple-de-galerie',
+  // Unknown URLs 404 (legacy /galerie/<slug> now redirects to the mosaic):
+  // the branded 404 must still lay out cleanly.
+  '/page-inexistante',
 ];
 
 const keyTargets = [

@@ -15,6 +15,8 @@ export interface Painting {
   type?: 'live' | 'atelier';
   /** Linked to a wedding; the wall camera anchors its spawn view on these. */
   wedding?: boolean;
+  /** Linked wedding's date (MM/YY as entered); drives recency ordering. */
+  weddingDate?: string;
   width?: number;
   height?: number;
 }
@@ -147,36 +149,75 @@ export function paintingsFromPaintings(
         ...(entryDate ? { date: entryDate } : {}),
         ...(entryType ? { type: entryType } : {}),
         ...(entry.wedding ? { wedding: true } : {}),
+        ...(entry.wedding?.date?.trim() ? { weddingDate: entry.wedding.date.trim() } : {}),
       },
     ];
   });
 }
 
-// /galerie wall: Gallery-entry rooms first, then the Painting room. A
-// painting whose image already hangs in an entry room (same src) is
-// skipped, so a picture placed in both appears once, in the entry room.
+// Wedding recency for ordering the centred block: CMS wedding dates
+// arrive as MM/YY (occasionally ISO); anything else counts as oldest.
+function weddingTime(painting: Painting): number {
+  const value = painting.weddingDate?.trim();
+  if (!value) return -Infinity;
+  const iso = /^(\d{4})-(\d{2})/.exec(value);
+  if (iso) return Number(iso[1]) * 12 + Number(iso[2]);
+  const yearOnly = /^(\d{4})$/.exec(value);
+  if (yearOnly) return Number(yearOnly[1]) * 12;
+  const monthYear = /^(\d{2})\/(\d{2})$/.exec(value);
+  if (monthYear) return (2000 + Number(monthYear[2])) * 12 + Number(monthYear[1]);
+  return -Infinity;
+}
+
+// /galerie wall: one flattened hang. A Painting entry whose image already
+// hangs in a gallery entry (same src) merges onto that copy (entry
+// title/description and wedding flags win) instead of duplicating it.
+// Wedding-linked paintings form the centred block, most recent at the
+// exact centre with the rest alternating right/left by recency;
+// unlinked paintings split evenly around the block. Input order is
+// otherwise preserved — CMS order carries no meaning here.
 export function galleryWallRooms(galleries: StrapiEntity[], paintings: Painting[] = []): Room[] {
-  const rooms = roomsFromGalleries(galleries);
-  const seen = new Set(rooms.flatMap((room) => room.paintings.map((painting) => painting.src)));
-  const fresh = (list: Painting[]) =>
-    list.filter((painting) => {
-      if (seen.has(painting.src)) return false;
+  const galleryPaintings = roomsFromGalleries(galleries).flatMap((room) => room.paintings);
+  const bySrc = new Map(galleryPaintings.map((painting) => [painting.src, painting]));
+  const seen = new Set<string>();
+  const fresh: Painting[] = [];
+  for (const painting of paintings) {
+    const existing = bySrc.get(painting.src);
+    if (existing) {
+      existing.title = painting.title;
+      existing.alt = painting.alt;
+      if (painting.description) existing.description = painting.description;
+      if (painting.date && !existing.date) existing.date = painting.date;
+      if (painting.type && !existing.type) existing.type = painting.type;
+      if (painting.wedding) existing.wedding = true;
+      if (painting.weddingDate && !existing.weddingDate)
+        existing.weddingDate = painting.weddingDate;
+    } else if (!seen.has(painting.src)) {
       seen.add(painting.src);
-      return true;
-    });
-  // Centre the wedding-linked paintings in the room: unlinked ones split
-  // evenly around the linked block (relative order preserved within each).
-  const linkedPaintings = paintings.filter((painting) => painting.wedding);
-  const unlinkedPaintings = paintings.filter((painting) => !painting.wedding);
-  const unlinkedBefore = unlinkedPaintings.slice(0, Math.floor(unlinkedPaintings.length / 2));
-  const orderedPaintings = [
-    ...unlinkedBefore,
-    ...linkedPaintings,
-    ...unlinkedPaintings.slice(unlinkedBefore.length),
+      fresh.push(painting);
+    }
+  }
+  const all = [...galleryPaintings, ...fresh];
+  if (all.length === 0) return [];
+  const linked = all
+    .filter((painting) => painting.wedding)
+    .sort((a, b) => weddingTime(b) - weddingTime(a) || a.title.localeCompare(b.title));
+  if (linked.length === 0) return [{ paintings: all }];
+  const unlinked = all.filter((painting) => !painting.wedding);
+  const [mostRecent, ...rest] = linked;
+  const right: Painting[] = [];
+  const left: Painting[] = [];
+  rest.forEach((painting, index) => {
+    if (index % 2 === 0) right.push(painting);
+    else left.push(painting);
+  });
+  const block = [...left.reverse(), mostRecent, ...right];
+  const unlinkedBefore = unlinked.slice(0, Math.floor(unlinked.length / 2));
+  return [
+    {
+      paintings: [...unlinkedBefore, ...block, ...unlinked.slice(unlinkedBefore.length)],
+    },
   ];
-  const paintingHang = fresh(orderedPaintings);
-  if (paintingHang.length > 0) rooms.push({ title: 'Peintures', paintings: paintingHang });
-  return rooms;
 }
 
 // Canonical stationery piece order within a wedding.

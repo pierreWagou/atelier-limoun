@@ -493,11 +493,23 @@ const hasPaintings = sections.some((section) => section.paintings.length > 0);
       if (!Number.isFinite(top)) top = 0;
       if (w * s <= vw && h * s <= freeH)
         return { scale: s, tx: (vw - w * s) / 2, ty: edge + (freeH - edge - h * s) / 2 };
-      // Wedding-linked paintings anchor the spawn view when there are any;
+      // Wedding-linked paintings anchor the spawn view when there are any
+      // (the one closest to the hang centre — the most recent wedding);
       // otherwise the median piece overall keeps the historical centre.
       const linked = pieces.filter((piece) => piece instanceof HTMLElement && piece.dataset.wedding !== undefined);
       const pool = linked.length > 0 ? linked : pieces;
-      const mid = pool[Math.floor(pool.length / 2)];
+      let mid = pool[Math.floor(pool.length / 2)];
+      if (linked.length > 0) {
+        let best = Infinity;
+        for (const piece of linked) {
+          if (!(piece instanceof HTMLElement)) continue;
+          const distance = Math.abs(piece.offsetLeft + piece.offsetWidth / 2 - w / 2);
+          if (distance < best) {
+            best = distance;
+            mid = piece;
+          }
+        }
+      }
       if (mid instanceof HTMLElement) {
         const cx = mid.offsetLeft + mid.offsetWidth / 2;
         return { scale: s, tx: vw / 2 - cx * s, ty: edge - top * s };

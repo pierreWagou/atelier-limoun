@@ -1804,8 +1804,11 @@ body[data-fit] > main > section {
      the same frame (:target is unreliable during initial load, hence
      the head-script html.wall-past above). artwall-exiting is excluded
      so the guided exit — which sets the #contenu hash itself — is not
-     cut short; the script still syncs is-past on init. */
-  body:not(.artwall-exiting):has(#contenu:target) .artwall-scroll {
+     cut short; wall-up is excluded because the logo restore sets #mur
+     via replaceState, which does not update :target — a stale #contenu
+     target must not keep a restored wall hidden. The script still syncs
+     is-past on init. */
+  body:not(.artwall-exiting):not(.wall-up):has(#contenu:target) .artwall-scroll {
     display: none;
   }
 

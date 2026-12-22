@@ -13,7 +13,7 @@
     "title": {
       "type": "string",
       "required": true,
-      "description": "Nom de l'entrée, affiché sur la mosaïque et en titre de sa page.",
+      "description": "Nom de l'entrée, affiché en titre de sa salle sur la mosaïque.",
       "pluginOptions": {
         "i18n": {
           "localized": true
@@ -24,7 +24,7 @@
       "type": "uid",
       "targetField": "title",
       "required": true,
-      "description": "Adresse de la page (…/galerie/mon-titre). Ne plus modifier après publication : casserait les liens et le référencement.",
+      "description": "Identifiant interne de l'entrée. La galerie publique est une mosaïque unique (/galerie) : il n'y a pas de page par entrée, et les anciennes adresses …/galerie/mon-titre redirigent vers la mosaïque.",
       "pluginOptions": {
         "i18n": {
           "localized": true
@@ -43,13 +43,13 @@
     "coverImage": {
       "type": "media",
       "allowedTypes": ["images"],
-      "description": "Image principale (mosaïque et haut de la page). Paysage de préférence, nette, 1200 px minimum."
+      "description": "Première photo accrochée dans la mosaïque. Paysage de préférence, nette, 1200 px minimum."
     },
     "gallery": {
       "type": "media",
       "multiple": true,
       "allowedTypes": ["images"],
-      "description": "Photos supplémentaires affichées sur la page (plusieurs possibles)."
+      "description": "Photos supplémentaires accrochées dans la mosaïque (plusieurs possibles)."
     },
     "order": {
       "type": "integer",

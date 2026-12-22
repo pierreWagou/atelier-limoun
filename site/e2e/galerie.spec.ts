@@ -97,7 +97,13 @@ test('focusing a painting collapses header and footer, reset restores them', asy
   await expect(footer).toBeVisible();
 });
 
-test('legacy galerie detail URLs 404', async ({ page }) => {
+test('legacy galerie detail URLs redirect to the mosaic', async ({ page }) => {
   await page.goto('/galerie/exemple-de-galerie');
-  await expect(page.getByRole('heading', { level: 1, name: '404' })).toBeVisible();
+  await expect(page).toHaveURL(/\/galerie$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Galerie' })).toBeVisible();
+});
+
+test('legacy English galerie detail URLs redirect to the English mosaic', async ({ page }) => {
+  await page.goto('/en/galerie/sample-gallery');
+  await expect(page).toHaveURL(/\/en\/galerie$/);
 });

@@ -10,7 +10,8 @@ export function contentPathname(uid: string, slug: string | null): string | null
     case 'api::page.page':
       return slug ? `/${slug}` : null;
     case 'api::gallery.gallery':
-      return slug ? `/galerie/${slug}` : null;
+      // Gallery entries hang on the single /galerie mosaic — no per-entry page.
+      return '/galerie';
     case 'api::service.service':
       return slug ? `/${slug}` : null;
     default:

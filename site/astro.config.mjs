@@ -6,6 +6,18 @@ import { defineConfig } from 'astro/config';
 
 export default defineConfig({
   site: 'https://atelierlimoun.fr',
+  // Wrong-locale slug guesses land on the right page instead of 404.
+  // Pairs mirror SLUG_PAIRS in src/lib/i18n.ts — keep both in sync.
+  redirects: {
+    '/en/papeterie': '/en/stationery',
+    '/en/toiles': '/en/paintings',
+    '/en/a-propos': '/en/about',
+    '/en/mentions-legales': '/en/legal-notice',
+    '/stationery': '/papeterie',
+    '/paintings': '/toiles',
+    '/about': '/a-propos',
+    '/legal-notice': '/mentions-legales',
+  },
   // Static by default; the draft preview route opts out per-page
   // (`export const prerender = false` in src/pages/preview.astro).
   // Standalone Node serves both the static files and that one SSR route —

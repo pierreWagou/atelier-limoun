@@ -1,7 +1,7 @@
 ---
 import type { Painting } from '../lib/gallery';
 import { localeOf, stringsFor } from '../lib/i18n';
-import { type FolderFile, mediaUrl, type StrapiImage, type StrapiTestimonial } from '../lib/strapi';
+import { type FolderFile, mediaAlt, mediaUrl, type StrapiImage, type StrapiTestimonial } from '../lib/strapi';
 
 const t = stringsFor(localeOf(Astro.currentLocale));
 
@@ -20,8 +20,8 @@ const { testimonials, title, coverFront, coverBack, fallbackPaintings = [] } = A
 // cycled by position so every spread hangs something.
 const photoFor = (image: StrapiImage | null | undefined, i: number) => {
   const direct = image ? mediaUrl(image) : undefined;
-  if (direct) return { src: direct, alt: image?.alternativeText ?? '' };
   const fb = fallbackPaintings.length > 0 ? fallbackPaintings[i % fallbackPaintings.length] : undefined;
+  if (direct) return { src: direct, alt: mediaAlt(image, fb?.title || t.testimonialPhoto) };
   if (fb) return { src: fb.src, alt: fb.title };
   return null;
 };

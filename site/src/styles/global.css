@@ -856,8 +856,9 @@ body[data-fit] > main > section {
 
   /* Animated deploy/collapse for native <details> accordions (the
      practical-details rows): height interpolates to/from auto where
-     ::details-content + interpolate-size are supported; elsewhere
-     the native instant snap remains. Reduced-motion always snaps. */
+     ::details-content + interpolate-size are supported (Chromium);
+     elsewhere details-accordion.ts animates explicit heights.
+     Reduced-motion and no-JS always snap. */
   @media (prefers-reduced-motion: no-preference) {
     :root {
       interpolate-size: allow-keywords;
@@ -875,6 +876,12 @@ body[data-fit] > main > section {
     details[open]::details-content {
       content-visibility: visible;
       height: auto;
+    }
+
+    /* The JS fallback removes [open] only when its closing height
+       animation ends; reset the chevron at animation start instead. */
+    details[data-details-accordion].is-closing .details-chevron {
+      rotate: 0deg;
     }
   }
 
@@ -1523,6 +1530,7 @@ body[data-fit] > main > section {
   /* Alt text never paints while an image loads (reduced-motion/no-JS
      included): transparent text colour hides the fallback rendering,
      while the alt attribute stays in the DOM for assistive tech. */
+  /* biome-ignore lint/style/noDescendingSpecificity: .content img above sets margin only; this rule sets color, so the lower specificity cannot lose a cascade fight */
   img {
     color: transparent;
   }

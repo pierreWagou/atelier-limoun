@@ -82,7 +82,7 @@ const trail = steps.length === 4;
           <h2 class="section-title mb-10 text-[2.25rem] md:text-[3rem] leading-[1.05]">{title}</h2>
           <div class="m-0 p-0 list-none mx-auto max-w-[44rem]">
             {steps.map((step) => (
-              <details class="collapse collapse-arrow border-b border-hairline rounded-none bg-transparent px-0" name="fonctionnement">
+              <details class="collapse collapse-arrow border-b border-hairline rounded-none bg-transparent px-0" name="fonctionnement" data-details-accordion>
                 <summary class="collapse-title px-0 py-3 text-[0.875rem] md:text-base list-none [&::-webkit-details-marker]:hidden">
                   <strong>{step.title}</strong>
                 </summary>
@@ -101,8 +101,11 @@ const trail = steps.length === 4;
 }
 
 <script>
+  import { initDetailsAccordions } from './details-accordion';
   import { initStepsTrail } from './steps-trail';
 
   initStepsTrail();
+  initDetailsAccordions();
   document.addEventListener('astro:after-swap', initStepsTrail);
+  document.addEventListener('astro:after-swap', initDetailsAccordions);
 </script>

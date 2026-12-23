@@ -1,6 +1,6 @@
 ---
 import { localeOf, localePath } from '../lib/i18n';
-import { mediaUrl, type StrapiService, srcSetFor } from '../lib/strapi';
+import { mediaAlt, mediaUrl, type StrapiService, srcSetFor } from '../lib/strapi';
 
 const locale = localeOf(Astro.currentLocale);
 
@@ -23,7 +23,7 @@ const cardTitle = service.cardTitle || service.navLabel || service.title;
       {
         cover ? (
           <span class="img-frame relative block aspect-[4/3] overflow-hidden rounded">
-            <img src={cover} srcset={coverSrcset} sizes="(min-width: 1024px) 25vw, 80vw" width={service.heroImage?.width} height={service.heroImage?.height} alt={service.title ?? ''} loading="lazy" class="absolute inset-0 h-full w-full object-cover" />
+            <img src={cover} srcset={coverSrcset} sizes="(min-width: 1024px) 25vw, 80vw" width={service.heroImage?.width} height={service.heroImage?.height} alt={mediaAlt(service.heroImage, service.title ?? '')} loading="lazy" class="absolute inset-0 h-full w-full object-cover" />
           </span>
         ) : (
           <span class="block w-full aspect-[4/3] object-cover rounded bg-hairline" aria-hidden="true" />

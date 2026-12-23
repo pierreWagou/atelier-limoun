@@ -1,6 +1,6 @@
 ---
 import { renderCmsContent } from '../lib/markdown';
-import { mediaUrl, type StrapiDetail, type StrapiFormule } from '../lib/strapi';
+import { mediaAlt, mediaUrl, type StrapiDetail, type StrapiFormule } from '../lib/strapi';
 
 interface Props {
   formules: StrapiFormule[];
@@ -49,7 +49,7 @@ const { formules, formulesTitle, pricePrefix, includesLabel, details, detailsTit
                     <span class="img-frame offres-row-media relative block aspect-[4/3] overflow-hidden rounded mb-4">
                       <img
                         src={cover}
-                        alt={formule.name ?? ''}
+                        alt={mediaAlt(formule.image, formule.name ?? '')}
                         loading="lazy"
                         decoding="async"
                         class="absolute inset-0 h-full w-full object-cover"
@@ -88,13 +88,13 @@ const { formules, formulesTitle, pricePrefix, includesLabel, details, detailsTit
                 chevrons directly on the sage band, like Steps. */}
             <div class="m-0 p-0 list-none mx-auto max-w-[44rem]">
               {details.map((detail) => (
-                <details class="py-3 border-b border-hairline group" name="details">
+                <details class="py-3 border-b border-hairline group" name="details" data-details-accordion>
                   <summary class="flex justify-between items-baseline gap-4 cursor-pointer list-none [&::-webkit-details-marker]:hidden">
                     <span class="text-[0.875rem] md:text-base font-bold uppercase text-cream dark:text-ink">
                       {detail.title}
                     </span>
                     <span
-                      class="inline-block text-[1.4rem] leading-none text-cream dark:text-ink transition-transform group-open:rotate-90"
+                      class="details-chevron inline-block text-[1.4rem] leading-none text-cream dark:text-ink transition-transform group-open:rotate-90"
                       aria-hidden="true"
                     >
                       ›
@@ -115,3 +115,10 @@ const { formules, formulesTitle, pricePrefix, includesLabel, details, detailsTit
     </section>
   )
 }
+
+<script>
+  import { initDetailsAccordions } from './details-accordion';
+
+  initDetailsAccordions();
+  document.addEventListener('astro:after-swap', initDetailsAccordions);
+</script>

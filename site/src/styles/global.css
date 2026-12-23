@@ -1530,6 +1530,7 @@ body[data-fit] > main > section {
   /* Alt text never paints while an image loads (reduced-motion/no-JS
      included): transparent text colour hides the fallback rendering,
      while the alt attribute stays in the DOM for assistive tech. */
+  /* biome-ignore lint/style/noDescendingSpecificity: .content img above sets margin only; this rule sets color, so the lower specificity cannot lose a cascade fight */
   img {
     color: transparent;
   }

@@ -4,7 +4,7 @@ import { type Painting, roomsFromGalleries } from '../lib/gallery';
 import { type Locale, localeOf, localePath, stringsFor } from '../lib/i18n';
 import { renderCmsContent } from '../lib/markdown';
 import { excerptOf } from '../lib/seo';
-import { mediaUrl, type StrapiEntity, type StrapiService, srcSetFor } from '../lib/strapi';
+import { mediaAlt, mediaUrl, type StrapiEntity, type StrapiService, srcSetFor } from '../lib/strapi';
 import Carousel from './Carousel.astro';
 import CtaContact from './CtaContact.astro';
 import HeroImage from './HeroImage.astro';
@@ -90,7 +90,7 @@ const paintings: Painting[] =
             <HeroImage
               eager
               src={hero}
-              alt={service.title ?? ''}
+              alt={mediaAlt(service.heroImage, service.title ?? '')}
               width={service.heroImage?.width}
               height={service.heroImage?.height}
               srcset={srcSetFor(service.heroImage)}

@@ -78,16 +78,24 @@ const copies = [0, 1, 2, 3, 4, 5, 6, 7, 8];
                 tabindex="-1"
                 class:list={['artwall-tile', pattern[i % pattern.length]]}
               >
-                <img
-                  src={image.src}
-                  srcset={image.srcset}
-                  sizes="(min-width: 1024px) 25vw, 50vw"
-                  alt=""
-                  draggable="false"
-                  loading={copy === 4 && i === 0 ? 'eager' : 'lazy'}
-                  fetchpriority={copy === 4 && i === 0 ? 'high' : undefined}
-                  class="artwall-img"
-                />
+                {copy === 4 ? (
+                  <img
+                    src={image.src}
+                    srcset={image.srcset}
+                    sizes="(min-width: 1024px) 25vw, 50vw"
+                    alt={image.alt?.trim() || title}
+                    draggable="false"
+                    loading={i === 0 ? 'eager' : 'lazy'}
+                    fetchpriority={i === 0 ? 'high' : undefined}
+                    class="artwall-img"
+                  />
+                ) : (
+                  <span
+                    role="presentation"
+                    class="artwall-img"
+                    style={`background-image:url("${image.src}");background-size:cover;background-position:center`}
+                  />
+                )}
               </a>
             ))}
           </div>

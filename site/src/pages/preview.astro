@@ -292,7 +292,7 @@ const pageHero = page ? (mediaUrl(page.heroImage) ?? undefined) : undefined;
       )}
       <section class="band bg-gold text-ink dark:text-cream px-[calc(50vw_-_50%)] pt-12 pb-14 md:grid md:grid-cols-[30rem_minmax(0,1fr)] md:items-center md:gap-8" aria-label={page.title ?? 'Page'}>
         {pageHero && (
-          <HeroImage src={pageHero} alt="" class="hidden aspect-[4/3] md:block" />
+          <HeroImage src={pageHero} alt={mediaAlt(page.heroImage, page.title ?? '')} class="hidden aspect-[4/3] md:block" />
         )}
         {page.content && (
           <div class="content text-[0.6875rem] md:text-base leading-[1.4]" set:html={renderCmsContent(page.content)} />

@@ -67,7 +67,7 @@ const hero = page ? (mediaUrl(page.heroImage) ?? undefined) : undefined;
         {hero && (
           <HeroImage
             src={hero}
-            alt=""
+            alt={mediaAlt(page?.heroImage, page?.title ?? '')}
             width={page?.heroImage?.width}
             height={page?.heroImage?.height}
             srcset={srcSetFor(page?.heroImage)}

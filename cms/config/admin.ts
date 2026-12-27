@@ -11,7 +11,7 @@ const PREVIEWABLE_UIDS = [
 ];
 
 const config = ({ env }: Core.Config.Shared.ConfigParams): Core.Config.Admin => {
-  const clientUrl = env('CLIENT_URL', 'http://localhost:4321');
+  const clientUrl = env('CLIENT_URL', 'https://atelierlimoun.localhost');
   const previewSecret = env('PREVIEW_SECRET', '');
   // Non-null assertions with justification (not throwing helpers): Strapi
   // loads this config at Docker build time, where secrets are correctly

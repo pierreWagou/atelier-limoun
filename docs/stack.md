@@ -48,13 +48,13 @@ graph TD
 
 - Publishing fires the CMS publish-event subscriber (`POST SITE_REBUILD_URL`); a fresh CMS deploy announces its `BUILD_SHA` the same way. Both dispatch `build-site.yml` via `workflow_dispatch` with the matching `ref`.
 - The build bakes the **live** CMS, so schema changes ship in two waves: CMS live first (new types + public grants), verify the endpoint, then rebuild the site.
-- Local dev runs both live: Strapi on `:1337`, Astro dev on `:4321` (`mise run dev` → process-compose processes `cms`, `site`, `tests`, `types-site`, `types-cms`, `docs`).
+- Local dev runs both live behind Portless: site at `https://atelierlimoun.localhost`, Strapi at `https://atelierlimoun-cms.localhost` (`mise run dev` → process-compose processes `cms`, `site`, `types-site`, `types-cms`, `docs`; `PORTLESS=0` falls back to direct `:1337`/`:4321`).
 
 ## Environments
 
 |  | Local | Staging | Production |
 |---|---|---|---|
-| CMS | `localhost:1337`, sqlite, demo seed or pulled copy | `staging-cms.*`, own throwaway DB | `cms.atelierlimoun.fr`, Postgres, owner-edited |
+| CMS | `atelierlimoun-cms.localhost` (Portless; direct `:1337` under it), sqlite, demo seed or pulled copy | `staging-cms.*`, own throwaway DB | `cms.atelierlimoun.fr`, Postgres, owner-edited |
 | Site builds against | local CMS (or prod URL override in `site/.env`) | staging CMS (nightly prod copy) | prod CMS |
 | Branch | — | `staging` (auto-deploy, images `:latest`) | `main` (auto-deploy, images `:release`) |
 

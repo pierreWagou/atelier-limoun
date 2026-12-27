@@ -16,7 +16,7 @@ deploy.atelierlimoun.fr     → Dokploy dashboard
 
 |  | Local | Staging | Production |
 |---|---|---|---|
-| CMS | `localhost:1337`, sqlite, demo seed or pulled copy | `staging-cms.*`, own throwaway DB | `cms.atelierlimoun.fr`, Postgres, owner-edited |
+| CMS | `atelierlimoun-cms.localhost` (Portless; direct `:1337` under it), sqlite, demo seed or pulled copy | `staging-cms.*`, own throwaway DB | `cms.atelierlimoun.fr`, Postgres, owner-edited |
 | Site builds against | local CMS (or prod URL in `site/.env`) | staging CMS content (nightly prod copy) | prod CMS |
 | Purpose | schema + design work | review code against real content | the live site |
 | Branch | — | `staging` (auto-deploy on push) | `main` (auto-deploy on push) |

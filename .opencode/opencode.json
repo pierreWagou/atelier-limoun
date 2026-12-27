@@ -4,7 +4,7 @@
     "servers": {
       "strapi-local": {
         "type": "remote",
-        "url": "http://localhost:1337/mcp",
+        "url": "https://atelierlimoun-cms.localhost/mcp",
         "protocol": "legacy",
         "oauth": false,
         "headers": {

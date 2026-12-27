@@ -17,6 +17,7 @@ mailpit = "1.35.1"
 gitleaks = "8.30.1"
 biome = "2.5.15"
 lefthook = "2.2.2"
+portless = "0.16.0"
 # sops + age for ansible/ secrets (see docs/deploy.md § Secrets).
 sops = "3.13.3"
 age = "1.3.2"
@@ -30,7 +31,7 @@ description = "Install all dependencies (site/, cms/, docs/) + Playwright Chromi
 run = "npm ci --prefix site && npm ci --prefix cms && npm ci --prefix docs && npm exec --prefix site -- playwright install chromium && lefthook install"
 
 [tasks.dev]
-description = "Run the dev services in process-compose (CMS, site, mail, tests, typechecks)"
+description = "Run the dev services in process-compose (CMS, site, mail, docs, typechecks)"
 run = "process-compose -f process-compose.yaml --theme 'Custom Style'"
 
 [tasks.test]

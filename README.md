@@ -56,14 +56,19 @@ exec zsh -l
 
 ```bash
 mise install && mise run setup   # Node + deps (site, cms, docs) + Playwright + git hooks
-mise run dev                     # process-compose: CMS, site, mail (Mailpit), docs, tests, typechecks
+portless proxy start             # once per machine: HTTPS proxy on :443 (may prompt sudo); also registers the Mailpit alias below
+portless alias atelierlimoun-mail 8025   # once per machine: Mailpit UI route (SMTP stays direct on :1025)
+mise run dev                     # process-compose: CMS, site, mail (Mailpit), docs, typechecks
 ```
+
+Local services run behind [Portless](https://github.com/vercel-labs/portless) (pinned in `mise.toml`) at stable HTTPS names — no port memorization, no conflicts between worktrees (`<branch>.atelierlimoun.localhost` in linked worktrees). `PORTLESS=0 mise run dev` bypasses the proxy and falls back to direct ports (CMS `:1337`, site `:4321`, docs `:5176`); point `STRAPI_URL` in `site/.env` at `http://localhost:1337` for that mode, and for phone-over-LAN testing. `portless list` / `portless doctor` show routes and diagnose proxy issues. CI, Docker, and Dokploy are unaffected.
 
 | Service | Local URL |
 |---|---|
-| CMS | `http://localhost:1337` |
-| Site | `http://localhost:4321` |
-| Docs | `http://localhost:5176` |
+| CMS | `https://atelierlimoun-cms.localhost` |
+| Site | `https://atelierlimoun.localhost` |
+| Docs | `https://atelierlimoun-docs.localhost` |
+| Mailpit UI | `https://atelierlimoun-mail.localhost` |
 
 In the process-compose TUI: `s` starts, `x` stops, `r` restarts the selected process, `q` quits everything, `Ctrl-T` switches themes (bindings and Catppuccin theme in `~/.config/process-compose/`, chezmoi-managed). The local CMS boots with demo seed data — enough for schema work, tests, and CI.
 

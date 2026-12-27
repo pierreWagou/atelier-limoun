@@ -2,7 +2,7 @@
 
 Design lives here; content comes from the CMS — see the root AGENTS.md and the `cms` skill before changing what pages display.
 
-Dev servers are owned by mprocs (`mprocs.yaml` via `mise run dev`): `cms` on `:1337`, `site` on `:4321`. Reuse them — never shut them down.
+Dev servers are owned by process-compose (`process-compose.yaml` via `mise run dev`): `cms` on `:1337`, `site` on `:4321`. Reuse them — never shut them down.
 
 - Before rendering, check with `curl -sf http://localhost:4321 >/dev/null` and `curl -sf http://localhost:1337/api/global >/dev/null`. If up, use them.
 - Only if the site port is down, start `astro dev --background`. Never run `astro dev stop`, `pkill`, `kill`, or `lsof -ti:* | xargs kill` on `:4321`/`:1337`.

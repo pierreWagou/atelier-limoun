@@ -37,13 +37,13 @@
     "react-router-dom": "^7.18.3"
   },
   "devDependencies": {
-    "@types/node": "^26",
+    "@types/node": "^24",
     "@types/react": "^18",
     "@types/react-dom": "^18",
     "typescript": "^5"
   },
   "engines": {
-    "node": "22.x",
+    "node": "24.x",
     "npm": ">=6.0.0"
   },
   "strapi": {

@@ -5,7 +5,7 @@
 [![CI](https://github.com/pierreWagou/atelier-limoun/actions/workflows/ci.yml/badge.svg)](https://github.com/pierreWagou/atelier-limoun/actions/workflows/ci.yml)
 ![Astro](https://img.shields.io/badge/Astro-FF5D01?logo=astro&logoColor=white)
 ![Strapi](https://img.shields.io/badge/Strapi-4945FF?logo=strapi&logoColor=white)
-![Node.js](https://img.shields.io/badge/Node-22.24-339933?logo=node.js&logoColor=white)
+![Node.js](https://img.shields.io/badge/Node-24.24-339933?logo=node.js&logoColor=white)
 [![Docs](https://img.shields.io/badge/docs-GitHub%20Pages-blue)](https://pierreWagou.github.io/atelier-limoun/)
 
 </div>
@@ -56,7 +56,7 @@ exec zsh -l
 
 ```bash
 mise install && mise run setup   # Node + deps (site, cms, docs) + Playwright + git hooks
-mise run dev                     # mprocs: CMS, site, mail (Mailpit), docs, tests, typechecks
+mise run dev                     # process-compose: CMS, site, mail (Mailpit), docs, tests, typechecks
 ```
 
 | Service | Local URL |
@@ -65,12 +65,12 @@ mise run dev                     # mprocs: CMS, site, mail (Mailpit), docs, test
 | Site | `http://localhost:4321` |
 | Docs | `http://localhost:5176` |
 
-In the mprocs TUI: `Tab`/`n`/`p` switch panes, `r` restarts the focused pane, `Q` quits everything. The local CMS boots with demo seed data — enough for schema work, tests, and CI.
+In the process-compose TUI: `s` starts, `x` stops, `r` restarts the selected process, `q` quits everything, `Ctrl-T` switches themes (bindings and Catppuccin theme in `~/.config/process-compose/`, chezmoi-managed). The local CMS boots with demo seed data — enough for schema work, tests, and CI.
 
 <details>
 <summary>Without mise</summary>
 
-Install Node matching the root `.node-version` (`22.24.0`; no app overrides it), run `npm ci` in `site/`, `cms/`, and `docs/`, copy each app's `.env.example` to `.env`, and install Biome + lefthook manually. Per-app npm scripts are in each `package.json` (`mise.toml` wraps the same commands).
+Install Node matching the root `.node-version` (`24.24.0`; no app overrides it — Dockerfiles receive it from CI as the `NODE_VERSION` build-arg), run `npm ci` in `site/`, `cms/`, and `docs/`, copy each app's `.env.example` to `.env`, and install Biome + lefthook manually. Per-app npm scripts are in each `package.json` (`mise.toml` wraps the same commands).
 
 </details>
 

@@ -1,0 +1,26 @@
+version: "0.5"
+
+processes:
+  cms:
+    command: npm run develop
+    working_dir: ./cms
+    shutdown:
+      signal: 15
+      timeout_seconds: 10
+  mail:
+    command: mailpit
+  site:
+    command: npm run dev
+    working_dir: ./site
+  tests:
+    command: npx vitest
+    working_dir: ./site
+  types-site:
+    command: npx astro check --watch
+    working_dir: ./site
+  types-cms:
+    command: npx tsc --watch --noEmit
+    working_dir: ./cms
+  docs:
+    command: npm run dev
+    working_dir: ./docs

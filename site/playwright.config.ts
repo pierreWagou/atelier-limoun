@@ -1,7 +1,7 @@
 import { defineConfig } from '@playwright/test';
 
 // E2E_PORT lets a local run target a fresh production server without
-// touching the mprocs dev servers on :4321 (e.g. `E2E_PORT=4322`).
+// touching the process-compose dev servers on :4321 (e.g. `E2E_PORT=4322`).
 const port = process.env.E2E_PORT ?? '4321';
 
 export default defineConfig({

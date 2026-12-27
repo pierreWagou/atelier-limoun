@@ -422,7 +422,7 @@ and Dokploy pulls them (Docker provider). Rationale: on-server Nixpacks builds
 spiked load (Oct OOM → edge 530s) and pinned a stale Node (22.14 vs the
 `>=22.23.4` floor in `site/package.json` engines — Nov staging outage). The Dockerfiles are the new deployer
 contract: `site/Dockerfile` (node build → standalone Node serves `dist/server` on 80) and
-`cms/Dockerfile` (`strapi build` → `npm start` on 1337). Runtime env still
+`cms/Dockerfile` (`strapi build` → `npm start` on 1337). The Dockerfiles carry no Node version: each declares a bare `ARG NODE_VERSION` before its first `FROM`, and the build workflows pass the root `.node-version` value, so images run exactly the Node tested in CI (a CI guard fails on any hardcoded `node:x.y.z` literal). Local image builds must pass it explicitly: `docker build --build-arg NODE_VERSION=$(cat .node-version) site` (likewise `cms`). Runtime env still
 lives in Dokploy; `STRAPI_URL` is the only lane-dependent build-arg (baked into the site
 image, derived from the branch unless overridden; `REBUILD_ID`/`BUILD_SHA` are cache-bust/announce inputs — see §4). Draft preview secrets
 (`PREVIEW_SECRET` on both apps, `STRAPI_PREVIEW_TOKEN` on the site) are

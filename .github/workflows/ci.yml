@@ -42,6 +42,26 @@ jobs:
             infra:
               - 'ansible/**'
 
+      # Dockerfiles must not hardcode a Node version: they take NODE_VERSION
+      # as a build-arg and the build workflows pass the root .node-version
+      # value, so prod runs exactly the Node CI tested — by construction.
+      # A Dependabot docker bump can't reintroduce a literal pin unnoticed.
+      - name: Assert Dockerfiles take Node from .node-version build-arg
+        run: |
+          fail=0
+          for dockerfile in site/Dockerfile cms/Dockerfile; do
+            grep -qx 'ARG NODE_VERSION' "$dockerfile" || { echo "::error::$dockerfile must declare a bare 'ARG NODE_VERSION' (no default), fed from .node-version by CI"; fail=1; }
+            grep -q 'node:${NODE_VERSION}-' "$dockerfile" || { echo "::error::$dockerfile FROM lines must use node:\${NODE_VERSION}-..."; fail=1; }
+            if grep -qE 'node:[0-9]+\.[0-9]+\.[0-9]+' "$dockerfile"; then
+              echo "::error::$dockerfile hardcodes a Node version; pass it via --build-arg NODE_VERSION (from .node-version) instead"
+              fail=1
+            fi
+          done
+          for workflow in .github/workflows/build-site.yml .github/workflows/build-cms.yml; do
+            grep -q 'id: node-version' "$workflow" && grep -q 'cat .node-version' "$workflow" && grep -q 'NODE_VERSION=' "$workflow" || { echo "::error::$workflow must read .node-version and pass it as the NODE_VERSION build-arg"; fail=1; }
+          done
+          exit $fail
+
   checks-site:
     name: Site checks
     needs: changes

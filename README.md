@@ -81,7 +81,7 @@ Install Node matching the root `.node-version` (`24.24.0`; no app overrides it �
 
 ### Real content locally
 
-To work against a copy of prod instead of the demo seed, put a transfer token in `cms/.env` as `CMS_TRANSFER_TOKEN`, then run `mise run cms:setup` (fresh) or `mise run cms:refresh` (in place). Transfer requires matching schemas — see [Deployment](https://pierreWagou.github.io/atelier-limoun/deploy). `mise run cms:admin` ensures the dev login on its own.
+To work against a copy of prod instead of the demo seed, put a transfer token in `cms/.env` as `CMS_TRANSFER_TOKEN`. For a fresh copy: stop the cms pane, delete `cms/.tmp/data.db`, run `mise run cms:refresh`, then `mise run dev` (first boot seeds the dev admin). For an in-place refresh, just run `mise run cms:refresh`. Transfer requires matching schemas — see [Deployment](https://pierreWagou.github.io/atelier-limoun/deploy).
 
 ## Repo map
 
@@ -114,7 +114,7 @@ atelier-limoun/
 | Unit tests | `mise run test` |
 | E2E smoke | `mise run test:e2e` |
 | Docs locally | `mise run docs:dev` |
-| Reseed local CMS | `mise run cms:setup` (stop the cms pane first), or `rm cms/.tmp/data.db` then restart the cms pane |
+| Reseed local CMS | Stop the cms pane, `rm cms/.tmp/data.db`, `mise run cms:refresh` (token in `cms/.env`), then restart the cms pane (first boot seeds the dev admin) |
 
 Git hooks and CI run these same `mise` tasks ([Deployment — How code ships](https://pierreWagou.github.io/atelier-limoun/deploy)). E2E specs assert plumbing against the demo seed — pages render, navigation works — never editorial content, which changes weekly.
 

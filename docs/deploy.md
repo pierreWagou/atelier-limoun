@@ -21,7 +21,7 @@ deploy.atelierlimoun.fr     → Dokploy dashboard
 | Purpose | schema + design work | review code against real content | the live site |
 | Branch | — | `staging` (auto-deploy on push) | `main` (auto-deploy on push) |
 
-The rule: **code lands on `staging` first (auto-deploys), then merges to `main` for prod (also auto-deploys on push); content lives in prod and is pulled down, never pushed up** (except the empty-DB seed and the exceptional human-only `mise run cms:push` flow in "Pushing local content out" below). Open PRs against `staging`, never directly against `main` — `main` is protected (no force-pushes, no deletions, CI must pass). The friend edits prod directly and never sees staging. To work locally against her content: `CMS_TRANSFER_TOKEN=<transfer-token> mise run cms:setup` (see the `cms` skill) — after deploying current code to the source CMS, since transfer requires matching schemas.
+The rule: **code lands on `staging` first (auto-deploys), then merges to `main` for prod (also auto-deploys on push); content lives in prod and is pulled down, never pushed up** (except the empty-DB seed and the exceptional human-only `cms:push:staging`/`cms:push:prod` flows in "Pushing local content out" below). Open PRs against `staging`, never directly against `main` — `main` is protected (no force-pushes, no deletions, CI must pass). The friend edits prod directly and never sees staging. To work locally against her content (see the `cms` skill): stop the CMS, delete the local DB, put `CMS_TRANSFER_TOKEN=<transfer-token>` in `cms/.env`, run `mise run cms:refresh`, then `mise run dev` (first boot seeds the dev admin) — after deploying current code to the source CMS, since transfer requires matching schemas.
 
 ## How code ships
 
@@ -57,7 +57,7 @@ Rollback is always "previous Dokploy deployment" — no forward fix required. Pe
 
 **Schema changes ship in two waves, CMS first.** Deploy the CMS, verify the new endpoints answer (`curl .../api/<type>?pagination[limit]=1`), then rebuild the site. A red site build after a schema change almost always means this order was skipped. Same-change rule: schema change = client (`site/src/lib/strapi.ts`) + bootstrap seed (`cms/src/index.ts`) + E2E specs if touched.
 
-**Content-triggered rebuilds** (full mechanism in §4): publishing in Strapi dispatches `build-site.yml` via `workflow_dispatch`, as does a fresh CMS deploy announcing its `BUILD_SHA`. Related flows: the nightly staging refresh (Scheduled Job, prod → staging transfer) and the exceptional human-only `mise run cms:push staging|prod`.
+**Content-triggered rebuilds** (full mechanism in §4): publishing in Strapi dispatches `build-site.yml` via `workflow_dispatch`, as does a fresh CMS deploy announcing its `BUILD_SHA`. Related flows: the nightly staging refresh (Scheduled Job, prod → staging transfer) and the exceptional human-only `mise run cms:push:staging` / `cms:push:prod`.
 
 **Verification checklist** (per deploy): review the changed pages on staging and submit the contact form once (entry in Strapi admin + owner inbox); after promotion, `curl -sI https://atelierlimoun.fr/` must print no `x-robots-tag` (the `noindex` header is staging-only — verify it prints on staging); after a CMS deploy, confirm the site rebuilt (new `BUILD_SHA` announced in CMS logs → workflow dispatch → Dokploy redeploy).
 
@@ -542,8 +542,8 @@ deferred). Instead:
 The staging CMS stays representative on its own via a Dokploy **Scheduled Job**
 (Application job on the `staging-cms` app, cron `0 3 * * *` UTC):
 
-- **Command:** `npm run refresh` (committed script in `cms/package.json` — runs `strapi transfer --only content,files` in-process, no port bind: refreshes entities, links and media binaries, and leaves the destination's config — roles, tokens, admin users — intact; the live server picks the new content up with no restart).
-- **Env (Dokploy → staging-cms → Environment, never in git):** `REFRESH_ENABLED=true` (footgun guard — the script refuses to run without it, so it can never wipe prod even if mis-targeted), `CMS_TRANSFER_TOKEN` (long-lived **pull-only** Transfer token created once in *prod* admin → Transfer tokens), `CMS_REFRESH_FROM` optional (defaults to `https://cms.atelierlimoun.fr/admin`).
+- **Command:** `npm run refresh` (inline npm script in `cms/package.json` — runs `strapi transfer --only content,files` in-process, no port bind: refreshes entities, links and media binaries, and leaves the destination's config — roles, tokens, admin users — intact; the live server picks the new content up with no restart). Locally, `mise run cms:refresh` loads `cms/.env` via the task's `env._.file`, so the token below can live there.
+- **Env (Dokploy → staging-cms → Environment, never in git):** `CMS_TRANSFER_TOKEN` (long-lived **pull-only** Transfer token created once in *prod* admin → Transfer tokens; set **only on staging, never on prod** — that scoping is the safeguard against mis-targeted runs).
 - **Logs:** each execution lands in the job's log tab in Dokploy. A red run almost always means schema drift (staging auto-deploys `staging`, prod merges are deliberate — transfer validates schemas and fails loudly); promote prod, and the next night goes green on its own.
 - **DB precondition:** the job shares the staging DB with the live server. Staging currently runs **SQLite** (`/app/.tmp/data.db`, verified on the container 2026-12-18) — the refresh works against it; only prod has a Dokploy Postgres service. A dedicated staging Postgres would be closer to prod parity if ever needed.
 
@@ -577,17 +577,19 @@ free space first (above), then redeploy — the image in GHCR is fine.
 
 The normal flow is prod → down, never up. For rare deliberate moves authored
 locally — rehearsing against staging, or migrating to prod:
-`mise run cms:push staging|prod` (committed scripts `scripts/cms-push.sh` +
-`cms/scripts/push.sh`). Local-only — not referenced by any Dokploy
-job, CI, or cron, and there is intentionally no `--yes` flag.
+`mise run cms:push:staging` (rehearsal) or `mise run cms:push:prod`
+(exceptional) — inline npm scripts in `cms/package.json` (`push:staging` /
+`push:prod`: plain `strapi transfer --to … --to-token …`, no `--force`).
+Local-only — not referenced by any Dokploy job, CI, or cron.
 
-- **Env (`cms/.env`, never committed):** `PROD_PUSH_TOKEN` /
-  `STAGING_PUSH_TOKEN` (full transfer tokens issued by each target CMS admin;
-  the target is chosen by the argument, so a staging rehearsal can never touch
-  prod).
-- **The script makes you type `YES`** after showing source, target, and the
-  preconditions: current code already deployed on the target (transfer validates
-  schemas and fails on drift), local DB holding exactly what should go live.
+- **Env (loaded by the mise task from `cms/.env`, never committed):**
+  `PROD_PUSH_TOKEN` / `STAGING_PUSH_TOKEN` (full transfer tokens issued by
+  each target CMS admin; the target is chosen by the task name, so a staging
+  rehearsal can never touch prod).
+- **Strapi asks for confirmation before overwriting** (no `--force`): answer
+  deliberately. Preconditions unchanged: current code already deployed on the
+  target (transfer validates schemas and fails on drift), local DB holding
+  exactly what should go live.
 - **Afterwards:** remember the site bakes content at build time — trigger a site
   rebuild for the new content to show.
 

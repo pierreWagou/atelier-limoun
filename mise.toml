@@ -122,18 +122,17 @@ run = "npm run dev --prefix docs"
 description = "Build the docs site for GitHub Pages"
 run = "npm run build --prefix docs"
 
-[tasks."cms:setup"]
-description = "Fresh clone: wipe local DB, pull prod content, ensure dev admin"
-run = "./scripts/cms-setup.sh"
-
 [tasks."cms:refresh"]
 description = "Pull prod content into the local DB (keeps the DB file)"
-run = "./scripts/cms-refresh.sh"
+env = { _.file = "cms/.env" }
+run = "npm run refresh --prefix cms"
 
-[tasks."cms:admin"]
-description = "Ensure the local dev admin exists (boots CMS once, then exits)"
-run = "./scripts/cms-admin.sh"
+[tasks."cms:push:staging"]
+description = "Push local CMS content to staging (human-only; confirm at the strapi prompt)"
+env = { _.file = "cms/.env" }
+run = "npm run push:staging --prefix cms"
 
-[tasks."cms:push"]
-description = "Push local CMS content to staging|prod (usage: mise run cms:push staging|prod; human-only, typed YES required)"
-run = "./scripts/cms-push.sh"
+[tasks."cms:push:prod"]
+description = "Push local CMS content to prod (exceptional, human-only; confirm at the strapi prompt)"
+env = { _.file = "cms/.env" }
+run = "npm run push:prod --prefix cms"

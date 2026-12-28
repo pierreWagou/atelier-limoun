@@ -44,10 +44,9 @@ The repo `.opencode/opencode.json` defines one MCP server per CMS tier (`oauth: 
 
 | Goal | Command | Notes |
 |---|---|---|
-| Prod copy, one token | `mise run cms:setup` (token in `cms/.env`) | wipes DB → refresh → admin setup |
+| Fresh prod copy, one token | Stop cms pane → `rm cms/.tmp/data.db` → `mise run cms:refresh` → `mise run dev` (token in `cms/.env`) | First boot seeds dev admin |
 | Refresh in place | `mise run cms:refresh` | overwrites content, keeps DB file |
-| Ensure dev login | `mise run cms:admin` (stop the cms pane first) | boots once, creates dev admin + token if missing |
-| Push local → staging/prod (exceptional) | `mise run cms:push staging\|prod` | human-only, typed YES required; see “Pushing local content out” in `docs/deploy.md` |
+| Push local → staging/prod (exceptional) | `mise run cms:push:staging` / `cms:push:prod` | human-only, confirm at the strapi prompt; see “Pushing local content out” in `docs/deploy.md` |
 
 Staging refreshes itself nightly from prod via a Dokploy Scheduled Job — see the “Staging content refresh” section in `docs/deploy.md` (nothing to run by hand).
 

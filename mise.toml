@@ -8,6 +8,16 @@ idiomatic_version_file_enable_tools = ["node", "process-compose"]
 # clones). .env is gitignored — only placeholders in .env.example.
 [env]
 _.file = ".env"
+# Per-worktree companion ports from one slot (worktree_slot: 0 in the main
+# checkout, 1-511 path hash in linked worktrees). HTTP service ports are
+# allocated by Portless itself; only ports other processes must know ahead
+# (Mailpit SMTP, process-compose API) are derived here.
+MAIL_SLOT = "{{ config_root | worktree_slot }}"
+MAIL_UI_PORT = "{{ 8025 + (env.MAIL_SLOT | int) }}"
+MAIL_SMTP_PORT = "{{ 1025 + (env.MAIL_SLOT | int) }}"
+MAIL_LABEL = "atelierlimoun-mail-{{ env.MAIL_SLOT }}"
+SMTP_PORT = "{{ env.MAIL_SMTP_PORT }}"
+PC_PORT_NUM = "{{ 8080 + (env.MAIL_SLOT | int) }}"
 
 [tools]
 process-compose = "1.130.0"

@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import { canTurn, halfDirFor } from './livre-or';
 
-// 3 testimonials: 4 sheets (indices 0..3, total = 4 = closed back).
 const TOTAL = 4;
 
 describe('canTurn', () => {

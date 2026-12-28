@@ -1,18 +1,12 @@
 name: "Bump tag"
 
-# A push to main touching site/ or cms/ increments the lockstep tag
-# and creates its GitHub Release (auto-generated notes).
-# This job only bumps — it runs in parallel with the branch builds
-# (build-site.yml / build-cms.yml), which are the sole image builders
-# and deploy prod as :release. The tag is a marker on the deployed
-# commit, not a build trigger (docs/deploy.md §5).
 on:
   push:
     branches: [main]
     paths:
       - "site/**"
       - "cms/**"
-  # Manual bump/repair from the Actions tab (main only, see the job if).
+
   workflow_dispatch:
 
 permissions:
@@ -39,7 +33,7 @@ jobs:
           skip=false
           tag=""
           if [ -n "$last" ] && [ "$(git rev-list -n1 "$last")" = "$(git rev-parse HEAD)" ]; then
-            # HEAD already carries the latest tag: nothing to bump.
+            
             skip=true
           else
             base="${last#v}"

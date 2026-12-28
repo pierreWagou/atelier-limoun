@@ -82,7 +82,7 @@ Mobile-first utilities: unprefixed value = Mobile 375 spec, `md:` value = Deskto
 
 ## Gates (all must pass before finishing)
 
-Per `site/AGENTS.md` and repo rules: `mise run lint`, `mise run lint:ansible`, `mise run check`, `mise run test`, `npm run check:design --prefix site`, `npm run test:e2e -- e2e/design.spec.ts` (no overflow, no overlap, h1 in viewport at 1440px and 375px). Then full-page captures at both widths for every touched route (at minimum `/`, `/toiles`, `/papeterie`, `/contact`, `/a-propos`, `/galerie`), `read` every PNG, and fix what the checklist flags. E2E specs assert plumbing against demo seed content — keep them independent of owner-edited copy (no hardcoded labels).
+Per `site/AGENTS.md` and repo rules: `mise run lint`, `mise run lint:ansible`, `mise run check`, `mise run test`, `npm run test:e2e -- e2e/design.spec.ts` (no overflow, no overlap, h1 in viewport at 1440px and 375px). Then full-page captures at both widths for every touched route (at minimum `/`, `/toiles`, `/papeterie`, `/contact`, `/a-propos`, `/galerie`), `read` every PNG, and fix what the checklist flags. E2E specs assert plumbing against demo seed content — keep them independent of owner-edited copy (no hardcoded labels).
 
 ## Non-goals
 

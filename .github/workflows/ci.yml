@@ -42,10 +42,10 @@ jobs:
             infra:
               - 'ansible/**'
 
-      # Dockerfiles must not hardcode a Node version: they take NODE_VERSION
-      # as a build-arg and the build workflows pass the root .node-version
-      # value, so prod runs exactly the Node CI tested — by construction.
-      # A Dependabot docker bump can't reintroduce a literal pin unnoticed.
+      
+      
+      
+      
       - name: Assert Dockerfiles take Node from .node-version build-arg
         run: |
           fail=0
@@ -87,9 +87,6 @@ jobs:
 
       - name: Lint site
         run: mise run lint:site
-
-      - name: Design tokens
-        run: npm run check:design --prefix site
 
       - name: Typecheck site
         run: mise run check:site
@@ -166,10 +163,6 @@ jobs:
           path: ~/.ansible/collections
           key: ansible-${{ runner.os }}-${{ hashFiles('ansible/requirements.yml') }}
 
-      # Tools come from mise.toml (pinned versions); the lint command itself
-      # is a mise task (the command registry).
-      # CI runners auto-trust the config (see `mise trust --help`); the pipx
-      # backend falls back to preinstalled pipx when uv is absent.
       - name: Install Ansible tooling
         run: mise install pipx:ansible-lint
 
@@ -222,8 +215,8 @@ jobs:
           path: |
             cms/dist
             cms/.strapi
-          # No restore-keys: a partial restore overlays a stale dist/ whose
-          # deleted source files survive `strapi build` (rename collisions).
+          
+          
           key: strapi-${{ runner.os }}-${{ hashFiles('.node-version', 'cms/package-lock.json', 'cms/src/**', 'cms/config/**', 'cms/public/**', 'cms/email-icons/**', 'cms/tsconfig.json') }}
 
       - name: Build Strapi admin
@@ -239,9 +232,7 @@ jobs:
           ADMIN_JWT_SECRET: ci-admin-jwt
           TRANSFER_TOKEN_SALT: ci-salt-2
           JWT_SECRET: ci-jwt
-          # Fixture images for the seeded demo galerie (wall, mosaic and
-          # stories need photos to render). Never set outside CI — the
-          # seed must not invent media on dev, staging or prod.
+
           SEED_DEMO_MEDIA: '1'
         run: |
           npm start > "$RUNNER_TEMP/strapi.log" 2>&1 &

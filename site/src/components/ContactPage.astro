@@ -16,7 +16,6 @@ const fields = contact?.fields ?? [];
 const heading = contact?.title ?? t.contactHeading;
 const submitUrl = `${STRAPI_URL}/api/contact/submit`;
 ---
-
 <Base
   title={contact?.seoTitle || t.contactSeoTitle}
   description={contact?.seoDescription || t.contactSeoDescription}

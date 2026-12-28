@@ -11,10 +11,6 @@ interface Props {
 const { rooms } = Astro.props;
 const t = stringsFor(Astro.props.locale ?? localeOf(Astro.currentLocale));
 
-// Salon hang: frame widths cycle so neighbors rarely match, drops hang
-// works high and low in two staggered bands, cartels alternate sides and
-// heights. Display height of very tall canvases is capped at build time
-// (dims are known) so nothing overflows.
 const WIDTHS = [300, 220, 360, 250, 320, 200, 280, 240];
 const DROPS = [0, 150, 50, 210, 90, 20, 180, 120];
 const MAX_H = 420;
@@ -23,10 +19,10 @@ interface Hung extends Painting {
   index: number;
   dw: number;
   drop: number;
-  /** Cartel side alternates along the wall; height varies for a hand-hung feel. */
+
   side: 'left' | 'right';
   align: 'start' | 'center' | 'end';
-  /** Wide canvases carry their label underneath, like a museum rail. */
+
   below: boolean;
 }
 
@@ -57,10 +53,8 @@ const sections = rooms.map((room) => {
   return { room, paintings };
 });
 const hasPaintings = sections.some((section) => section.paintings.length > 0);
-// Room plaques only earn their wall space when several rooms hang side by
-// side — with a single room the plaque would just repeat the page itself.
----
 
+---
 {
   hasPaintings ? (
     <section class="museum band" data-museum aria-label={t.exhibitionRoom}>
@@ -164,9 +158,7 @@ const hasPaintings = sections.some((section) => section.paintings.length > 0);
     <p>{t.galleryComingSoon}</p>
   )
 }
-
-<script>
-  import type { AnimationPlaybackControls, MotionValue } from 'motion';
+<script>  import type { AnimationPlaybackControls, MotionValue } from 'motion';
   import { cameraCenter, flightDuration } from '../lib/gallery';
   import { onPageCleanup, pageSignal } from '../lib/page-lifecycle';
 
@@ -200,19 +192,15 @@ const hasPaintings = sections.some((section) => section.paintings.length > 0);
     let tx = 0;
     let ty = 0;
     let focused: number | null = null;
-    // Until the visitor takes the camera (pan, zoom, focus), layout shifts
-    // (fonts, images) re-anchor the middle instead of drifting it.
+
     let touched = false;
 
     const clampZoom = (value: number) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, value));
 
-    // Fixed overlay insets, measured relative to the wall viewport. Cached
-    // on refit (never per-frame) so flights stay jank-free.
     let zoneTop = 0;
     let zoneBottom = 0;
     const measureChrome = () => {
-      // While collapsed the bars are off-canvas (transform): zones are
-      // managed manually by collapse/restore, never sampled mid-slide.
+
       if (chromeCollapsed) {
         zoneTop = 0;
         zoneBottom = 0;
@@ -225,12 +213,8 @@ const hasPaintings = sections.some((section) => section.paintings.length > 0);
       zoneBottom = footer ? viewportRect.bottom - footer.top : 0;
     };
 
-    // Keep a small, equal gap between the viewport edge and the travel area.
     const RIM = 16;
 
-    // Hang span in track coordinates (frames + cartels, not track
-    // padding). Walked up the same offset chain as focusPainting so the
-    // clamp and the flights agree on track coordinates.
     const spanBox = () => {
       let top = Infinity;
       let bottom = -Infinity;
@@ -248,9 +232,6 @@ const hasPaintings = sections.some((section) => section.paintings.length > 0);
       return { top, bottom };
     };
 
-    // Content box measured from the children: track.scrollWidth is
-    // unreliable on a max-content flex row (it over-reports here by a full
-    // frame), which used to clamp focused flights off-center.
     const contentSize = () => {
       const style = getComputedStyle(track);
       const padR = parseFloat(style.paddingRight) || 0;
@@ -265,22 +246,11 @@ const hasPaintings = sections.some((section) => section.paintings.length > 0);
       return { w: w + padR, h: h + padB };
     };
 
-    // Keep the wall under the viewport: sideways the hang floats on an
-    // infinite wallpaper, so a half-screen leash lets a stroll past the last
-    // frame reveal more lemons — never a void. Vertically the hang stays
-    // inside the free zone between the fixed bars (see apply). Native scroll stays pinned
-    // at zero (a focus/tab scrollIntoView would otherwise shift the wall
-    // under the transform's feet); the camera owns positioning exclusively.
-    // Raw camera write (no clamp, no layout reads): flight frames use this
-    // so the per-frame clamp — whose span-fit/content-box branches switch
-    // mid-flight — cannot kink the path. Landing and gestures clamp once.
     const writeCamera = () => {
       viewport.scrollLeft = 0;
       viewport.scrollTop = 0;
       track.style.transform = `translate3d(${tx}px, ${ty}px, 0) scale(${scale})`;
-      // Glue the wallpaper to the wall: the fixed pattern layer on body
-      // (global.css) repositions/resizes with the camera, so the paper
-      // hangs still while the canvases stroll across it.
+
       const bodyStyle = document.body.style;
       bodyStyle.setProperty('--wallpaper-x', `${tx}px`);
       bodyStyle.setProperty('--wallpaper-y', `${ty}px`);
@@ -294,16 +264,9 @@ const hasPaintings = sections.some((section) => section.paintings.length > 0);
       const sw = w * scale;
       const sh = h * scale;
       const lx = vw / 2;
-      // The leash alone bounds the camera: explicit centering belongs to
-      // overview/reset/flights, never to the per-frame clamp — otherwise a
-      // stroll that fits its zone would feel nailed down.
+
       tx = Math.min(lx, Math.max(vw - sw - lx, tx));
-      // Vertical pan lives in the free zone between the fixed bars
-      // (zoneTop/zoneBottom, zeroed while focused): frames rest against
-      // the bars, never sliced behind their scrims. When the span fits
-      // the zone, its edges stay RIM-inset from the bars; zoomed past
-      // the zone the content-box leash shifts by the same zones, so
-      // every edge stays reachable without crossing under a bar.
+
       const freeH = vh - zoneTop - zoneBottom;
       const { top: spanTop, bottom: spanBottom } = spanBox();
       if (spanTop <= spanBottom && (spanBottom - spanTop) * scale + RIM * 2 <= freeH) {
@@ -327,18 +290,10 @@ const hasPaintings = sections.some((section) => section.paintings.length > 0);
       apply();
     };
 
-    // Camera flight: glide toward a target instead of jumping. The path
-    // interpolates in camera space (world centre + log-scale) driven by
-    // Motion springs, so pan and zoom read as one smooth move and a
-    // retargeted flight carries its velocity instead of restarting.
-    // Any manual gesture cancels the flight and owns the camera again.
     let flightToken = 0;
     let flightControls: Array<{ stop: () => void }> = [];
     let overlapUnsub: (() => void) | null = null;
-    // Motion loads lazily in the background: the pan/zoom handlers below
-    // must register as soon as this small chunk runs, not after the 80KB
-    // motion chunk arrives. Flights degrade to an instant landing until
-    // the library is in (preloaded at init; see loadMotion call below).
+
     type MotionLib = typeof import('motion');
     let motionLib: MotionLib | null = null;
     let motionPromise: Promise<MotionLib> | null = null;
@@ -385,7 +340,7 @@ const hasPaintings = sections.some((section) => section.paintings.length > 0);
       const from = { scale, tx, ty };
       const fromCentre = cameraCenter(from, flightVw, flightVh);
       const toCentre = cameraCenter(to, flightVw, flightVh);
-      // Capture velocity before stop/reset zeroes the spring state.
+
       const vel = {
         cx: flightCx?.getVelocity() ?? 0,
         cy: flightCy?.getVelocity() ?? 0,
@@ -395,8 +350,7 @@ const hasPaintings = sections.some((section) => section.paintings.length > 0);
       cancelFlight();
       const token = flightToken;
       if (reduce || dur === 0 || !motionLib) {
-        // Instant path (reduced motion, zero duration, or motion still
-        // loading): sync the values if they exist, land, done.
+
         if (!motionLib) void loadMotion();
         flightCx?.set(toCentre.cx);
         flightCy?.set(toCentre.cy);
@@ -427,15 +381,7 @@ const hasPaintings = sections.some((section) => section.paintings.length > 0);
         }),
       ];
       flightControls = controls;
-      // Deferred chrome restore (unzoom) overlaps the flight tail: fire
-      // onDone once, when the spring has covered half its log-scale
-      // journey or on landing, whichever comes first — the slide-in then
-      // settles alongside the painting instead of starting dead-still
-      // after it. Progress-based, not time-based: a duration spring
-      // front-loads its travel (visually settled well before the nominal
-      // duration), so time triggers at 85%/60% both fired after the
-      // painting had effectively landed and read as no overlap at all
-      // (even 70% log-progress left the centre only ~8px out).
+
       let doneFired = false;
       const fireDone = () => {
         if (doneFired || token !== flightToken) return;
@@ -461,8 +407,7 @@ const hasPaintings = sections.some((section) => section.paintings.length > 0);
           overlapUnsub = null;
         }
         apply();
-        // Land exactly: a font, image or URL-bar shift mid-flight would
-        // otherwise leave the work a few pixels off its anchor.
+
         if (focused !== null) focusPainting(focused, 0);
         else fireDone();
       };
@@ -475,15 +420,10 @@ const hasPaintings = sections.some((section) => section.paintings.length > 0);
       const { w, h } = contentSize();
       const { top: spanTop, bottom: spanBottom } = spanBox();
       const spanH = spanBottom - spanTop;
-      // Home rests the hang in the free zone between the fixed bars —
-      // never parked behind them. Short hangs center; taller ones pin
-      // their top to the zone rim (the rest is a pan away). The middle
-      // wedding-linked work (else the middle work) anchors the centre.
+
       const edge = zoneTop + RIM;
       const freeH = vh - zoneTop - zoneBottom;
-      // Fit a tall hang into a short free zone (small screens): shrink
-      // just enough that the rim still holds everywhere. Wide hangs
-      // keep scale 1 — the sideways stroll is the point.
+
       const s =
         Number.isFinite(spanH) && spanH > 0 ? Math.min(1, (freeH - RIM * 2) / spanH) : 1;
       let top = Infinity;
@@ -493,9 +433,7 @@ const hasPaintings = sections.some((section) => section.paintings.length > 0);
       if (!Number.isFinite(top)) top = 0;
       if (w * s <= vw && h * s <= freeH)
         return { scale: s, tx: (vw - w * s) / 2, ty: edge + (freeH - edge - h * s) / 2 };
-      // Wedding-linked paintings anchor the spawn view when there are any
-      // (the one closest to the hang centre — the most recent wedding);
-      // otherwise the median piece overall keeps the historical centre.
+
       const linked = pieces.filter((piece) => piece instanceof HTMLElement && piece.dataset.wedding !== undefined);
       const pool = linked.length > 0 ? linked : pieces;
       let mid = pool[Math.floor(pool.length / 2)];
@@ -519,24 +457,16 @@ const hasPaintings = sections.some((section) => section.paintings.length > 0);
 
     const resetBtn = museum.querySelector('[data-museum-reset]');
 
-    // Focused: slide page chrome (header/footer) wholly off-canvas so the
-    // camera's free zone grows without ever slicing the bars; inert drops
-    // the collapsed chrome from the tab order. Instant under reduced motion.
     const chromeEls = () =>
       [...document.querySelectorAll('body > header, body > footer')].filter(
         (el): el is HTMLElement => el instanceof HTMLElement,
       );
     let chromeCollapsed = false;
-    // Deferred until the unzoom flight lands (see unfocus); manual gestures
-    // flush it immediately. Natural zones = chrome-inclusive zones saved at
-    // collapse time, so the flight target already frames for the restored
-    // layout.
+
     let pendingChromeRestore = false;
     let chromeNaturalTop = 0;
     let chromeNaturalBottom = 0;
-    // Whole-bar slide: header exits upward, footer downward, so no part
-    // of the chrome (nav rows included) is ever sliced mid-animation.
-    // CSS `ease` as a cubic bezier, same 0.35s the old inline transition ran.
+
     const CHROME_EASE = [0.25, 0.1, 0.25, 1] as const;
     let chromeControls: AnimationPlaybackControls[] = [];
     const stopChromeSlides = () => {
@@ -563,7 +493,7 @@ const hasPaintings = sections.some((section) => section.paintings.length > 0);
           el.style.visibility = 'hidden';
           el.style.pointerEvents = 'none';
         } else if (!motionLib) {
-          // Motion still loading: jump to the collapsed end state.
+
           el.style.transform = slideOutFor(el);
           el.style.visibility = 'hidden';
           el.style.pointerEvents = 'none';
@@ -608,16 +538,12 @@ const hasPaintings = sections.some((section) => section.paintings.length > 0);
       }
     };
 
-    // Manual gestures preempt the deferred restore: chrome returns now,
-    // the gesture owns the camera from here.
     const flushChromeRestore = () => {
       if (!pendingChromeRestore) return;
       pendingChromeRestore = false;
       restoreChrome();
     };
 
-    // Spotlight: dim the rest of the hang around the approached work.
-    // While focused, the recenter button nudges to invite the glide back.
     const setFocus = (index: number | null) => {
       focused = index;
       if (index == null) {
@@ -640,10 +566,6 @@ const hasPaintings = sections.some((section) => section.paintings.length > 0);
       }
     };
 
-    // Fly the camera onto the work: frame and cartel land together,
-    // near-fullscreen and centered in the free zone between the fixed
-    // bars. Geometry is walked up the offset chain (never the transformed
-    // rect), so the target stays exact at any pan or zoom.
     const FOCUS_FILL = 0.85;
     const FOCUS_MAX = 4;
     const focusPainting = (raw: number, dur?: number) => {
@@ -653,9 +575,7 @@ const hasPaintings = sections.some((section) => section.paintings.length > 0);
       const bw = box.offsetWidth;
       const bh = box.offsetHeight;
       if (bw === 0 || bh === 0) return;
-      // Focus first: collapsing the chrome zeroes the zones, so the flight
-      // target below is already framed for the collapsed layout and lands
-      // at final scale with no correction pop.
+
       setFocus(index);
       const vw = viewport.clientWidth;
       const vh = viewport.clientHeight;
@@ -676,9 +596,7 @@ const hasPaintings = sections.some((section) => section.paintings.length > 0);
     };
 
     const unfocus = (dur?: number) => {
-      // The chrome redeploys only once the unzoom flight has landed. The
-      // flight target is computed against the natural (expanded) zones so
-      // the hang is already framed correctly when they return.
+
       pendingChromeRestore = chromeCollapsed;
       setFocus(null);
       if (!pendingChromeRestore) {
@@ -707,8 +625,6 @@ const hasPaintings = sections.some((section) => section.paintings.length > 0);
       unfocus();
     };
 
-    // Drag to stroll, wheel to zoom, pinch to zoom on touch. A real click
-    // (no drag) still reaches the frame/cartel buttons via the guard below.
     const pointers = new Map<number, { x: number; y: number }>();
     let pinchDist = 0;
     let moved = 0;
@@ -735,11 +651,7 @@ const hasPaintings = sections.some((section) => section.paintings.length > 0);
       const dy = e.clientY - current.y;
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       moved += Math.abs(dx) + Math.abs(dy);
-      // Capture only once a real drag starts: capturing on pointerdown
-      // would retarget the click at the viewport and the frame/cartel
-      // buttons would never fire with a real mouse. The capture query
-      // itself can throw for pointers the browser no longer tracks, so it
-      // stays inside the same safety net — a throw must never eat the pan.
+
       let captured = false;
       try {
         captured = viewport.hasPointerCapture(e.pointerId);
@@ -750,10 +662,10 @@ const hasPaintings = sections.some((section) => section.paintings.length > 0);
         try {
           viewport.setPointerCapture(e.pointerId);
         } catch {
-          // Pointer already released; the drag still pans without capture.
+
         }
       }
-      // A real drag leaves the spotlight: the hand owns the camera again.
+
       if (moved > 8 && focused !== null) setFocus(null);
       if (pointers.size === 1) {
         tx += dx;
@@ -863,8 +775,6 @@ const hasPaintings = sections.some((section) => section.paintings.length > 0);
 
     resetBtn?.addEventListener('click', reset);
 
-    // The work itself is the focus control: fly toward it, click again
-    // (or Échap / Recentrer) to glide back to the whole wall.
     for (const btn of museum.querySelectorAll('[data-museum-open]')) {
       btn.addEventListener('click', () => {
         if (!(btn instanceof HTMLElement)) return;
@@ -875,10 +785,6 @@ const hasPaintings = sections.some((section) => section.paintings.length > 0);
       });
     }
 
-    // Spawn in the middle of the hang and stay there through early layout
-    // shifts — until the first gesture owns the camera. Sizing is pure
-    // CSS (the wall fills beneath the fixed bars): nothing to measure
-    // except the bars themselves, just re-anchor.
     const refit = () => {
       measureChrome();
       if (!touched && focused === null) {
@@ -902,8 +808,7 @@ const hasPaintings = sections.some((section) => section.paintings.length > 0);
       };
       const ro = new ResizeObserver(queueRefit);
       ro.observe(document.body);
-      // Wraps (nav rows, footer stacking) resize the fixed bars without
-      // resizing the body — watch them directly so zones stay exact.
+
       const chrome = document.querySelector('header');
       if (chrome instanceof HTMLElement) ro.observe(chrome);
       const colophon = document.querySelector('footer');
@@ -924,10 +829,9 @@ const hasPaintings = sections.some((section) => section.paintings.length > 0);
         }
       });
     }
-    // Spawn in the middle of the hang: paintings spread left and right.
+
     refit();
-    // Handlers are live now; fetch motion in the background so the first
-    // camera flight usually finds it ready.
+
     void loadMotion();
     }
   };

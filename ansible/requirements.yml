@@ -1,10 +1,10 @@
 ---
-# Pinned to the community-package versions so lint resolves the same modules converge runs.
+
 collections:
   - name: community.general
     version: "13.5.0"
   - name: ansible.posix
     version: "2.2.2"
-  # Pinned although bundled: keeps the dependency explicit if unbundled later.
+
   - name: community.sops
     version: "2.5.0"

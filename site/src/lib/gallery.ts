@@ -2,20 +2,20 @@ import { mediaUrl, type StrapiEntity, type StrapiImage, srcSetFor } from './stra
 
 export interface Painting {
   src: string;
-  /** Strapi medium format for thumbnail contexts (carousel cards). */
+
   thumbSrc?: string;
-  /** Responsive srcset across Strapi formats, when the image carries several. */
+
   srcset?: string;
   alt: string;
   title: string;
   description?: string | null;
-  /** Painting date as entered (MM/YY), shown on the cartel. */
+
   date?: string;
-  /** Realisation kind (live = painted on the day, atelier = studio work); drives the cartel icon. */
+
   type?: 'live' | 'atelier';
-  /** Linked to a wedding; the wall camera anchors its spawn view on these. */
+
   wedding?: boolean;
-  /** Linked wedding's date (MM/YY as entered); drives recency ordering. */
+
   weddingDate?: string;
   width?: number;
   height?: number;
@@ -27,19 +27,12 @@ export interface Room {
   paintings: Painting[];
 }
 
-// --- Camera flight math (MuseumWall) -------------------------------------
-// Flights interpolate in camera space — the world point under the viewport
-// centre plus log-scale — so the wall glides in a straight world-space line
-// toward its target while zooming exponentially, instead of translate and
-// scale drifting against each other.
-
 interface CameraState {
   scale: number;
   tx: number;
   ty: number;
 }
 
-/** World point currently under the viewport centre. */
 export function cameraCenter(
   state: CameraState,
   vw: number,
@@ -48,7 +41,6 @@ export function cameraCenter(
   return { cx: (vw / 2 - state.tx) / state.scale, cy: (vh / 2 - state.ty) / state.scale };
 }
 
-/** Flight length from zoom travel + centre distance, symmetric in/out. */
 export function flightDuration(from: CameraState, to: CameraState, vw: number, vh: number): number {
   const a = cameraCenter(from, vw, vh);
   const b = cameraCenter(to, vw, vh);
@@ -57,7 +49,6 @@ export function flightDuration(from: CameraState, to: CameraState, vw: number, v
   return Math.min(1100, Math.max(450, Math.round(420 + 260 * doublings + 0.15 * dist)));
 }
 
-// Minimal file shape shared by CMS images and folder-listing files.
 interface FileLike {
   url?: string | null;
   name?: string | null;
@@ -68,10 +59,6 @@ interface FileLike {
   formats?: StrapiImage['formats'];
 }
 
-// Media library filenames carry Strapi's hash suffix
-// ("Toile_Thommy_Julie_d68e3a40b3_feae981160.png"): strip the extension,
-// drop trailing hex chunks, humanize the rest — a readable fallback until
-// the owner sets the media title (alternativeText) in the CMS.
 function prettyName(name?: string | null): string | undefined {
   if (!name) return undefined;
   const base = name.replace(/\.[a-z0-9]+$/i, '');
@@ -105,8 +92,6 @@ function paintingFromImage(
   };
 }
 
-// One room per gallery entry: cover first, then the gallery photos.
-// Entries without any photo are skipped (no placeholder frames).
 export function roomsFromGalleries(galleries: StrapiEntity[]): Room[] {
   return galleries.flatMap((galleryEntry) => {
     const paintings = [galleryEntry.coverImage, ...(galleryEntry.gallery ?? [])]
@@ -117,10 +102,6 @@ export function roomsFromGalleries(galleries: StrapiEntity[]): Room[] {
   });
 }
 
-// Paintings from Painting entries: the entry title/description/date win
-// over the image's own alt text/caption, and the linked wedding supplies
-// fallbacks (its date when the painting has none, its place appended to
-// the subtitle). Entries without an image skip.
 export function paintingsFromPaintings(
   entries: Array<{
     title?: string | null;
@@ -155,8 +136,6 @@ export function paintingsFromPaintings(
   });
 }
 
-// Wedding recency for ordering the centred block: CMS wedding dates
-// arrive as MM/YY (occasionally ISO); anything else counts as oldest.
 function weddingTime(painting: Painting): number {
   const value = painting.weddingDate?.trim();
   if (!value) return -Infinity;
@@ -169,13 +148,6 @@ function weddingTime(painting: Painting): number {
   return -Infinity;
 }
 
-// /galerie wall: one flattened hang. A Painting entry whose image already
-// hangs in a gallery entry (same src) merges onto that copy (entry
-// title/description and wedding flags win) instead of duplicating it.
-// Wedding-linked paintings form the centred block, most recent at the
-// exact centre with the rest alternating right/left by recency;
-// unlinked paintings split evenly around the block. Input order is
-// otherwise preserved — CMS order carries no meaning here.
 export function galleryWallRooms(galleries: StrapiEntity[], paintings: Painting[] = []): Room[] {
   const galleryPaintings = roomsFromGalleries(galleries).flatMap((room) => room.paintings);
   const bySrc = new Map(galleryPaintings.map((painting) => [painting.src, painting]));
@@ -220,7 +192,6 @@ export function galleryWallRooms(galleries: StrapiEntity[], paintings: Painting[
   ];
 }
 
-// Canonical stationery piece order within a wedding.
 const STATIONERY_TYPE_ORDER = [
   'faire-part',
   'invitation',
@@ -242,10 +213,6 @@ function stationeryTypeLabel(type?: string | null): string {
   return STATIONERY_TYPE_LABELS[value] ?? value.charAt(0).toUpperCase() + value.slice(1);
 }
 
-// Papeterie pieces as flat carousel paintings: grouped by wedding (order of
-// first appearance), canonical type order within a wedding, wedding-less
-// pieces last. Card title is the piece title override or the type label;
-// the subtitle carries the wedding (title — date · place).
 export function paintingsFromStationeries(
   entries: Array<{
     title?: string | null;
@@ -302,8 +269,6 @@ export function paintingsFromStationeries(
     });
 }
 
-// Paintings straight from a media-library folder listing (cover-less by
-// nature): same title/caption rules as the museum wall.
 export function paintingsFromFiles(
   files: Array<FileLike | null | undefined>,
   fallbackTitle?: string | null,

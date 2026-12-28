@@ -1,8 +1,5 @@
 version: "0.5"
 
-# cms/site/docs run behind Portless (https://atelierlimoun*.localhost);
-# PORTLESS=0 mise run dev falls back to direct .env/default ports.
-# First run: `portless proxy start` once in a terminal (binds :443).
 processes:
   cms:
     command: portless run --name atelierlimoun-cms npm run develop
@@ -11,8 +8,7 @@ processes:
       signal: 15
       timeout_seconds: 10
   mail:
-    # Bare per-worktree Mailpit: mise env derives the port pair (slot 0 in
-    # main checkout), Portless routes the UI name to the derived UI port.
+
     command: portless run --name atelierlimoun-mail --app-port $MAIL_UI_PORT mailpit --listen 127.0.0.1:$MAIL_UI_PORT --smtp 127.0.0.1:$MAIL_SMTP_PORT --label $MAIL_LABEL
     shutdown:
       signal: 15

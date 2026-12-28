@@ -7,7 +7,7 @@ on:
       - "cms/**"
       - ".node-version"
       - ".github/workflows/build-cms.yml"
-  # Manual rebuilds from the Actions tab (no inputs needed).
+
   workflow_dispatch:
 
 permissions:
@@ -21,8 +21,7 @@ jobs:
   cms:
     name: build
     runs-on: ubuntu-latest
-    # Branch selects the Dokploy target: staging hooks on staging, prod
-    # hooks on main.
+
     environment: ${{ github.ref_name == 'main' && 'production' || 'staging' }}
     steps:
       - uses: actions/checkout@v7
@@ -62,7 +61,7 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
       - name: Trigger Dokploy redeploy
-        # Both lanes auto-deploy: the environment above picks the right hook.
+
         env:
           HOOK: ${{ secrets.DOKPLOY_CMS_HOOK }}
         run: '[ -n "$HOOK" ] && curl -fsS -X POST "$HOOK" || echo "no deploy hook configured, skipping"'

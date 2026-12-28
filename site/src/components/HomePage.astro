@@ -30,8 +30,7 @@ const intro = home.intro;
 const servicesTitle = home.servicesTitle ?? t.servicesTitle;
 const testimonialsTitle = global?.testimonialsTitle ?? t.testimonialsTitle;
 const testimonials = await getTestimonials(opts).catch(() => []);
-// Landing imagery comes from the service media folders (toiles, then
-// papeterie), oldest first, deduped by src.
+
 const folderFiles = await Promise.all(
   ['toiles', 'papeterie'].map((folder) => getFolderFiles(folder, opts).catch(() => [])),
 );
@@ -41,12 +40,9 @@ const folderPaintings = paintingsFromFiles(folderFiles.flat(), title).filter((pa
   seenSrcs.add(painting.src);
   return true;
 });
-// Book photo pages fall back to folder photos when a testimonial has
-// none of its own.
+
 const fallbackPaintings = folderPaintings;
-// Book covers live in the media library as the two files named
-// exactly `front` and `back`. Missing on fresh DBs and seeded CI —
-// LivreOr falls back to its designed covers there.
+
 const { front: coverFront, back: coverBack } = await getCoverImages(opts).catch(() => ({
   front: null,
   back: null,
@@ -56,9 +52,7 @@ const ctaSubtitle = global?.ctaSubtitle;
 const ctaButtonLabel = global?.ctaButtonLabel ?? t.ctaButton;
 const moreLabel = global?.moreLabel ?? t.moreLabel;
 const storiesTitle = home.storiesTitle ?? t.galleryHeading;
-// Art-wall hero (Ruth Griffioen inspiration): every service-folder photo
-// flattened into one full-bleed masonry wall linking to the gallery. No
-// text overlay. Empty folders fall back to the single hero image.
+
 const stageImages =
   folderPaintings.length > 0
     ? folderPaintings.map((painting) => ({
@@ -70,7 +64,6 @@ const stageImages =
       ? [{ src: hero, srcset: srcSetFor(home.heroImage), alt: mediaAlt(home.heroImage, title) }]
       : [];
 ---
-
 <Base
   title={home.seoTitle || t.homeSeoTitle}
   description={home.seoDescription || t.homeSeoDescription}
@@ -88,8 +81,7 @@ const stageImages =
       logoAlt={global?.siteName ?? 'Atelier Limoun'}
     />
   )}
-  {/* Hero split (image + text), mirroring the Penpot Hero band: the image
-      renders only once the owner sets a home heroImage in the CMS. */}
+
   <section class="pt-12 pb-14">
     <div
       class:list={[
@@ -110,8 +102,7 @@ const stageImages =
           />
         )
       }
-      {/* Penpot hero band: desktop reads title → intro → baseline, mobile
-          title → baseline → intro (flex order below, DOM stays desktop). */}
+
       <div class="min-w-0 flex flex-col gap-4">
         <h1 class="m-0 text-hero">{heroTitle}</h1>
         {intro && (

@@ -82,6 +82,12 @@ Conventions: `~~double-tilde~~` segments in richtext are author notes — stripp
 
 API access: the public role is **read-only** (granted in bootstrap, `cms/src/index.ts`); the only public write is the contact-submit route. Full contract: [AGENTS.md](https://github.com/pierreWagou/atelier-limoun/blob/staging/AGENTS.md).
 
+### Bootstrap seeding & contact submit
+
+Bootstrap (`cms/src/index.ts`) is idempotent: it seeds demo content only into empty types (global/home/service-setting/services/testimonials/demo pages) and backfills only empty fields — including on published versions — never overwriting owner copy. `SEED_DEMO=false` skips demo seeding entirely; `SEED_DEMO_MEDIA=1` adds the CI-only demo gallery fixture. Public grants stay narrow: weddings are not public (the site reads them only via painting/stationery relations; grants are additive-only, so pre-existing DBs keep old wedding grants until revoked manually), media is public metadata-only (name/url/dimensions — uploads stay admin-only), and folder listing is read-only metadata. The custom contact-submit action is the only public write (contact-message CRUD stays admin-only); submissions are validated and throttled (single-process, in-memory — one VPS) before storage.
+
+Contact submit stores CMS-defined fields in their columns and any other validated field in `extra`, so owner-added form fields are never lost. The acknowledgement email is skipped while any acknowledgement copy field is empty (the owner's off-switch); logos/social icons are embedded as CID PNGs from the app root (`email-icons/`, outside the deployed `public/` volume) because mail clients strip inline SVG and remote images — failures fall back to text and never block the acknowledgement, which is built with tables + inline styles on the house tokens since clients strip classes/webfonts.
+
 ## SEO posture
 
 - Static HTML per route, one `<h1>`, meta descriptions derived from CMS fields, locale-aware `lang` (`fr` on bare paths, `en` under `/en/`) with `hreflang` alternates (`fr`, `en`, `x-default` → French).

@@ -16,7 +16,6 @@
       enabled = true
   notify: Restart fail2ban
 
-# Skipped in check mode: the unit only exists after the apt install runs.
 - name: Enable and start fail2ban
   ansible.builtin.service:
     name: fail2ban

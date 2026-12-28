@@ -3,7 +3,6 @@ import path from 'node:path';
 import type { Core } from '@strapi/strapi';
 import { factories } from '@strapi/strapi';
 
-// Minimal surface of the Koa context used by the submit action.
 interface SubmitContext {
   request: {
     body?: unknown;
@@ -37,7 +36,6 @@ const TEL_RE = /^[+().\s\d-]{6,30}$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_ARRAY_ITEMS = 20;
 
-// Single-process throttle (one VPS). Multiselect-safe: pruned on every hit.
 const recentSubmits = new Map<string, number[]>();
 
 function throttled(ip: string): boolean {
@@ -52,8 +50,6 @@ function throttled(ip: string): boolean {
   return false;
 }
 
-// CMS-defined field names land in matching columns; anything else validated
-// goes to `extra` so an owner-added field never loses data.
 const COLUMN_FIELDS: Record<string, string> = {
   prenom: 'prenom',
   nom: 'nom',
@@ -65,8 +61,6 @@ const COLUMN_FIELDS: Record<string, string> = {
   message: 'message',
 };
 
-// ISO day list ("2026-09-12,2026-09-13") → dd/mm/yy for one day, or a
-// dd/mm/yy - dd/mm/yy range (first and last day, ISO order) for several.
 function formatDates(raw: string): string {
   const two = (n: number) => String(n).padStart(2, '0');
   const fmt = (day: string) => {
@@ -83,7 +77,6 @@ function formatDates(raw: string): string {
   return `${fmt(days[0])} - ${fmt(days[days.length - 1])}`;
 }
 
-// Checkbox values are slugs ("live-painting"); mail recaps show their labels.
 function choiceLabels(def: ContactField): Map<string, string> {
   const labels = new Map<string, string>();
   for (const line of (def.options ?? '').split('\n')) {
@@ -132,11 +125,6 @@ const LOGO_CID = 'atelier-logo';
 const LOGO_DARK_CID = 'atelier-logo-dark';
 const LOGO_MAX_BYTES = 1_000_000;
 
-// The ack header logo is the same Global media the site header/footer render
-// (Base.astro), embedded as a CID attachment so mail clients that block
-// remote images still show it. The small format keeps the payload ~34KB.
-// Any failure (no logo, unreadable file, oversized) falls back to the text
-// wordmark — a broken header must never block the acknowledgement.
 async function loadLogoAttachment(strapi: Core.Strapi, logo: LogoMedia | null | undefined) {
   const source = logo?.formats?.small ?? logo;
   const url = source?.url;
@@ -156,9 +144,7 @@ async function loadLogoAttachment(strapi: Core.Strapi, logo: LogoMedia | null | 
     }
     if (content.byteLength === 0 || content.byteLength > LOGO_MAX_BYTES) return null;
     const filename = path.basename(pathname) || 'logo.png';
-    // Dark-mode variant: negated logo (dark ink → light) swapped in by the
-    // prefers-color-scheme CSS below. Best-effort — failure keeps the
-    // single light logo.
+
     let darkContent: Buffer | undefined;
     try {
       const sharp = (await import('sharp')).default;
@@ -189,10 +175,6 @@ interface EmailIconAttachment {
   darkContent?: Buffer;
 }
 
-// Footer social icons as CID PNGs (cms/email-icons, rasterized from
-// the site's SocialLinks paths): inline SVG is stripped by Gmail/Outlook.
-// Whitelisted networks only — the network string comes from CMS content.
-// Outside public/: the deployed /app/public volume shadows image files.
 const SOCIAL_ICON_NETWORKS = new Set(['instagram', 'facebook', 'email', 'mariages']);
 
 async function loadEmailIcon(
@@ -206,20 +188,16 @@ async function loadEmailIcon(
 } | null> {
   if (!network || !SOCIAL_ICON_NETWORKS.has(network)) return null;
   try {
-    // App root, not public/: the deployed public/ volume shadows image files.
     const content = await readFile(
       path.join(strapi.dirs.app.root, 'email-icons', `${network}.png`),
     );
-    // Dark-mode variant (light taupe recolor), swapped in by the
-    // prefers-color-scheme CSS below. Best-effort like the logo.
+
     let darkContent: Buffer | undefined;
     try {
       darkContent = await readFile(
         path.join(strapi.dirs.app.root, 'email-icons', `${network}-dark.png`),
       );
-    } catch {
-      // No dark asset: the light icon shows in both schemes.
-    }
+    } catch {}
     return {
       content,
       filename: `${network}.png`,
@@ -249,8 +227,6 @@ function logoHeaderHtml(
   return `<a href="${SITE_URL}">${light}<!--[if !mso]><!-->${dark}<!--<![endif]--></a>`;
 }
 
-// Footer logo at the site footer's size (Base.astro renders it 94px wide,
-// decorative alt — the © line beside it carries the name).
 function logoFooterHtml(
   logo: { width?: number; height?: number; darkContent?: Buffer } | null,
 ): string {
@@ -273,11 +249,6 @@ const SOCIAL_LABELS: Record<string, string> = {
   mariages: 'Mariages.net',
 };
 
-// Footer mirrors Base.astro: small logo on top, then one row — © line left,
-// social icons center (CID PNGs above; text links for networks without an
-// icon asset), Mentions légales right in ink. `links` and `icons` are
-// parallel arrays aligned by index (url-less links already filtered out by
-// the caller). Cells stack centered on small screens via .ec-foot-cell.
 function acknowledgementFooterHtml(
   siteName: string,
   footerText: string,
@@ -338,11 +309,6 @@ function recapValueHtml(entry: RecapEntry): string {
   return `<div class="ec-ink" style="font-family:Manrope,system-ui,-apple-system,'Segoe UI',sans-serif;font-size:15px;line-height:1.5;color:#24201d;">${escapeHtml(entry.value).replace(/\n/g, '<br>')}</div>`;
 }
 
-// Screenshot-style summary: the event essentials (date, lieu) each get
-// their own tinted card; every other field gets a white bordered card in
-// the same 2-column grid, with
-// projet (sage pills, like the site chips) and the free-text message
-// spanning the full width.
 function recapHighlightHtml(entries: RecapEntry[]): string {
   if (entries.length === 0) return '';
   const cells = entries
@@ -388,17 +354,6 @@ function recapCardsHtml(entries: RecapEntry[]): string {
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0;">${rows}</table>`;
 }
 
-// Acknowledgement layout — transactional-confirmation structure (logo,
-// headline + reference, summary box, detail cards, actions, help, footer
-// band) transposed from the site, not imported: mail clients strip
-// classes/webfonts, so site patterns (Base.astro header/footer, the
-// btn-primary gold pill) are rebuilt with tables + inline styles on the
-// same tokens
-// (site/src/styles/global.css @theme): cream #faf7f2, ink #24201d,
-// taupe #655345, sage #65725b, gold #e4b93a, hairline #d9d3cc.
-// Gloock/Manrope stacks fall back to Georgia/system sans. Inline-first;
-// the style block only carries small-screen adjustments and the dark-scheme
-// token flip (site dark palette; sage/gold/taupe band stay constant).
 const ACKNOWLEDGEMENT_HTML = `<!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -512,8 +467,6 @@ export default factories.createCoreController(
         return;
       }
 
-      // Honeypot: bots fill it, humans never see it. Answer success and
-      // store nothing so the sender cannot tell it was caught.
       const trap = payload[HONEYPOT_FIELD];
       if (typeof trap === 'string' && trap.trim() !== '') {
         ctx.status = 200;
@@ -622,11 +575,6 @@ export default factories.createCoreController(
         data: { ...data, extra, submittedAt: new Date().toISOString() },
       });
 
-      // Recap for the visitor acknowledgement, labelled with the live CMS
-      // field labels. Identity fields are left out — the visitor's and
-      // partner's names, emails, and phones (they know them; the greeting
-      // already carries the first names); dates become readable French dates
-      // instead of ISO values.
       const recapEntries: RecapEntry[] = [];
       for (const def of defs) {
         if (!def.name || def.name === HONEYPOT_FIELD) continue;
@@ -657,10 +605,6 @@ export default factories.createCoreController(
         }
       }
 
-      // MAIL_TO (deploy env) wins over the Global contactEmail: ops can
-      // redirect notifications without touching owner-edited content. The
-      // same Global entry feeds the acknowledgement header/footer (logo,
-      // site name, footer text, social links) — defaults mirror Base.astro.
       let ownerEmail: string | undefined;
       let siteName = 'Atelier Limoun';
       let footerText = 'Tous droits réservés';
@@ -693,8 +637,6 @@ export default factories.createCoreController(
         }
       ).service('email');
 
-      // No separate owner notification: the acknowledgement below BCCs the
-      // owner (replyTo + bcc), so she already receives every submission.
       try {
         const ack = contact?.acknowledgementEmail;
         const subject = ack?.subject?.trim();
@@ -705,9 +647,7 @@ export default factories.createCoreController(
           const uniqueSubject = `${subject} #${reference}`;
           const partnerPrenomRaw = extra.partenairePrenom;
           const partnerPrenom = typeof partnerPrenomRaw === 'string' ? partnerPrenomRaw.trim() : '';
-          // Copy the partner on the acknowledgement when they gave an email:
-          // format-checked and deduped so a bad address can never sink the
-          // main send, and the submitter/owner are not duplicated.
+
           const partnerEmailRaw = extra.partenaireEmail;
           const partnerEmail = typeof partnerEmailRaw === 'string' ? partnerEmailRaw.trim() : '';
           const partnerBcc =
@@ -729,9 +669,7 @@ export default factories.createCoreController(
           const cardsHtml = recapCardsHtml(
             recapEntries.filter((e) => e.column !== 'dates' && e.column !== 'lieu'),
           );
-          // Split outro at the first blank line: the lead paragraph sits in
-          // the taupe "Une question ?" band, the rest (signature) is grouped
-          // with the intro between the button and that band.
+
           const outroParagraphs = outro
             .split(/\n{2,}/)
             .map((p) => p.trim())
@@ -783,8 +721,7 @@ export default factories.createCoreController(
                 : [],
             ),
           ].map((attachment) => ({ ...attachment, contentDisposition: 'inline' }));
-          // Sent as Chloe, copy to her mailbox: her manual answer continues
-          // the same thread even if the visitor never replies.
+
           await emailService.sendTemplatedEmail(
             {
               from: 'Atelier Limoun ● Chloé <chloe@atelierlimoun.fr>',

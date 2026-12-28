@@ -8,13 +8,11 @@ export function stringsFor(locale: Locale | string | undefined | null) {
   return UI_STRINGS[localeOf(locale)];
 }
 
-/** Path without any locale prefix: '/en/toiles' → '/toiles', '/en' → '/'. */
 export function stripLocalePrefix(pathname: string): string {
   if (pathname === '/en') return '/';
   return pathname.startsWith('/en/') ? pathname.slice(3) : pathname;
 }
 
-/** Prefix a root-relative path for a locale: ('en', '/toiles') → '/en/toiles'. */
 export function localePath(locale: Locale, path: string): string {
   if (locale === 'fr') return path;
   return path === '/' ? '/en/' : `/en${path}`;
@@ -30,8 +28,6 @@ const SLUG_PAIRS_REVERSE: Record<string, string> = Object.fromEntries(
   Object.entries(SLUG_PAIRS).map(([fr, en]) => [en, fr]),
 );
 
-/** The same page in the other locale (language-switcher targets).
- *  Slug pages need segment translation: /en/paintings ↔ /toiles. */
 export function alternatePath(locale: Locale, pathname: string): string {
   const bare = stripLocalePrefix(pathname);
   const target: Locale = locale === 'en' ? 'fr' : 'en';

@@ -7,8 +7,7 @@ on:
       - "site/**"
       - ".node-version"
       - ".github/workflows/build-site.yml"
-  # Strapi content webhooks land here (manual run via workflow_dispatch):
-  # a content publish rebuilds the site image without a code push.
+
   workflow_dispatch:
     inputs:
       strapi_url:
@@ -26,8 +25,7 @@ jobs:
   site:
     name: build
     runs-on: ubuntu-latest
-    # Branch selects the Dokploy target: staging hooks on staging, prod
-    # hooks on main (push or the CMS-publish dispatch below).
+
     environment: ${{ github.ref_name == 'main' && 'production' || 'staging' }}
     steps:
       - uses: actions/checkout@v7
@@ -72,7 +70,7 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
       - name: Trigger Dokploy redeploy
-        # Both lanes auto-deploy: the environment above picks the right hook.
+
         env:
           HOOK: ${{ secrets.DOKPLOY_SITE_HOOK }}
         run: '[ -n "$HOOK" ] && curl -fsS -X POST "$HOOK" || echo "no deploy hook configured, skipping"'

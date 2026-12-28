@@ -101,6 +101,7 @@ atelier-limoun/
 - **PRs target `staging`, never `main`** — staging auto-deploys for review; `main` (protected) ships prod. Details: [Deployment](https://pierreWagou.github.io/atelier-limoun/deploy).
 - **Schema changes ship in two waves** (CMS live first, verify endpoints, then rebuild the site) and update the client, seed, and E2E specs in the same change. Public API stays read-only.
 - **Design replicates Penpot, read-only** — never edit Penpot content; design tokens live in `site/src/styles/global.css`, no hardcoded hex elsewhere. Details: [Design](https://pierreWagou.github.io/atelier-limoun/design).
+- **No Strapi Cloud** — the CMS deploys as a GHCR image pulled by Dokploy; never run `strapi deploy`.
 - **Never commit secrets** — only `.env.example` files are tracked; prod secrets live in Dokploy; `gitleaks` blocks the rest.
 
 ## Everyday commands

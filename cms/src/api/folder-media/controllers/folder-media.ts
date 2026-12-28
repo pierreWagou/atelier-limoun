@@ -1,4 +1,3 @@
-// Minimal surface of the Koa context used by the list action.
 interface FolderContext {
   query?: {
     folder?: unknown;
@@ -23,9 +22,6 @@ interface FileRow {
   formats?: Record<string, { url: string; width?: number; height?: number }> | null;
 }
 
-// Public read-only listing of one media-library folder by name, so the
-// site can hang folder-driven carousels at build time without an API
-// token. Only image metadata is exposed; uploads stay admin-only.
 export default {
   async list(ctx: FolderContext) {
     const folder = typeof ctx.query?.folder === 'string' ? ctx.query.folder.trim() : '';

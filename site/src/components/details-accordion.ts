@@ -1,22 +1,12 @@
-// Height-animation fallback for native <details> accordions. The
-// stylesheet animates ::details-content where interpolate-size +
-// ::details-content are supported (Chromium); elsewhere (Safari,
-// Firefox) height cannot interpolate to/from auto, so this animates
-// explicit pixel heights on the content wrapper instead and only
-// flips [open] at the animation boundaries. Reduced motion and no-JS
-// keep the native instant snap.
-
 import { pageSignal } from '../lib/page-lifecycle';
 
-// Matches the ::details-content transition in global.css.
 const DURATION_MS = 350;
 
 interface AccordionState {
   token: number;
   anim: Animation | null;
   mode: 'open' | 'closed' | 'opening' | 'closing';
-  // Exclusive-group name temporarily removed so opening this row does
-  // not UA-close its animating siblings; restored when the animation ends.
+
   strippedName: string | null;
 }
 
@@ -49,8 +39,7 @@ function animateHeight(
   const token = ++state.token;
   state.anim?.cancel();
   wrapper.style.overflow = 'hidden';
-  // Padding animates too: a border-box height of 0 still renders the
-  // wrapper's padding, which would snap away when [open] flips.
+
   const anim = wrapper.animate(
     [
       { height: `${from}px`, paddingTop: fromPad[0], paddingBottom: fromPad[1] },
@@ -112,11 +101,7 @@ function openAccordion(el: HTMLDetailsElement, wrapper: HTMLElement, state: Acco
       closeAccordion(sibling, siblingWrapper, siblingState);
     }
   }
-  // Capture the rendered height before cancelling a running animation
-  // (a partial height when reversing a close; a fresh open starts at
-  // 0 — the closed wrapper's rect reports its natural height, not 0),
-  // then measure the natural height with the animation gone — all in
-  // this task, so nothing paints in between.
+
   const reversing = state.mode === 'closing';
   const from = reversing ? wrapper.getBoundingClientRect().height : 0;
   const fromPad: [string, string] = reversing ? paddingsOf(wrapper) : ['0px', '0px'];

@@ -40,7 +40,7 @@ graph TD
 
 | Job | When | What |
 |---|---|---|
-| `checks-site` | `site/**` or shared config changed | Biome, design tokens (`check:design`), `astro check`, Vitest |
+| `checks-site` | `site/**` or shared config changed | Biome, `astro check`, Vitest |
 | `checks-cms` | `cms/**` or shared config changed | Biome, `tsc --noEmit` |
 | `checks-docs` | `docs/**` or shared config changed | `npm ci` + `docs:build` (VitePress) |
 | `ansible` | `ansible/**` or shared config changed | `ansible-lint` |

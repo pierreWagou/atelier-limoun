@@ -15,10 +15,6 @@ const { fields, submitUrl, submitLabel, successMessage } = Astro.props;
 const locale: Locale = Astro.props.locale ?? localeOf(Astro.currentLocale);
 const t = stringsFor(locale);
 
-// Wizard grouping by CMS field name/kind: identity → partner → event →
-// project → message. Unknown fields fall back by kind (extra text-like
-// fields join step 1, anything else the last step) so owner-added fields
-// still render.
 const STEP_TITLES = t.stepTitles;
 const PARTNER_NAMES = ['partenairePrenom', 'partenaireNom', 'partenaireEmail', 'partenaireTelephone'];
 
@@ -36,9 +32,7 @@ const stepForField = (field: StrapiContactField): number => {
 const stepFields = STEP_TITLES.map((_, index) => fields.filter((field) => stepForField(field) === index));
 const partnerFields = fields.filter((field) => PARTNER_NAMES.includes(field.name ?? ''));
 ---
-
-<div class="band bg-sage px-[calc(50vw_-_50%)] pt-12 pb-14">
-  <script is:inline>document.documentElement.classList.add('js');</script>
+<div class="band bg-sage px-[calc(50vw_-_50%)] pt-12 pb-14"><script is:inline>document.documentElement.classList.add('js');</script>
   <form data-contact-form={submitUrl} novalidate>
     <div data-wizard-card class="mx-auto max-w-[44rem] bg-cream border border-hairline rounded-lg p-6 md:p-10">
       <div data-wizard-progress class="contact-wizard-progress mb-8">
@@ -123,8 +117,6 @@ const partnerFields = fields.filter((field) => PARTNER_NAMES.includes(field.name
         </a>
       </div>
 
-      {/* Honeypot: invisible to humans, filled by bots. The server
-          answers success without storing anything when it is filled. */}
       <p class="absolute opacity-0 pointer-events-none h-0 overflow-hidden" aria-hidden="true">
         <label>
           {t.companyHoneypot}
@@ -160,9 +152,7 @@ const partnerFields = fields.filter((field) => PARTNER_NAMES.includes(field.name
     </div>
   </form>
 </div>
-
-<script>
-  import { stringsFor } from '../lib/i18n';
+<script>  import { stringsFor } from '../lib/i18n';
 
   const formStrings = stringsFor(document.documentElement.lang);
   const initContactForms = () => {
@@ -193,9 +183,6 @@ const partnerFields = fields.filter((field) => PARTNER_NAMES.includes(field.name
       if (errorBox instanceof HTMLElement) errorBox.hidden = true;
     };
 
-    // Inline field errors in French, house-styled — never the native
-    // reportValidity bubble (unstylable, browser-localized). The hint
-    // copy lives in ContactField (data-missing/invalid-message).
     const setFieldError = (input: HTMLInputElement | HTMLTextAreaElement) => {
       const hint = input.closest('[data-field]')?.querySelector<HTMLElement>('[data-field-error]');
       const missing = input.validity.valueMissing || !input.value.trim();
@@ -231,8 +218,6 @@ const partnerFields = fields.filter((field) => PARTNER_NAMES.includes(field.name
       }
     });
 
-    // Lieu autocomplete via the Base Adresse Nationale (free, no key).
-    // Progressive only: free text always stays valid; failures are silent.
     const lieuInput = form.querySelector<HTMLInputElement>('input[name="lieu"]');
     const placeList = lieuInput
       ?.closest('[data-field]')
@@ -352,8 +337,6 @@ const partnerFields = fields.filter((field) => PARTNER_NAMES.includes(field.name
       lieuInput.addEventListener('blur', () => window.setTimeout(closePlaces, 120));
     }
 
-    // The partner step only exists in the flow (and the breadcrumb) once
-    // the step-1 toggle is ticked; navigation skips it otherwise.
     const activeStepIndexes = (): number[] =>
       steps.map((_, i) => i).filter((i) => i !== 1 || (partnerToggle?.checked ?? false));
 
@@ -379,8 +362,6 @@ const partnerFields = fields.filter((field) => PARTNER_NAMES.includes(field.name
       if (submitButton) submitButton.hidden = position !== active.length - 1;
     };
 
-    // Partner fields are optional in the CMS; opting in makes the name
-    // fields required (partner email/phone stay optional).
     const syncPartner = () => {
       if (partnerToggle && partnerFields) {
         const on = partnerToggle.checked;
@@ -398,9 +379,6 @@ const partnerFields = fields.filter((field) => PARTNER_NAMES.includes(field.name
     partnerToggle?.addEventListener('change', syncPartner);
     syncPartner();
 
-    // Offer coupling (by CMS option value): « Papeterie complète » selects
-    // the rest of the Papeterie group except its « Autre » (unticking it
-    // clears them again); the two Peinture offers are mutually exclusive.
     form.addEventListener('change', (event) => {
       const input = event.target;
       if (!(input instanceof HTMLInputElement) || input.name !== 'projet' || input.type !== 'checkbox') return;
@@ -465,11 +443,6 @@ const partnerFields = fields.filter((field) => PARTNER_NAMES.includes(field.name
     let morphToken = 0;
     let morphControls: { stop: () => void } | null = null;
 
-    // Animate the card height between steps: swap the content, lock the
-    // old height, then tween to the new one — same 0.35s as the step
-    // slide. Motion is lazy-loaded like the confetti below, so /contact
-    // pays for it only once a step actually changes height. Skipped
-    // entirely under reduced motion.
     const morphHeight = (swap: () => void) => {
       if (!wizardCard || reducedMotion.matches) {
         swap();
@@ -484,8 +457,7 @@ const partnerFields = fields.filter((field) => PARTNER_NAMES.includes(field.name
       wizardCard.style.overflow = '';
       const toHeight = wizardCard.offsetHeight;
       if (fromHeight === toHeight) return;
-      // Lock synchronously, before the lazy import resolves, so the swap
-      // never flashes at its natural height.
+
       wizardCard.style.height = `${fromHeight}px`;
       wizardCard.style.overflow = 'hidden';
       void (async () => {
@@ -506,9 +478,6 @@ const partnerFields = fields.filter((field) => PARTNER_NAMES.includes(field.name
       })();
     };
 
-    // One-shot gold confetti burst from the card's centre, lazy-loaded
-    // so it costs nothing until submit. Slow and wide, in brand token
-    // colors read at runtime.
     const launchConfetti = async () => {
       if (reducedMotion.matches) return;
       const confetti = (await import('canvas-confetti')).default;
@@ -548,9 +517,7 @@ const partnerFields = fields.filter((field) => PARTNER_NAMES.includes(field.name
         });
         renderChrome();
         hideError();
-        // Reset the nav button's pressed/focused look on every step change:
-        // a tap leaves it focused on mobile, and the heading focus below
-        // does not always take on touch browsers.
+
         if (
           document.activeElement === nextButton ||
           document.activeElement === prevButton ||

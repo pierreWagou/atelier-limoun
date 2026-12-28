@@ -31,11 +31,6 @@ import {
 } from '../lib/strapi';
 import { getCitronWallpaper } from '../lib/wallpaper';
 
-// Strapi built-in preview entry point: the CMS handler redirects here with
-// ?url=<pathname>&secret=<PREVIEW_SECRET>&status=<draft|published>.
-// This route is the only SSR page of the site (see astro.config.mjs) —
-// everything else stays static. Drafts are fetched server-side with the
-// preview token, so the token never reaches the browser.
 const secret = Astro.url.searchParams.get('secret');
 const target = Astro.url.searchParams.get('url') ?? '/';
 const statusParam = Astro.url.searchParams.get('status');
@@ -63,8 +58,6 @@ type View =
   | { kind: 'slug'; slug: string }
   | { kind: 'error'; status: number; title: string; message: string };
 
-// Locale of the page being previewed: explicit ?locale= wins, else the
-// /en/ prefix of the target path (draft deeply-linked from the CMS).
 const localeParam = Astro.url.searchParams.get('locale');
 const previewLocale: Locale =
   localeParam === 'en' || localeParam === 'fr'
@@ -107,10 +100,6 @@ const opts =
       : { status: 'published' as const, locale: previewLocale }
     : undefined;
 
-// Slug views resolve through the shared cascade (service/page/carousel);
-// the preview opts carry draft status + token, static pages only locale.
-// A resolved service already fetched its global, so reuse it for the shell
-// instead of fetching the same entry twice.
 const slugData = opts && view.kind === 'slug' ? await resolveSlugPage(view.slug, opts) : null;
 const previewGlobal = slugData?.service
   ? slugData.global
@@ -148,16 +137,12 @@ const mosaicRooms =
 const mosaicWallpaper =
   view.kind === 'gallery' ? await getCitronWallpaper(opts).catch(() => null) : null;
 
-// Home computed values (subset of HomePage.astro — no ArtWall:
-// the fullscreen landing needs scroll interaction, so the preview renders
-// a static hero block with the same content instead).
 const hero = home ? mediaUrl(home.heroImage) : undefined;
 const title = home?.title ?? 'Atelier Limoun';
 const heroTitle = home?.heroTitle ?? home?.title ?? 'Atelier Limoun';
 const submitUrl = `${STRAPI_URL}/api/contact/submit`;
 const pageHero = page ? (mediaUrl(page.heroImage) ?? undefined) : undefined;
 ---
-
 {view.kind === 'error' ? (
   <Base title={view.title} locale={previewLocale}>
     <section>
@@ -308,15 +293,10 @@ const pageHero = page ? (mediaUrl(page.heroImage) ?? undefined) : undefined;
   )}
 </Base>
 )}
-
-<script>
-  import { stringsFor } from '../lib/i18n';
+<script>  import { stringsFor } from '../lib/i18n';
 
   const previewStrings = stringsFor(document.documentElement.lang);
-  // Stay in preview while navigating: same-origin links are rerouted
-  // through /preview so the next page renders the draft too. The secret
-  // is read from the current URL (never baked into the HTML). Hash-only,
-  // external and modifier-click links are left alone.
+
   const params = new URLSearchParams(location.search);
   const secret = params.get('secret');
   const status = params.get('status') ?? 'draft';
@@ -333,7 +313,7 @@ const pageHero = page ? (mediaUrl(page.heroImage) ?? undefined) : undefined;
       event.preventDefault();
       location.href = toPreview(url.pathname) + url.hash;
     });
-    // Preview must never create real entries: disable form submission.
+
     for (const form of document.forms) {
       for (const button of form.querySelectorAll<
         HTMLButtonElement | HTMLInputElement

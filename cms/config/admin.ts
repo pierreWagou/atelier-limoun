@@ -13,10 +13,7 @@ const PREVIEWABLE_UIDS = [
 const config = ({ env }: Core.Config.Shared.ConfigParams): Core.Config.Admin => {
   const clientUrl = env('CLIENT_URL', 'https://atelierlimoun.localhost');
   const previewSecret = env('PREVIEW_SECRET', '');
-  // Non-null assertions with justification (not throwing helpers): Strapi
-  // loads this config at Docker build time, where secrets are correctly
-  // absent — a throw would break `strapi build`. Dokploy injects the real
-  // values at runtime.
+
   return {
     auth: {
       // biome-ignore lint/style/noNonNullAssertion: evaluated at Strapi build time without secrets
@@ -42,11 +39,7 @@ const config = ({ env }: Core.Config.Shared.ConfigParams): Core.Config.Admin => 
         allowedOrigins: [clientUrl],
         handler: async (uid, { documentId, status }) => {
           if (!PREVIEWABLE_UIDS.includes(uid)) return null;
-          // Drafts resolve their slug from the draft version, so a renamed
-          // entry still previews. The site renders the draft server-side
-          // (src/pages/preview.astro): `status` picks draft vs published,
-          // `secret` authenticates the request. Without a secret configured
-          // there is nothing to authenticate against, so preview stays off.
+
           if (!previewSecret) return null;
           let pathname: string | null;
           if (uid === 'api::home.home' || uid === 'api::contact.contact') {

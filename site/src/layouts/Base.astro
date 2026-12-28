@@ -13,25 +13,18 @@ interface Props {
   title: string;
   description?: string;
   image?: string;
-  // Ask crawlers not to index this page (legal notice, 404).
+
   noindex?: boolean;
   type?: 'website' | 'article';
-  // Full-page citron wallpaper (gallery): body carries the motif so it
-  // shows behind the header, the wall and the footer alike.
+
   wallpaper?: string | null;
-  // Single-viewport page (404): body locks to the viewport height with no
-  // scroll, main becomes a size container so the page content can scale
-  // itself to the space the chrome leaves behind (see body[data-fit]).
+
   fitViewport?: boolean;
-  // Draft preview overrides: when the preview route renders, the shell
-  // (nav labels, footer, socials) must reflect the draft too — otherwise
-  // a global edit would never show in preview. Static pages omit these
-  // and Base fetches published content itself.
+
   previewGlobal?: StrapiEntity | null;
   previewPages?: StrapiEntity[];
   previewServices?: StrapiService[];
-  // Preview route only: /preview has no locale prefix, so the target
-  // page's locale is passed explicitly (static pages use Astro's).
+
   locale?: Locale;
 }
 
@@ -54,8 +47,7 @@ const socialImage =
   image ??
   mediaUrl(global?.defaultSeoImage, 'large') ??
   (logo?.startsWith('http') ? logo : undefined);
-// sameAs expects profile URLs only — the email social link (mailto in the
-// footer) would otherwise leak in as a bare address.
+
 const socialUrls =
   global?.socialLinks?.filter((link) => /^https?:\/\//.test(link.url)).map((link) => link.url) ?? [];
 const websiteJsonLd = {
@@ -85,10 +77,6 @@ const creditName = 'WagouCorp';
 const creditUrl = 'https://github.com/pierreWagou';
 const sourceUrl = 'https://github.com/pierreWagou/atelier-limoun';
 
-// Labels come from the CMS (page/service nav labels, with titles as
-// fallback); order, casing and the fixed home entry are presentation.
-// Slugs are locale-specific (CMS-localized), so the about/legal pages
-// are looked up under either locale's slug.
 const navPage = (...slugs: string[]) => pages.find((page) => slugs.includes(page.slug ?? ''));
 const aPropos = navPage('a-propos', 'about');
 const legalPage = navPage('mentions-legales', 'legal-notice');
@@ -107,45 +95,33 @@ const navItems: NavItem[] = [
   },
   { href: localePath(locale, '/galerie'), label: global?.galleryTitle ?? t.navGallery },
 ];
-// Hreflang alternates: French unprefixed (also x-default), English /en/.
-// Slugs differ per locale, so alternatePath translates the segment.
+
 const barePath = stripLocalePrefix(Astro.url.pathname);
 const frUrl = new URL(locale === 'fr' ? barePath : alternatePath(locale, Astro.url.pathname), siteOrigin).href;
 const enUrl = new URL(locale === 'en' ? localePath('en', barePath) : alternatePath(locale, Astro.url.pathname), siteOrigin).href;
 const switchHref = alternatePath(locale, Astro.url.pathname);
 const otherLocale: Locale = locale === 'en' ? 'fr' : 'en';
-// Circular flags for the language dropdown (inline SVG, clipped to a
-// circle; the GB is a simplified Union Jack — reads at 20px).
+
 const flagFr = `<svg viewBox="0 0 24 24" class="h-5 w-5" aria-hidden="true"><clipPath id="flag-fr"><circle cx="12" cy="12" r="12" /></clipPath><g clip-path="url(#flag-fr)"><rect width="8" height="24" fill="var(--color-flag-fr-blue)" /><rect x="8" width="8" height="24" fill="var(--color-flag-white)" /><rect x="16" width="8" height="24" fill="var(--color-flag-fr-red)" /></g></svg>`;
 const flagGb = `<svg viewBox="0 0 24 24" class="h-5 w-5" aria-hidden="true"><clipPath id="flag-gb"><circle cx="12" cy="12" r="12" /></clipPath><g clip-path="url(#flag-gb)"><rect width="24" height="24" fill="var(--color-flag-gb-blue)" /><path d="M0 0L24 24M24 0L0 24" stroke="var(--color-flag-white)" stroke-width="5" /><path d="M0 0L24 24M24 0L0 24" stroke="var(--color-flag-gb-red)" stroke-width="2" /><rect x="9.5" width="5" height="24" fill="var(--color-flag-white)" /><rect y="9.5" width="24" height="5" fill="var(--color-flag-white)" /><rect x="10.5" width="3" height="24" fill="var(--color-flag-gb-red)" /><rect y="10.5" width="24" height="3" fill="var(--color-flag-gb-red)" /></g></svg>`;
 const currentPath = Astro.url.pathname;
 const isPreview = Astro.props.previewGlobal !== undefined;
 const hasWall = Astro.slots.has('wall');
-// Tab and SERP title: `Atelier Limoun • <page title>`. Pages pass their
-// SEO title (CMS seoTitle or a keyword fallback) as `title`; the meta
-// description never doubles as the title.
+
 const fullTitle = title.trim() === siteName ? siteName : `${siteName} • ${title}`;
 ---
-
 <!doctype html>
 <html lang={locale}>
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <script is:inline>
-      document.documentElement.classList.add('js');
-      // Deep-linked #contenu must paint without the landing wall: stamp
-      // it pre-paint (:target is unreliable during initial load).
-      // Synced on swaps in applyStoredTheme, cleared on wall restore.
+    <meta name="viewport" content="width=device-width, initial-scale=1" /><script is:inline>      document.documentElement.classList.add('js');
+
       if (location.hash === '#contenu') document.documentElement.classList.add('wall-past');
       try {
         if (localStorage.getItem('atelier-theme') === 'dark') {
           document.documentElement.dataset.theme = 'atelier-dark';
         }
-      } catch {}
-      // Images are marked loaded by the body script below, gated on
-      // viewport entry so the arrival animation plays in view.
-    </script>
+      } catch {}</script>
     <title>{fullTitle}</title>
     {metaDescription && <meta name="description" content={metaDescription} />}
     {noindex && <meta name="robots" content="noindex" />}
@@ -157,9 +133,7 @@ const fullTitle = title.trim() === siteName ? siteName : `${siteName} • ${titl
         <link rel="alternate" hreflang="x-default" href={frUrl} />
       </>
     )}
-    <!-- Preload the faces the steps section typesets in: with font-display: swap
-         they would otherwise arrive after first paint on slow mobile networks
-         and visibly re-wrap the shaped cards. -->
+
     <link rel="preload" href={gloockUrl} as="font" type="font/woff2" crossorigin />
     <link rel="preload" href={manropeUrl} as="font" type="font/woff2" crossorigin />
     <meta property="og:type" content={type} />
@@ -173,9 +147,7 @@ const fullTitle = title.trim() === siteName ? siteName : `${siteName} • ${titl
     <meta name="twitter:card" content={socialImage ? 'summary_large_image' : 'summary'} />
     <meta name="twitter:title" content={fullTitle} />
     {metaDescription && <meta name="twitter:description" content={metaDescription} />}
-    {socialImage && <meta name="twitter:image" content={socialImage} />}
-    <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
-    <script type="application/ld+json" set:html={JSON.stringify(websiteJsonLd)} />
+    {socialImage && <meta name="twitter:image" content={socialImage} />}<script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />    <script type="application/ld+json" set:html={JSON.stringify(websiteJsonLd)} />
     <link rel="icon" id="theme-icon" type="image/png" href="/favicon-light.png" />
     <script>
       const icon = document.getElementById('theme-icon');
@@ -184,10 +156,9 @@ const fullTitle = title.trim() === siteName ? siteName : `${siteName} • ${titl
           document.documentElement.dataset.theme === 'atelier-dark'
             ? '/favicon-dark.png'
             : '/favicon-light.png';
-      }
-    </script>
+      }</script>
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <!-- #faf7f2 must stay equal to --color-cream (global.css); meta tags cannot read CSS vars. -->
+
     <meta name="theme-color" content="#faf7f2" />
     {!isPreview && <ClientRouter />}
   </head>
@@ -265,13 +236,9 @@ const fullTitle = title.trim() === siteName ? siteName : `${siteName} • ${titl
     </header>
     <main
       class:list={[
-        // General sibling (~), not adjacent (+): Astro emits component
-        // <script> tags between sections in <main>, which would break
-        // adjacency and silently drop the standard section spacing.
+
         '[&>section~section]:mt-16 md:[&>section~section]:mt-20',
-        // Gallery breaks out of the content shell and fills the viewport;
-        // ordinary pages keep the standard in-flow header and footer.
-        // Bottom padding is the surface gap to the footer (Penpot: 60/20).
+
         wallpaper
           ? ['mx-0', 'max-w-none', 'px-0', 'pt-0', 'pb-0']
           : ['max-w-shell', 'mx-auto', 'px-5', 'pt-8', 'pb-5', 'md:pb-[60px]'],
@@ -305,24 +272,14 @@ const fullTitle = title.trim() === siteName ? siteName : `${siteName} • ${titl
           </a>
         </p>
       </div>
-    </footer>
-    <style>
-      details[data-lang-switch][open ] .lang-chevron {
+    </footer><style>      details[data-lang-switch][open ] .lang-chevron {
         transform: rotate(180deg);
       }
       @media (prefers-reduced-motion: reduce) {
         .lang-chevron {
           transition: none;
         }
-      }
-    </style>
-    <script>
-      // Images reveal over their frame placeholder once loaded (the
-      // opacity/shimmer rules are gated on html.js in global.css): the
-      // class lands on the load event, wherever the image sits.
-      // .site-logo (header/footer) paints ungated via CSS and is
-      // excluded here too.
-      const initImages = () => {
+      }</style><script>      const initImages = () => {
         for (const img of document.querySelectorAll<HTMLImageElement>('img:not(.site-logo)')) {
           if (img.classList.contains('img-loaded') || img.dataset.imgMarkBound) continue;
           img.dataset.imgMarkBound = 'true';
@@ -335,16 +292,11 @@ const fullTitle = title.trim() === siteName ? siteName : `${siteName} • ${titl
         }
       };
       initImages();
-      document.addEventListener('astro:after-swap', initImages);
-    </script>
-    <script>
-      import { stringsFor } from '../lib/i18n';
+      document.addEventListener('astro:after-swap', initImages);</script><script>      import { stringsFor } from '../lib/i18n';
       import { pageSignal } from '../lib/page-lifecycle';
 
       const themeStrings = stringsFor(document.documentElement.lang);
 
-      // Registers the router teardown (src/lib/page-lifecycle.ts) even on
-      // pages whose components don't import it themselves.
       void pageSignal();
       const applyThemeState = () => {
         const dark = document.documentElement.dataset.theme === 'atelier-dark';
@@ -397,12 +349,7 @@ const fullTitle = title.trim() === siteName ? siteName : `${siteName} • ${titl
           }
         }
       };
-      // Hide the fixed toggle while the homepage photo wall fills the
-      // screen; it fades back once the wall leaves (guided exit included).
-      // Observes the wall stage ([data-artwall]), not the empty #mur
-      // anchor — a zero-area target at the document top stays
-      // "intersecting" after the exit and would strand the toggle hidden.
-      // Rebuilt on every swap because the DOM is replaced.
+
       let wallObserver: IntersectionObserver | null = null;
       const initMurToggle = () => {
         wallObserver?.disconnect();
@@ -417,9 +364,7 @@ const fullTitle = title.trim() === siteName ? siteName : `${siteName} • ${titl
         });
         wallObserver.observe(stage);
       };
-      // Language dropdown: native <details> toggle plus outside-click /
-      // Escape close. Document-level handlers query the live element, so
-      // they keep working across view-transition swaps.
+
       document.addEventListener('click', (event) => {
         const details = document.querySelector<HTMLDetailsElement>('[data-lang-switch]');
         if (
@@ -429,8 +374,7 @@ const fullTitle = title.trim() === siteName ? siteName : `${siteName} • ${titl
           details.open = false;
         }
       });
-      // Persist the explicit language choice: the edge worker redirects
-      // by cookie/Accept-Language, so the click must set it first.
+
       document.addEventListener('click', (event) => {
         if (!(event.target instanceof Element)) return;
         const link = event.target.closest<HTMLAnchorElement>('[data-lang-switch] a[hreflang]');
@@ -460,11 +404,7 @@ const fullTitle = title.trim() === siteName ? siteName : `${siteName} • ${titl
       };
       applyStoredTheme();
       document.addEventListener('astro:after-swap', applyStoredTheme);
-      // Reading mode: the fixed cluster hides on scroll down and returns
-      // on scroll up (headroom pattern), so headings pass clear underneath
-      // it. Registered once; queries the live DOM each frame, so
-      // view-transition swaps need no rebinding. Never hides while the
-      // language dropdown is open.
+
       let lastScrollY = window.scrollY;
       let scrollTicking = false;
       window.addEventListener(
@@ -485,7 +425,6 @@ const fullTitle = title.trim() === siteName ? siteName : `${siteName} • ${titl
           });
         },
         { passive: true },
-      );
-    </script>
+      );</script>
   </body>
 </html>

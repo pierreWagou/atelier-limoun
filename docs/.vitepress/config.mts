@@ -6,11 +6,9 @@ export default withMermaid(
     title: 'Atelier Limoun',
     description: 'Showcase website for a craft atelier — content editing and operations docs',
     base: process.env.VITEPRESS_BASE ?? '/',
-    // GitHub file-path links are dead as docs routes; ignore those only.
+
     ignoreDeadLinks: [/README/, /docs\/deploy/, /AGENTS/],
     vite: {
-      // PORT wins when set (Portless assigns one in dev); 5176 is the
-      // direct-run default (PORTLESS=0 / plain `npm run dev`).
       server: { port: process.env.PORT ? Number(process.env.PORT) : 5176 },
     },
     themeConfig: {

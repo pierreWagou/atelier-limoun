@@ -1,7 +1,6 @@
 version: 2
 updates:
-  # Action majors age silently (e.g. the Node 20 runtime deprecation) —
-  # weekly is fine here: one grouped PR, low volume, security-relevant.
+
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
@@ -12,8 +11,6 @@ updates:
           - "*"
     open-pull-requests-limit: 5
 
-  # Monthly grouped bumps: one PR per app instead of the default weekly
-  # per-dependency firehose (which also spams CI on every PR).
   - package-ecosystem: "npm"
     directory: "/site"
     schedule:
@@ -24,8 +21,7 @@ updates:
           - "*"
     open-pull-requests-limit: 5
     ignore:
-      # @astrojs/check requires typescript ^5 || ^6 — a TS 7 major makes
-      # `npm ci` fail with ERESOLVE. Revisit when the Astro toolchain adopts TS 7.
+
       - dependency-name: "typescript"
         update-types: ["version-update:semver-major"]
 
@@ -39,14 +35,10 @@ updates:
           - "*"
     open-pull-requests-limit: 5
     ignore:
-      # Strapi 5 peers typescript ^4.7 || 5 — a TS 7 major makes Dependabot
-      # emit a lock file that `npm ci` rejects as out of sync.
+
       - dependency-name: "typescript"
         update-types: ["version-update:semver-major"]
-      # Strapi 5's admin UI (and users-permissions) peer react ^18,
-      # react-router-dom ^6.30.3, styled-components ^6 — majors beyond those
-      # ranges make `npm ci` fail with ERESOLVE. Revisit when Strapi adopts
-      # React 19 / RRD 7.
+
       - dependency-name: "react"
         update-types: ["version-update:semver-major"]
       - dependency-name: "react-dom"
@@ -90,7 +82,6 @@ updates:
           - "*"
     open-pull-requests-limit: 5
     ignore:
-      # vitepress-plugin-mermaid (latest 2.0.17) peers mermaid 10 || 11 — a
-      # 12 major makes `npm ci` fail with ERESOLVE. Revisit when the plugin adopts 12.
+
       - dependency-name: "mermaid"
         update-types: ["version-update:semver-major"]

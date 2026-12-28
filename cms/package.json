@@ -11,6 +11,7 @@
     "push:staging": "strapi transfer --to https://staging-cms.atelierlimoun.fr/admin --to-token $STAGING_PUSH_TOKEN",
     "push:prod": "strapi transfer --to https://cms.atelierlimoun.fr/admin --to-token $PROD_PUSH_TOKEN",
     "develop": "strapi develop",
+    "prestart": "mkdir -p public/uploads .tmp",
     "start": "strapi start",
     "upgrade": "npx @strapi/upgrade latest",
     "upgrade:dry": "npx @strapi/upgrade latest --dry"

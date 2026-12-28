@@ -428,6 +428,8 @@ image, derived from the branch unless overridden; `REBUILD_ID`/`BUILD_SHA` are c
 (`PREVIEW_SECRET` on both apps, `STRAPI_PREVIEW_TOKEN` on the site) are
 runtime-only and never baked.
 
+CMS runtime image quirks: `tsconfig.json` is copied because `strapi start` resolves distDir from it (without it the config never loads and boot crashes on `db.config.connection`); `email-icons/` lives outside `public/` because the `/app/public` volume mount shadows image files there, so emails could never reach them otherwise; and `npm start`'s `prestart` hook in `cms/package.json` (`mkdir -p public/uploads .tmp`) creates the runtime dirs at container start — the volume shadows the image's own `uploads/`, and `.tmp` (staging SQLite) is not copied into the runtime image. The site image has no equivalent: the standalone server needs no writable dirs beyond what the build produced.
+
 3. **Project → New project** → `atelier-limoun` (default environment), then:
 
 ### `postgres` (Databases → Postgres)
@@ -470,8 +472,8 @@ Two traps:
   at `public/` itself, never at `public/uploads`: Strapi's transfer restore
   *renames* `uploads/` in place, and Linux refuses to rename a mount point
   (`EBUSY` surfaced as "could not be created inside the public folder").
-  `cms/docker-entrypoint.sh` creates `uploads/` at container start since the
-  mount shadows the image's own `public/` dir. Include the volume in backups.
+  `npm start`'s `prestart` hook creates `uploads/` at container start since
+  the mount shadows the image's own `public/` dir. Include the volume in backups.
 - **`STRAPI_TOKEN` deliberately unset**: bootstrap already grants the public
   role read-only API access on an empty DB (and seeds demo content —
   `cms/src/index.ts`, idempotent, nothing to do by hand). Add a read-only

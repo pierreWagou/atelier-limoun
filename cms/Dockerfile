@@ -21,6 +21,7 @@ COPY --from=builder /app/public ./public
 COPY --from=builder /app/email-icons ./email-icons
 COPY --from=builder /app/database ./database
 COPY --from=builder /app/favicon.png ./favicon.png
+RUN mkdir -p src && printf 'export {};\n' > src/transfer-placeholder.ts
 EXPOSE 1337
 ENV BUILD_SHA=$BUILD_SHA
 ENV HOST=0.0.0.0 PORT=1337 NODE_ENV=production

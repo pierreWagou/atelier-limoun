@@ -9,7 +9,7 @@ interface Props {
 }
 
 const { links } = Astro.props;
-// Feather-style outline glyphs share the 24-grid + stroke wrapper below.
+
 const icons: Record<string, string> = {
   instagram:
     '<rect x="2" y="2" width="20" height="20" rx="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/>',
@@ -19,8 +19,7 @@ const icons: Record<string, string> = {
 };
 const fallbackIcon =
   '<circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>';
-// Solid brand marks: their own viewBox and a single filled path (no stroke),
-// sourced from the official asset. Color still follows currentColor.
+
 const filledIcons: Record<string, { viewBox: string; path: string }> = {
   mariages: {
     viewBox: '0 0 34 35',
@@ -30,7 +29,6 @@ const filledIcons: Record<string, { viewBox: string; path: string }> = {
 
 const label = (network: string) => network.charAt(0).toUpperCase() + network.slice(1);
 ---
-
 {
   links &&
   links.length > 0 &&

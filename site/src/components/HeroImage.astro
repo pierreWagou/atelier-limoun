@@ -2,7 +2,7 @@
 interface Props {
   src: string;
   alt: string;
-  /** Frame classes: display + aspect (e.g. "hidden aspect-[4/3] md:block"). */
+
   class?: string;
   eager?: boolean;
   width?: number;
@@ -22,7 +22,6 @@ const {
   sizes,
 } = Astro.props;
 ---
-
 <span class:list={['img-frame img-frame-pastel relative overflow-hidden', frameClass]}>
   <img
     src={src}

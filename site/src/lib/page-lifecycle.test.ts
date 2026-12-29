@@ -1,8 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-// The module registers its astro:before-swap listener at import time when
-// a document exists, so each test installs a fake document first and
-// re-imports a fresh module (the controller is module-level state).
 function fakeDocument() {
   const target = new EventTarget();
   const remove = vi.fn();
@@ -60,7 +57,7 @@ describe('onPageCleanup', () => {
     expect(cleanup).not.toHaveBeenCalled();
     swap();
     expect(cleanup).toHaveBeenCalledTimes(1);
-    // A second swap aborts the next view's controller, not this one again.
+
     swap();
     expect(cleanup).toHaveBeenCalledTimes(1);
   });

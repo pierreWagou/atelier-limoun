@@ -1,10 +1,9 @@
 ---
-# Keeps the loaded unit in sync even while the service stays stopped (no token).
+
 - name: Reload systemd
   ansible.builtin.systemd:
     daemon_reload: true
 
-# Skipped in check mode or with no token (never started; the enable task starts it once the token lands).
 - name: Restart cloudflared
   ansible.builtin.systemd:
     name: cloudflared

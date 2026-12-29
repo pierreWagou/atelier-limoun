@@ -10,20 +10,12 @@ interface Props {
 const locale: Locale = Astro.props.locale ?? localeOf(Astro.currentLocale);
 const t = stringsFor(locale);
 
-// Lemon illustration between the two 4s, resolved by exact media name
-// (same build-time named-asset pattern as the citron-noir wallpaper):
-// missing in the CMS simply leaves the bare "44".
 const lemonFile = await getUploadFile('404').catch(() => undefined);
 const lemonUrl = lemonFile?.name?.toLowerCase() === '404' ? mediaUrl(lemonFile) : undefined;
 ---
-
 <Base title={t.pageNotFoundTitle} fitViewport noindex locale={locale}>
   <section class="flex flex-col items-center text-center">
-    {/* Penpot 404: giant 4s straddling the lemon. The uploaded PNG is a wide
-        transparent frame, so the lemon is shown zoom-cropped like in Penpot
-        (240% wide, centered on its own bbox) inside the 420/357 slot. Sizes
-        cap by width (Penpot 375/1440 specs) and by the fit-viewport main
-        container height (cqh), so the composition always fits the screen. */}
+
     <h1
       aria-label="404"
       class="m-0 flex items-center justify-center font-display leading-[1.6] text-ink text-[clamp(3.5rem,min(24vw,42cqh),15.625rem)]"

@@ -7,9 +7,11 @@
     "build": "strapi build",
     "check": "tsc --noEmit",
     "transfer": "strapi transfer",
-    "refresh": "./scripts/refresh.sh",
-    "push": "./scripts/push.sh",
+    "refresh": "strapi transfer --from https://cms.atelierlimoun.fr/admin --from-token $CMS_TRANSFER_TOKEN --only content,files --force",
+    "push:staging": "strapi transfer --to https://staging-cms.atelierlimoun.fr/admin --to-token $STAGING_PUSH_TOKEN",
+    "push:prod": "strapi transfer --to https://cms.atelierlimoun.fr/admin --to-token $PROD_PUSH_TOKEN",
     "develop": "strapi develop",
+    "prestart": "mkdir -p public/uploads .tmp",
     "start": "strapi start",
     "upgrade": "npx @strapi/upgrade latest",
     "upgrade:dry": "npx @strapi/upgrade latest --dry"
@@ -37,13 +39,13 @@
     "react-router-dom": "^7.18.3"
   },
   "devDependencies": {
-    "@types/node": "^26",
+    "@types/node": "^24",
     "@types/react": "^18",
     "@types/react-dom": "^18",
     "typescript": "^5"
   },
   "engines": {
-    "node": "22.x",
+    "node": "24.x",
     "npm": ">=6.0.0"
   },
   "strapi": {

@@ -22,7 +22,6 @@ const { service, page, global, serviceSettings, galleries, home, carouselPaintin
 if (!service && !page) Astro.response.status = 404;
 const hero = page ? (mediaUrl(page.heroImage) ?? undefined) : undefined;
 ---
-
 {
   service ? (
     <ServicePage
@@ -50,7 +49,7 @@ const hero = page ? (mediaUrl(page.heroImage) ?? undefined) : undefined;
       locale={locale}
     >
       <h1 class="section-title relative z-[1] -mb-[1.4rem] text-[2.5rem] md:text-[3.5rem] leading-[1.05]">{page?.title}</h1>
-      {/* Penpot puts the photo on cream above the band on mobile, floated inside it on desktop. */}
+
       {hero && (
         <figure class="m-0 mb-6 max-md:mt-10 md:hidden">
           <HeroImage

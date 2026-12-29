@@ -5,7 +5,7 @@
 [![CI](https://github.com/pierreWagou/atelier-limoun/actions/workflows/ci.yml/badge.svg)](https://github.com/pierreWagou/atelier-limoun/actions/workflows/ci.yml)
 ![Astro](https://img.shields.io/badge/Astro-FF5D01?logo=astro&logoColor=white)
 ![Strapi](https://img.shields.io/badge/Strapi-4945FF?logo=strapi&logoColor=white)
-![Node.js](https://img.shields.io/badge/Node-22.24-339933?logo=node.js&logoColor=white)
+![Node.js](https://img.shields.io/badge/Node-24.24-339933?logo=node.js&logoColor=white)
 [![Docs](https://img.shields.io/badge/docs-GitHub%20Pages-blue)](https://pierreWagou.github.io/atelier-limoun/)
 
 </div>
@@ -56,27 +56,32 @@ exec zsh -l
 
 ```bash
 mise install && mise run setup   # Node + deps (site, cms, docs) + Playwright + git hooks
-mise run dev                     # mprocs: CMS, site, mail (Mailpit), docs, tests, typechecks
+portless proxy start             # once per machine: HTTPS proxy on :443 (may prompt sudo); also registers the Mailpit alias below
+portless alias atelierlimoun-mail 8025   # once per machine: Mailpit UI route (SMTP stays direct on :1025)
+mise run dev                     # process-compose: CMS, site, mail (Mailpit), docs, typechecks
 ```
+
+Local services run behind [Portless](https://github.com/vercel-labs/portless) (pinned in `mise.toml`) at stable HTTPS names — no port memorization, no conflicts between worktrees (`<branch>.atelierlimoun.localhost` in linked worktrees). `PORTLESS=0 mise run dev` bypasses the proxy and falls back to direct ports (CMS `:1337`, site `:4321`, docs `:5176`); point `STRAPI_URL` in `site/.env` at `http://localhost:1337` for that mode, and for phone-over-LAN testing. `portless list` / `portless doctor` show routes and diagnose proxy issues. CI, Docker, and Dokploy are unaffected.
 
 | Service | Local URL |
 |---|---|
-| CMS | `http://localhost:1337` |
-| Site | `http://localhost:4321` |
-| Docs | `http://localhost:5176` |
+| CMS | `https://atelierlimoun-cms.localhost` |
+| Site | `https://atelierlimoun.localhost` |
+| Docs | `https://atelierlimoun-docs.localhost` |
+| Mailpit UI | `https://atelierlimoun-mail.localhost` |
 
-In the mprocs TUI: `Tab`/`n`/`p` switch panes, `r` restarts the focused pane, `Q` quits everything. The local CMS boots with demo seed data — enough for schema work, tests, and CI.
+In the process-compose TUI: `s` starts, `x` stops, `r` restarts the selected process, `q` quits everything, `Ctrl-T` switches themes (bindings and Catppuccin theme in `~/.config/process-compose/`, chezmoi-managed). The local CMS boots with demo seed data — enough for schema work, tests, and CI.
 
 <details>
 <summary>Without mise</summary>
 
-Install Node matching the root `.node-version` (`22.24.0`; no app overrides it), run `npm ci` in `site/`, `cms/`, and `docs/`, copy each app's `.env.example` to `.env`, and install Biome + lefthook manually. Per-app npm scripts are in each `package.json` (`mise.toml` wraps the same commands).
+Install Node matching the root `.node-version` (`24.24.0`; no app overrides it — Dockerfiles receive it from CI as the `NODE_VERSION` build-arg), run `npm ci` in `site/`, `cms/`, and `docs/`, copy each app's `.env.example` to `.env`, and install Biome + lefthook manually. Per-app npm scripts are in each `package.json` (`mise.toml` wraps the same commands).
 
 </details>
 
 ### Real content locally
 
-To work against a copy of prod instead of the demo seed, put a transfer token in `cms/.env` as `CMS_TRANSFER_TOKEN`, then run `mise run cms:setup` (fresh) or `mise run cms:refresh` (in place). Transfer requires matching schemas — see [Deployment](https://pierreWagou.github.io/atelier-limoun/deploy). `mise run cms:admin` ensures the dev login on its own.
+To work against a copy of prod instead of the demo seed, put a transfer token in `cms/.env` as `CMS_TRANSFER_TOKEN`. For a fresh copy: stop the cms pane, delete `cms/.tmp/data.db`, run `mise run cms:refresh`, then `mise run dev` (first boot seeds the dev admin). For an in-place refresh, just run `mise run cms:refresh`. Transfer requires matching schemas — see [Deployment](https://pierreWagou.github.io/atelier-limoun/deploy).
 
 ## Repo map
 
@@ -96,6 +101,7 @@ atelier-limoun/
 - **PRs target `staging`, never `main`** — staging auto-deploys for review; `main` (protected) ships prod. Details: [Deployment](https://pierreWagou.github.io/atelier-limoun/deploy).
 - **Schema changes ship in two waves** (CMS live first, verify endpoints, then rebuild the site) and update the client, seed, and E2E specs in the same change. Public API stays read-only.
 - **Design replicates Penpot, read-only** — never edit Penpot content; design tokens live in `site/src/styles/global.css`, no hardcoded hex elsewhere. Details: [Design](https://pierreWagou.github.io/atelier-limoun/design).
+- **No Strapi Cloud** — the CMS deploys as a GHCR image pulled by Dokploy; never run `strapi deploy`.
 - **Never commit secrets** — only `.env.example` files are tracked; prod secrets live in Dokploy; `gitleaks` blocks the rest.
 
 ## Everyday commands
@@ -109,7 +115,7 @@ atelier-limoun/
 | Unit tests | `mise run test` |
 | E2E smoke | `mise run test:e2e` |
 | Docs locally | `mise run docs:dev` |
-| Reseed local CMS | `mise run cms:setup` (stop the cms pane first), or `rm cms/.tmp/data.db` then restart the cms pane |
+| Reseed local CMS | Stop the cms pane, `rm cms/.tmp/data.db`, `mise run cms:refresh` (token in `cms/.env`), then restart the cms pane (first boot seeds the dev admin) |
 
 Git hooks and CI run these same `mise` tasks ([Deployment — How code ships](https://pierreWagou.github.io/atelier-limoun/deploy)). E2E specs assert plumbing against the demo seed — pages render, navigation works — never editorial content, which changes weekly.
 

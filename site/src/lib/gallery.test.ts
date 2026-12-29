@@ -232,7 +232,7 @@ describe('paintingsFromPaintings', () => {
     });
     expect(paintings[0]?.wedding).toBe(true);
     expect(paintings[0]?.weddingDate).toBe('09/26');
-    // The painting's own date still wins over the wedding's.
+
     expect(paintings[1]?.date).toBe('01/25');
     expect(paintings[1]?.description).toBe('Provence');
   });

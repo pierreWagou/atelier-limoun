@@ -10,14 +10,12 @@ interface Props {
   title: string;
   coverFront?: FolderFile | null;
   coverBack?: FolderFile | null;
-  /** Gallery fallback when a testimonial has no photo of its own. */
+
   fallbackPaintings?: Painting[];
 }
 
 const { testimonials, title, coverFront, coverBack, fallbackPaintings = [] } = Astro.props;
 
-// Photo for a sheet: the testimonial's own image, else a gallery fallback
-// cycled by position so every spread hangs something.
 const photoFor = (image: StrapiImage | null | undefined, i: number) => {
   const direct = image ? mediaUrl(image) : undefined;
   const fb = fallbackPaintings.length > 0 ? fallbackPaintings[i % fallbackPaintings.length] : undefined;
@@ -26,10 +24,6 @@ const photoFor = (image: StrapiImage | null | undefined, i: number) => {
   return null;
 };
 
-// Scrapbook variation, deterministic per position so spreads differ yet
-// each sheet keeps its look across loads and CMS re-seeds. Tilts stay
-// small (±2.5° max) so corners never clip; tape sits on diagonally
-// opposed corners, alternating which diagonal per spread.
 const TILTS = ['-2.5deg', '2deg', '-1.5deg', '2.5deg', '-2deg', '1.5deg'];
 const tiltFor = (i: number) => TILTS[i % TILTS.length];
 const TAPE_PAIRS = [
@@ -38,38 +32,24 @@ const TAPE_PAIRS = [
 ];
 const tapesFor = (i: number) => TAPE_PAIRS[i % TAPE_PAIRS.length];
 
-// The design sets the title as "Les mots d'❤︎ de nos mariés" — the heart
-// stands in for the word "amour". The CMS keeps the plain word; the
-// substitution happens here so owner copy stays verbatim (and audible).
 const titleParts = title.split(/(amour)/i);
 
 const n = testimonials.length;
-// Landscape sheets (double-sided, rigid flip around the spine):
-// sheet 0 = cover / photo0, sheet i = quote(i-1) / photo(i),
-// sheet n = quote(n-1) / back cover. Turning sheet k shows spread k.
 
-// Handwriting voice per testimonial: a stable rotation through the curated
-// set, so adjacent pages always differ yet each author keeps their voice
-// across loads, decks, and CMS re-seeds (same position = same voice).
 const HAND_FONTS = ['font-hand-1', 'font-hand-2', 'font-hand-3'];
 const handClass = (i: number) => HAND_FONTS[i % HAND_FONTS.length];
-// Word lists for the write-on animation (see .livreor-w): words, not chars,
-// so lines still wrap naturally and assistive tech hears whole words. The
-// spans themselves are built inline in markup below — frontmatter is plain
-// TS and can't contain JSX.
+
 const STEP = 0.07;
 const AUTHOR_PAUSE = 0.2;
 const splitWords = (quote: string | undefined) => (quote ?? '').split(' ').filter((w) => w.length > 0);
 const authorDelay = (quote: string | undefined) =>
   `${(splitWords(quote).length * STEP + AUTHOR_PAUSE).toFixed(2)}s`;
-// Length tier for adaptive type size (see .livreor-len-*): short quotes
-// breathe large, long ones shrink to fit the fixed-aspect page.
+
 const lenClass = (quote: string | undefined) => {
   const n = (quote ?? '').length;
   return n > 140 ? 'livreor-len-l' : n > 70 ? 'livreor-len-m' : 'livreor-len-s';
 };
 ---
-
 {
   testimonials.length > 0 && (
     <section aria-label={title}>
@@ -148,7 +128,7 @@ const lenClass = (quote: string | undefined) => {
                           <span class="livreor-photo-empty" aria-hidden="true"><span class="livreor-photo-frame" /></span>
                         );
                       })()}
-                      
+
                     </div>
                     <div class="livreor-shade" data-shade aria-hidden="true" />
                   </div>
@@ -201,7 +181,7 @@ const lenClass = (quote: string | undefined) => {
                               <span class="livreor-photo-empty" aria-hidden="true"><span class="livreor-photo-frame" /></span>
                             );
                           })()}
-                          
+
                         </div>
                         <div class="livreor-shade" data-shade aria-hidden="true" />
                       </div>
@@ -278,9 +258,7 @@ const lenClass = (quote: string | undefined) => {
     </section>
   )
 }
-
-<script>
-  import { initAllLivreOr } from './livre-or';
+<script>  import { initAllLivreOr } from './livre-or';
 
   initAllLivreOr();
   document.addEventListener('astro:after-swap', initAllLivreOr);

@@ -13,8 +13,6 @@ const { field } = Astro.props;
 
 type OptionGroup = { header?: string; options: { label: string; value: string }[] };
 
-// A line without `|` is a group header (rendered without a checkbox);
-// choices that follow attach to it until the next header.
 const groupOptions = (options?: string): OptionGroup[] => {
   const groups: OptionGroup[] = [{ options: [] }];
   for (const line of (options ?? '').split('\n').map((l) => l.trim()).filter(Boolean)) {
@@ -32,8 +30,6 @@ const labelClass = 'block text-[0.75rem] font-bold uppercase tracking-[0.08em] t
 const inputClass = 'input w-full';
 const textareaClass = 'textarea w-full';
 
-// Inline error copy (hint text is filled by the wizard script on failure;
-// these two variants cover missing vs malformed).
 const errorMessages = (f: StrapiContactField) => ({
   missing:
     f.name === 'partenairePrenom'
@@ -56,20 +52,17 @@ const errorMessages = (f: StrapiContactField) => ({
 });
 const messages = errorMessages(field);
 const errorId = `error-${field.name ?? 'field'}`;
-// The lieu field gets a progressive BAN address autocomplete (see the
-// wizard script); every other field stays a plain input.
+
 const isLieu = field.name === 'lieu';
 const suggestionsId = `suggestions-${field.name ?? 'lieu'}`;
 ---
-
 <div
   data-field={field.name}
   class:list={[field.kind === 'textarea' || field.kind === 'date' || field.kind === 'checkboxes' ? 'md:col-span-2' : undefined]}
 >
   {field.kind === 'checkboxes' ? (
     <fieldset data-required-group={field.required ? '' : undefined} class="border-0 p-0 m-0">
-      {/* Legend stays screen-reader-only: the step title already says
-          "Votre projet" and the group headers carry the visible labels. */}
+
       <legend class="sr-only">
         {field.label}
         {field.required && <span aria-hidden="true" class="text-sage"> *</span>}

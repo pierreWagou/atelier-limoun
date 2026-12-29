@@ -1,16 +1,14 @@
 ---
 vps_host: "{{ lookup('env', 'ATELIER_LIMOUN_VPS_HOST') | default('149.202.40.156', true) }}"
 
-# Server Domain stays empty in the Dokploy UI so Dokploy never rewrites the Traefik file.
 traefik_panel_domain: deploy.atelierlimoun.fr
 vps_hostname: atelier-vps
 vps_timezone: Europe/Paris
 
-# Empty = tunnel mode (all HTTP(S) via Cloudflare Tunnel); fallback: -e firewall_extra_open_ports=[80,443].
 firewall_extra_open_ports: []
 
 vps_users:
-  # Break-glass: original OVH image user, own key (not wagou's). Deeper fallback: OVH rescue mode.
+
   - name: ubuntu
     sudo: true
     keys:

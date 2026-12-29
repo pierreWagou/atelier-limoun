@@ -8,7 +8,6 @@ interface Props {
 const { type } = Astro.props;
 const t = stringsFor(localeOf(Astro.currentLocale));
 ---
-
 {
   type === 'live' ? (
     <span title={t.paintedLive}>

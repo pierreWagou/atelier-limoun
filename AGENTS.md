@@ -16,7 +16,7 @@ Astro 7 static site (`site/`) + Strapi 5 headless CMS (`cms/`) on a single VPS b
 
 ### Commands & gates
 
-- `mise.toml` tasks are **the command registry** (`dev`, `lint`, `lint:fix`, `lint:site`, `lint:cms`, `lint:ansible`, `lint:ansible:fix`, `check`, `check:site`, `check:cms`, `test`, `test:e2e`, `secret-scan`, `setup`, `cms:setup`, `cms:refresh`, `cms:admin`, `cms:push`, `docs:dev`, `docs:build`, `ops:*`). lefthook, CI and contributors must call these tasks, never re-spell the underlying commands. Exception: pre-commit jobs in `lefthook.yml` keep raw tool invocations (`biome … {staged_files}`, `gitleaks …`) — hook plumbing, not a portable primitive. Per-app work stays in each app's own `package.json` scripts and is invoked directly (`npm run build --prefix site`).
+- Each app's `package.json` scripts are the base command layer for that app; `mise.toml` tasks are the repo-level entry points over them (`dev`, `lint`, `lint:fix`, `lint:site`, `lint:cms`, `lint:ansible`, `lint:ansible:fix`, `check`, `check:site`, `check:cms`, `test`, `test:e2e`, `secret-scan`, `setup`, `cms:refresh`, `cms:push:staging`, `cms:push:prod`, `docs:dev`, `docs:build`, `ops:*`) and must delegate to the npm layer (`npm run … --prefix <app>`), never re-spell the underlying commands or wrap them in root shell scripts. lefthook, CI and contributors must call the mise tasks. Exception: pre-commit jobs in `lefthook.yml` keep raw tool invocations (`biome … {staged_files}`, `gitleaks …`) — hook plumbing, not a portable primitive.
 - Before finishing any task, keep the gates green: `mise run lint`, `mise run lint:ansible`, `mise run check`, `mise run test`. CI additionally runs the Playwright smoke against a seeded CMS.
 
 ### Stack fit

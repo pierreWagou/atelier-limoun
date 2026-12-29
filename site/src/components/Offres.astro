@@ -13,10 +13,6 @@ interface Props {
 
 const { formules, formulesTitle, pricePrefix, includesLabel, details, detailsTitle } = Astro.props;
 ---
-
-<!-- Penpot: Steps→Formules surface gap is 120 on desktop (rhythm 80);
-     md:pt-10 inside this transparent section, since a margin utility loses
-     to the Base sibling-spacing rule. Mobile Penpot gap (60) ≈ rhythm. -->
 {
   (formules.length > 0 || details.length > 0) && (
     <section aria-label={formulesTitle} class="md:pt-10">
@@ -32,10 +28,6 @@ const { formules, formulesTitle, pricePrefix, includesLabel, details, detailsTit
             ]}
           >
             {formules.map((formule) => {
-              // Card-sized display: Strapi medium format when available
-              // (falls back to small, then the original), revealed on
-              // load without the in-view gate — see Carousel for the
-              // same treatment.
               const cover =
                 mediaUrl(formule.image?.formats?.medium) ??
                 mediaUrl(formule.image?.formats?.small) ??
@@ -84,8 +76,7 @@ const { formules, formulesTitle, pricePrefix, includesLabel, details, detailsTit
             <h2 class="mt-12 mb-8 text-center text-cream dark:text-ink text-[1.75rem] md:text-[2.25rem] leading-[1.05]">
               {detailsTitle}
             </h2>
-            {/* Details mirror the Penpot accordion: hairline rows with
-                chevrons directly on the sage band, like Steps. */}
+
             <div class="m-0 p-0 list-none mx-auto max-w-[44rem]">
               {details.map((detail) => (
                 <details class="py-3 border-b border-hairline group" name="details" data-details-accordion>
@@ -115,9 +106,7 @@ const { formules, formulesTitle, pricePrefix, includesLabel, details, detailsTit
     </section>
   )
 }
-
-<script>
-  import { initDetailsAccordions } from './details-accordion';
+<script>  import { initDetailsAccordions } from './details-accordion';
 
   initDetailsAccordions();
   document.addEventListener('astro:after-swap', initDetailsAccordions);

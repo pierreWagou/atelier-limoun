@@ -26,9 +26,7 @@
     name: cloudflared
     state: present
     update_cache: true
-    # No cache_valid_time: the repo above is new, a cached refresh would hide it.
-  # Check mode cannot resolve the just-added repo, so keep the rest of the
-  # dry-run diff visible (real install failures still fail the converge).
+
   ignore_errors: "{{ ansible_check_mode }}"
 
 - name: Create cloudflared config dir (root-only, holds the token)

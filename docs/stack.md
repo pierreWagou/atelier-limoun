@@ -16,7 +16,7 @@ Showcase website for a craft atelier (`atelierlimoun.fr`): a **static Astro site
 | CI | GitHub Actions | Lint, typecheck, unit, E2E, image builds |
 | Docs | VitePress → GitHub Pages | This site, including the [owner's editing guide](/edit) |
 
-Pinned versions: Node `22.24.0` (root `.node-version`; no app currently overrides it), Tailwind v4, Biome, Playwright, Vitest — see `mise.toml` and each `package.json`. `mise` is the command registry: every workflow (local, hooks, CI) calls `mise run <task>`, never a re-spelled command.
+Pinned versions: Node `24.24.0` (root `.node-version`; no app overrides it — Dockerfiles take it as the `NODE_VERSION` build-arg passed by CI, enforced in CI), Tailwind v4, Biome, Playwright, Vitest — see `mise.toml` and each `package.json`. `mise` is the command registry: every workflow (local, hooks, CI) calls `mise run <task>`, never a re-spelled command.
 
 ## Request path
 
@@ -48,13 +48,13 @@ graph TD
 
 - Publishing fires the CMS publish-event subscriber (`POST SITE_REBUILD_URL`); a fresh CMS deploy announces its `BUILD_SHA` the same way. Both dispatch `build-site.yml` via `workflow_dispatch` with the matching `ref`.
 - The build bakes the **live** CMS, so schema changes ship in two waves: CMS live first (new types + public grants), verify the endpoint, then rebuild the site.
-- Local dev runs both live: Strapi on `:1337`, Astro dev on `:4321` (`mise run dev` → mprocs panes `cms`, `site`, `tests`, `types-site`, `types-cms`, `docs`).
+- Local dev runs both live behind Portless: site at `https://atelierlimoun.localhost`, Strapi at `https://atelierlimoun-cms.localhost` (`mise run dev` → process-compose processes `cms`, `site`, `types-site`, `types-cms`, `docs`; `PORTLESS=0` falls back to direct `:1337`/`:4321`).
 
 ## Environments
 
 |  | Local | Staging | Production |
 |---|---|---|---|
-| CMS | `localhost:1337`, sqlite, demo seed or pulled copy | `staging-cms.*`, own throwaway DB | `cms.atelierlimoun.fr`, Postgres, owner-edited |
+| CMS | `atelierlimoun-cms.localhost` (Portless; direct `:1337` under it), sqlite, demo seed or pulled copy | `staging-cms.*`, own throwaway DB | `cms.atelierlimoun.fr`, Postgres, owner-edited |
 | Site builds against | local CMS (or prod URL override in `site/.env`) | staging CMS (nightly prod copy) | prod CMS |
 | Branch | — | `staging` (auto-deploy, images `:latest`) | `main` (auto-deploy, images `:release`) |
 
@@ -81,6 +81,12 @@ The CMS owns content, the site owns design. Editorial copy, images, prices, and 
 Conventions: `~~double-tilde~~` segments in richtext are author notes — stripped at render, never shown. `excerpt` is the short card text. Content is French-first with English localizations shipped (`site/src/pages/en/**`, localized CMS fields, UI strings in `site/src/lib/i18n.ts`); French editorial copy stays verbatim — never "fix" it into English. Every field documents itself in the admin in French (schema `description`s, e.g. where it appears and whether it feeds Google).
 
 API access: the public role is **read-only** (granted in bootstrap, `cms/src/index.ts`); the only public write is the contact-submit route. Full contract: [AGENTS.md](https://github.com/pierreWagou/atelier-limoun/blob/staging/AGENTS.md).
+
+### Bootstrap seeding & contact submit
+
+Bootstrap (`cms/src/index.ts`) is idempotent: it seeds demo content only into empty types (global/home/service-setting/services/testimonials/demo pages) and backfills only empty fields — including on published versions — never overwriting owner copy. `SEED_DEMO=false` skips demo seeding entirely; `SEED_DEMO_MEDIA=1` adds the CI-only demo gallery fixture. Public grants stay narrow: weddings are not public (the site reads them only via painting/stationery relations; grants are additive-only, so pre-existing DBs keep old wedding grants until revoked manually), media is public metadata-only (name/url/dimensions — uploads stay admin-only), and folder listing is read-only metadata. The custom contact-submit action is the only public write (contact-message CRUD stays admin-only); submissions are validated and throttled (single-process, in-memory — one VPS) before storage.
+
+Contact submit stores CMS-defined fields in their columns and any other validated field in `extra`, so owner-added form fields are never lost. The acknowledgement email is skipped while any acknowledgement copy field is empty (the owner's off-switch); logos/social icons are embedded as CID PNGs from the app root (`email-icons/`, outside the deployed `public/` volume) because mail clients strip inline SVG and remote images — failures fall back to text and never block the acknowledgement, which is built with tables + inline styles on the house tokens since clients strip classes/webfonts.
 
 ## SEO posture
 

@@ -1,10 +1,6 @@
 import type { Locale } from './i18n';
 import { getPages, getServices } from './strapi';
 
-// Slugs served by dedicated routes must never come from the CMS:
-// /contact is driven by the contact single type, /galerie by the gallery
-// collection, and /accueil is a legacy alias for /. Services win over
-// pages on collision (nav and cards link `/{slug}` to the service).
 const RESERVED: Record<Locale, Set<string>> = {
   fr: new Set(['contact', 'accueil', 'galerie']),
   en: new Set(['contact', 'accueil', 'galerie', 'gallery']),

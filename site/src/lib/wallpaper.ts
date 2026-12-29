@@ -8,10 +8,6 @@ interface TileSpot {
   rotate?: number;
 }
 
-// Staggered rows, lemon 60px in a 640×560 cell: nine motifs with generous
-// gutters so the paper feels dressed but still airy. Tile dims are exported
-// so Base.astro can mirror them to CSS vars (--wallpaper-tile-w/h) — the
-// background-size in global.css must track this tile exactly.
 export const TILE_W = 640;
 export const TILE_H = 560;
 const SPOTS: TileSpot[] = [
@@ -26,9 +22,6 @@ const SPOTS: TileSpot[] = [
   { x: 470, y: 390, w: 60, h: 71, rotate: 6 },
 ];
 
-// Compose a self-contained SVG tile: the raster lemon is base64-embedded
-// (background SVGs cannot load external files), so the whole wallpaper is
-// one data URI baked at build time — no runtime cost, no CORS.
 export function buildWallpaperTile(pngDataUrl: string, spots = SPOTS): string {
   const images = spots
     .map((spot) => {
@@ -42,8 +35,6 @@ export function buildWallpaperTile(pngDataUrl: string, spots = SPOTS): string {
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 }
 
-// Fetch a citron asset by name, embed it into the staggered tile. Null
-// when the CMS has no such file (or is unreachable): try the next name.
 async function loadCitronTile(name: string, opts?: StrapiFetchOpts): Promise<string | null> {
   const file = await getUploadFile(name, opts).catch(() => undefined);
   if (!file?.url) return null;
@@ -57,8 +48,6 @@ async function loadCitronTile(name: string, opts?: StrapiFetchOpts): Promise<str
   }
 }
 
-// The yellow citron hangs the gallery; the black one is the fallback when
-// the media library has no yellow upload. null keeps the wall plain cream.
 export async function getCitronWallpaper(opts?: StrapiFetchOpts): Promise<string | null> {
   return (await loadCitronTile('citron-jaune', opts)) ?? loadCitronTile('citron-noir', opts);
 }

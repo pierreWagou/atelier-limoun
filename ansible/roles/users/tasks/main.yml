@@ -22,7 +22,6 @@
   loop_control:
     label: "{{ item.name }}"
 
-# Key-only accounts have no password to type, so become requires NOPASSWD.
 - name: Grant passwordless sudo to operators
   ansible.builtin.copy:
     dest: "/etc/sudoers.d/atelier-{{ item.name }}"
@@ -39,9 +38,7 @@
 - name: Deploy user SSH keys (revokes keys not listed)
   ansible.posix.authorized_key:
     user: "{{ item.name }}"
-    # Full path: users may not exist yet on dry-run.
-    # One invocation per user with all keys joined: looping per key with
-    # exclusive:true would leave only the last key in the file.
+
     path: "/home/{{ item.name }}/.ssh/authorized_keys"
     key: "{{ item['keys'] | join('\n') }}"
     state: present
@@ -51,7 +48,6 @@
   loop_control:
     label: "{{ item.name }}"
 
-# Keyless users skip the task above (empty loop), so truncate explicitly.
 - name: Ensure .ssh exists for keyless users
   ansible.builtin.file:
     path: "/home/{{ item.name }}/.ssh"

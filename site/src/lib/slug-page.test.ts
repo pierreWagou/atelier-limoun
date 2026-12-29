@@ -13,7 +13,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('./strapi', () => ({
   ...mocks,
-  // gallery.ts (unchanged transform) only needs these two at runtime here.
+
   mediaUrl: (image?: { url?: string | null } | null) => image?.url ?? undefined,
   srcSetFor: () => undefined,
 }));
@@ -46,7 +46,7 @@ describe('resolveSlugPage', () => {
     expect(mocks.getPage).not.toHaveBeenCalled();
     expect(resolved.carouselPaintings?.map((painting) => painting.title)).toEqual(['La toile']);
     expect(mocks.getStationeries).not.toHaveBeenCalled();
-    // Service-only extras load for a service slug.
+
     expect(resolved.global?.documentId).toBe('global');
     expect(resolved.home?.documentId).toBe('home');
     expect(mocks.getGalleries).toHaveBeenCalledWith(opts);

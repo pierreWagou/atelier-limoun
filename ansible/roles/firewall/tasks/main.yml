@@ -9,7 +9,6 @@
     direction: outgoing
     policy: allow
 
-# Allowed before Enable UFW to avoid lockout.
 - name: Allow SSH
   community.general.ufw:
     rule: allow

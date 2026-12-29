@@ -6,8 +6,7 @@ type StrapiStatus = 'draft' | 'published';
 export interface StrapiFetchOpts {
   status?: StrapiStatus;
   token?: string;
-  // Site locale ('fr' | 'en'); the French default locale is requested
-  // implicitly (no param) so default-locale URLs stay unchanged.
+
   locale?: string;
 }
 
@@ -18,7 +17,7 @@ export interface StrapiImage {
   name?: string;
   width?: number;
   height?: number;
-  /** Strapi-generated resizes (thumbnail/small/medium/large), when present. */
+
   formats?: Record<string, { url: string; width?: number; height?: number } | undefined>;
 }
 
@@ -99,7 +98,6 @@ export function mediaUrl(
   return url.startsWith('http') ? url : `${STRAPI_URL}${url}`;
 }
 
-/** Responsive `srcset` from Strapi's generated formats plus the original. */
 export function srcSetFor(
   image?: {
     url?: string | null;
@@ -122,7 +120,6 @@ export function srcSetFor(
     .join(', ');
 }
 
-/** Alt text: the CMS alternativeText when non-blank, else the fallback. */
 export function mediaAlt(
   image: { alternativeText?: string | null } | null | undefined,
   fallback: string,
@@ -130,8 +127,6 @@ export function mediaAlt(
   return image?.alternativeText?.trim() || fallback;
 }
 
-// Public media metadata (granted in CMS bootstrap): resolve a wallpaper or
-// motif by file name. Newest upload wins when several share the name.
 interface StrapiUploadFile {
   url: string;
   name?: string;
@@ -148,10 +143,6 @@ export async function getUploadFile(name: string, opts?: StrapiFetchOpts) {
   return files[0];
 }
 
-// Book covers by asset name: the owner hangs exactly two files named
-// `front` and `back` (any folder). Exact case-insensitive match —
-// newest upload wins when several share the name. Nulls when missing
-// so callers fall back to the designed covers.
 export async function getCoverImages(opts?: StrapiFetchOpts) {
   const { locale: _locale, ...sharedOpts } = opts ?? {};
   const files = await strapiFetch<FolderFile[]>(
@@ -172,9 +163,6 @@ export interface FolderFile {
   formats?: StrapiImage['formats'];
 }
 
-// Public read-only folder listing (granted in CMS bootstrap): every image
-// in a media-library folder, oldest upload first. Empty when the folder
-// is missing so pages keep rendering off their gallery entries instead.
 export async function getFolderFiles(folder: string, opts?: StrapiFetchOpts) {
   const { locale: _locale, ...sharedOpts } = opts ?? {};
   const { data } = await strapiFetch<{ data: FolderFile[] }>(
@@ -247,8 +235,6 @@ export interface StrapiTestimonial {
 export interface StrapiDetail {
   title?: string;
   text?: string;
-  // The CMS `image` field is kept (owner-uploaded) but not rendered by the
-  // site design, so it is deliberately not populated below.
 }
 
 export interface StrapiService {

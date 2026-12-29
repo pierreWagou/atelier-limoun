@@ -20,25 +20,18 @@ const PUBLIC_READ_ACTIONS = [
   'api::gallery.gallery.findOne',
   'api::painting.painting.find',
   'api::painting.painting.findOne',
-  // Weddings are intentionally not public: the site reads them only via
-  // painting/stationery relations. Grants are additive-only, so existing
-  // DBs keep the old wedding grants until revoked manually.
+
   'api::stationery.stationery.find',
   'api::stationery.stationery.findOne',
   'api::contact.contact.find',
   'api::contact.contact.findOne',
-  // Media metadata (name/url/dims only): the site resolves wallpaper and
-  // artwork motifs by file name at build time. Uploads stay admin-only.
+
   'plugin::upload.content-api.find',
   'plugin::upload.content-api.findOne',
-  // Folder listing for folder-driven carousels (read-only metadata,
-  // same shape as the upload reads above).
+
   'api::folder-media.folder-media.list',
 ];
 
-// The submit route is the only public write on the whole API. The
-// contact-message CRUD actions stay admin-only; only this custom action
-// is granted, and it validates + throttles before storing anything.
 const PUBLIC_WRITE_ACTIONS = ['api::contact-message.contact-message.submit'];
 
 async function grantPublicRead({ strapi }: { strapi: Core.Strapi }) {
@@ -67,8 +60,6 @@ function isUniqueViolation(err: unknown): boolean {
   return e?.name === 'ValidationError' && /unique/i.test(e?.message ?? '');
 }
 
-// Fill fields that did not exist at first boot; never overwrite owner copy.
-// Returns true when it patched the draft, so callers can publish the change.
 async function backfillEmpty(
   strapi: Core.Strapi,
   uid: Parameters<Core.Strapi['documents']>[0],
@@ -123,7 +114,6 @@ async function seedDemoContent({ strapi }: { strapi: Core.Strapi }) {
       await strapi.documents('api::global.global').publish({ documentId: global.documentId });
       seeded = true;
     } else {
-      // Backfill label fields added after first boot; never touch owner copy.
       const patched = await backfillEmpty(strapi, 'api::global.global', {
         galleryTitle: 'Galerie',
         gallerySeoTitle: 'Galerie — Peintures et Papeteries de Mariage',
@@ -182,8 +172,6 @@ async function seedDemoContent({ strapi }: { strapi: Core.Strapi }) {
       }
     }
 
-    // Service-generic labels (moved out of Global): seed defaults on
-    // empty databases, backfill empties otherwise — never touch owner copy.
     const SERVICE_SETTINGS_DEFAULTS = {
       stepsTitle: 'Fonctionnement',
       formulesTitle: 'Formules',
@@ -219,13 +207,6 @@ async function seedDemoContent({ strapi }: { strapi: Core.Strapi }) {
       }
     }
 
-    // Demo gallery fixture (CI only): the entry and its photos exist solely
-    // so E2E has images to render on CI's throwaway DB (SEED_DEMO_MEDIA=1)
-    // — never created on dev, staging, or prod, so it cannot clutter a real
-    // media library or resurrect after deletion there. Fixture photos are
-    // brand icons reused as layout stand-ins; only the demo gallery
-    // (slug-gated) is ever touched — owner entries keep whatever the
-    // owner uploaded, including nothing.
     if (process.env.SEED_DEMO_MEDIA === '1') {
       const DEMO_FIXTURES = ['demo-wall-1.png', 'demo-wall-2.png', 'demo-wall-3.png'];
       const demoGallery = (await strapi.documents('api::gallery.gallery').findMany({
@@ -362,7 +343,6 @@ interface AdminUserService {
   }): Promise<unknown>;
 }
 
-// Dev-only fallback password outside production; real credentials stay in env.
 async function seedAdminUser({ strapi }: { strapi: Core.Strapi }) {
   const userService = strapi.service('admin::user') as AdminUserService;
   if (await userService.exists()) return;
@@ -398,11 +378,6 @@ async function seedAdminUser({ strapi }: { strapi: Core.Strapi }) {
 }
 
 async function seedDemoPages({ strapi }: { strapi: Core.Strapi }) {
-  // Per-slug guards below keep existing editorial content untouched while
-  // still backfilling demo pages missing from the database.
-  // NOTE: no `accueil` or `contact` pages here. /contact is driven by the
-  // contact single type, and the home hero is driven 100% by the home
-  // singleton — either slug would collide with or shadow a dedicated route.
   const seeds = [
     {
       title: 'Mentions légales',
@@ -425,10 +400,6 @@ async function seedDemoPages({ strapi }: { strapi: Core.Strapi }) {
   return seeded;
 }
 
-// Visitor acknowledgement email copy (contact single type). Shared by the
-// seed and the backfill below so fresh and existing databases get the same
-// defaults; the submit controller skips the acknowledgement while any of
-// these is empty, which doubles as the owner's off-switch.
 const ACKNOWLEDGEMENT_DEFAULTS = {
   subject: 'Atelier Limoun ● Demande',
   intro:
@@ -437,9 +408,6 @@ const ACKNOWLEDGEMENT_DEFAULTS = {
     'Vous pouvez répondre directement à cet email pour ajouter des précisions.\n\nÀ très vite,\nAtelier Limoun',
 };
 
-// Optional partner identity (step 1 of the site wizard): required=false
-// in the CMS — the site requires both names only when the visitor opts
-// in. Unknown to the submit columns, so values land in `extra` (by design).
 type ContactFieldDef = {
   label: string;
   name: string;
@@ -455,9 +423,6 @@ const PARTNER_CONTACT_FIELDS: ContactFieldDef[] = [
   { label: 'Numéro de téléphone', name: 'partenaireTelephone', kind: 'tel', required: false },
 ];
 
-// Partner labels dropped their redundant "de votre partenaire" suffix (the
-// wizard step is titled "Votre partenaire"): fields still carrying the old
-// seed label get renamed by the backfill; owner-customised labels stay.
 const STALE_PARTNER_LABELS: Record<string, string> = {
   partenairePrenom: 'Prénom de votre partenaire',
   partenaireNom: 'Nom de votre partenaire',
@@ -465,10 +430,6 @@ const STALE_PARTNER_LABELS: Record<string, string> = {
   partenaireTelephone: 'Numéro de téléphone de votre partenaire',
 };
 
-// Project choices grouped under « Peinture » / « Papeterie » headers (a
-// line without `|` is a group header), each group ending with its own
-// « Autre ». Databases still carrying a flat seed list (the two variants
-// below) get migrated by backfillContactProjectGroups.
 const PROJECT_GROUPED_OPTIONS =
   'Peinture\nLive-painting|live-painting\nPeinture en atelier|atelier\nAutre|autre-peinture\nPapeterie\nIllustration unique|illustration\nFaire-part|faire-part\nPapeterie complète|complete\nAutre|autre-papeterie';
 const STALE_PROJET_OPTIONS = new Set([
@@ -524,8 +485,6 @@ async function seedContactForm({ strapi }: { strapi: Core.Strapi }) {
   return true;
 }
 
-// Fill any empty acknowledgement component field with the seed default so
-// acks start on deploy, without ever overwriting copy the owner edited.
 async function backfillContactAcknowledgement({ strapi }: { strapi: Core.Strapi }) {
   const entries = await strapi.documents('api::contact.contact').findMany({
     populate: ['acknowledgementEmail'],
@@ -563,10 +522,6 @@ async function backfillContactAcknowledgement({ strapi }: { strapi: Core.Strapi 
   });
 }
 
-// Existing databases predate the partner fields (or carry their old
-// verbose labels): insert whichever is missing right after the telephone
-// field and rename stale seed labels, keeping owner-edited fields
-// (labels, order, options) otherwise untouched.
 async function backfillContactPartnerFields({ strapi }: { strapi: Core.Strapi }) {
   const contact = (await strapi.documents('api::contact.contact').findFirst({
     populate: ['fields'],
@@ -594,8 +549,7 @@ async function backfillContactPartnerFields({ strapi }: { strapi: Core.Strapi })
       ...(field.options ? { options: field.options as string } : {}),
     };
   });
-  // Rebuild the partner block in seed order (keeping any owner-edited defs)
-  // so newly added partner fields land after the existing ones, not before.
+
   const partnerNames = new Set(PARTNER_CONTACT_FIELDS.map((field) => field.name));
   const existingPartner = new Map(
     clean.filter((field) => partnerNames.has(field.name)).map((field) => [field.name, field]),
@@ -657,8 +611,6 @@ async function backfillContactSuccessMessage({ strapi }: { strapi: Core.Strapi }
   await strapi.documents('api::contact.contact').publish({ documentId: contact.documentId });
 }
 
-// The free-text message is optional: existing databases seed it required,
-// so flip just that flag (copy and order untouched) until it sticks.
 async function backfillContactMessageOptional({ strapi }: { strapi: Core.Strapi }) {
   const contact = (await strapi.documents('api::contact.contact').findFirst({
     populate: ['fields'],
@@ -702,7 +654,7 @@ async function backfillServiceKickers({ strapi }: { strapi: Core.Strapi }) {
         data: { kicker },
       });
     }
-    // Entries are published: push the backfill to the published version too.
+
     const published = await strapi.documents('api::service.service').findMany({
       status: 'published',
       filters: { slug },
@@ -715,10 +667,7 @@ async function backfillServiceKickers({ strapi }: { strapi: Core.Strapi }) {
     }
   }
 }
-// One-time migration for the practicalDetails → details split: the old
-// richtext blob is dropped with the schema change, so restore its paragraphs
-// as structured items (owner copy kept verbatim). Only fills entries whose
-// details are still empty — never touches owner-edited items.
+
 async function backfillServiceDetails({ strapi }: { strapi: Core.Strapi }) {
   const defaults: Record<string, { title: string; text: string }[]> = {
     toiles: [
@@ -759,17 +708,13 @@ async function backfillServiceDetails({ strapi }: { strapi: Core.Strapi }) {
       documentId: entry.documentId as string,
       data: { details },
     });
-    // Entries are published: push the backfill to the published version too.
+
     await strapi.documents('api::service.service').publish({
       documentId: entry.documentId as string,
     });
   }
 }
-// One-time migration into the Painting collection: when no painting entry
-// exists yet, turn every image of the `toiles` media folder into a published
-// entry (title from the media alt text or humanized file name, description
-// from its caption; date left for the owner to fill). Never runs again once
-// entries exist, so owner deletions/edits are never resurrected.
+
 async function backfillToilesPaintings({ strapi }: { strapi: Core.Strapi }) {
   const existing = await strapi.documents('api::painting.painting').findMany({ limit: 1 });
   if (existing.length > 0) return;
@@ -808,9 +753,6 @@ async function backfillToilesPaintings({ strapi }: { strapi: Core.Strapi }) {
 }
 
 async function seedServices({ strapi }: { strapi: Core.Strapi }) {
-  // Per-slug guards keep existing editorial content untouched while still
-  // backfilling demo services missing from the database.
-
   const seeds = [
     {
       title: 'Toiles',
@@ -896,9 +838,6 @@ async function seedServices({ strapi }: { strapi: Core.Strapi }) {
       filters: { slug: data.slug },
     });
     if (existing.length > 0) {
-      // Entries created before `order` existed read back null: pin the seed
-      // order once; owner reorders afterwards are never touched. Same for the
-      // SEO defaults: fill only while empty, never overwrite owner copy.
       const entry = existing[0] as unknown as {
         documentId: string;
         order?: number | null;
@@ -928,12 +867,7 @@ async function seedServices({ strapi }: { strapi: Core.Strapi }) {
   return seeded;
 }
 
-// Single source of truth for the livre d'or: one `testimonial` collection
-// read everywhere. One-time migration: copy embedded service
-// testimonials (owner copy kept verbatim) when the collection is empty,
-// then seed demo entries on a fresh database.
 async function seedTestimonials({ strapi }: { strapi: Core.Strapi }) {
-  // Guard: a missing content-type (mid-restructure) must never kill the boot.
   if (!strapi.contentTypes['api::testimonial.testimonial']) {
     strapi.log.warn('Skipping testimonial seed: api::testimonial.testimonial is not registered');
     return false;
@@ -941,9 +875,6 @@ async function seedTestimonials({ strapi }: { strapi: Core.Strapi }) {
   const existing = await strapi.documents('api::testimonial.testimonial').findMany({ limit: 1 });
   if (existing.length > 0) return false;
 
-  // Demo entries on a fresh database only — the collection is the single
-  // source of truth since the embedded service component was removed
-  // (its one-time migration shipped 2026-12 and is gone with it).
   const demo = [
     { quote: 'Une toile magnifique, merci !', author: 'Marie' },
     { quote: 'Un moment inoubliable pendant notre mariage.', author: 'Sophie' },
@@ -965,18 +896,9 @@ async function seedTestimonials({ strapi }: { strapi: Core.Strapi }) {
   return true;
 }
 
-// --- English localizations -------------------------------------------------
-// Every localized entry gets an English version on boot: seeded strings are
-// translated via EN_TRANSLATIONS, anything the owner wrote since is copied
-// verbatim as a placeholder for her to correct in the admin. Entries that
-// already have an English localization are never touched again.
-
 const EN_LOCALE_CODE = 'en';
 
-// Exact FR -> EN copy for every seeded string (plus the current owner copy,
-// so today's prod content ships translated, not placeholdered).
 const EN_TRANSLATIONS: Record<string, string> = {
-  // Global
   'Créations artisanales': 'Handmade creations',
   'Tous droits réservés': 'All rights reserved',
   Galerie: 'Gallery',
@@ -990,7 +912,7 @@ const EN_TRANSLATIONS: Record<string, string> = {
   'En savoir +': 'Learn more',
   'En savoir plus': 'Learn more',
   "Les mots d'amour de nos mariés": 'Kind words from our couples',
-  // Home
+
   'Créations artisanales sur mesure': 'Bespoke handmade creations',
   "<p>Bienvenue à l'Atelier Limoun. Découvrez nos créations et notre galerie.</p>":
     '<p>Welcome to Atelier Limoun. Discover our creations and our gallery.</p>',
@@ -1011,13 +933,13 @@ const EN_TRANSLATIONS: Record<string, string> = {
     'Live wedding painting and bespoke stationery in Provence: unique creations designed to tell your story.',
   'Peinture et papeterie de mariage sur mesure en Provence : des créations uniques, pensées pour raconter votre histoire.':
     'Wedding live painting and bespoke stationery in Provence: unique creations crafted to tell your story.',
-  // Service settings
+
   Fonctionnement: 'How it works',
   Formules: 'Packages',
   'Détails pratiques': 'Practical details',
   'À partir de': 'From',
   'Comprend :': 'Includes:',
-  // Contact
+
   'Parlez-moi de votre projet': 'Tell me about your project',
   Prénom: 'First name',
   Nom: 'Last name',
@@ -1052,7 +974,7 @@ const EN_TRANSLATIONS: Record<string, string> = {
     'Thank you for your message! I have received it, I will get back to you within 2–3 business days.',
   'Vous pouvez répondre directement à cet email pour ajouter des précisions.\n\nÀ très vite,\nAtelier Limoun':
     'You can reply directly to this email to add any details.\n\nSee you soon,\nAtelier Limoun',
-  // Pages (demo + owner titles)
+
   'À propos': 'About',
   'Mentions légales': 'Legal notice',
   "<p>Page de démonstration. Éditez-la depuis l'admin du CMS.</p>":
@@ -1060,7 +982,7 @@ const EN_TRANSLATIONS: Record<string, string> = {
   '<p>Page de démonstration. Éditez-la depuis l’admin du CMS.</p>':
     '<p>Demo page. Edit it from the CMS admin.</p>',
   'Faisons connaissance': 'Getting to know each other',
-  // Services — shared copy
+
   'Premier contact': 'First contact',
   'Parlez-nous de votre projet et de vos envies.': 'Tell us about your project and your wishes.',
   Croquis: 'Sketch',
@@ -1108,7 +1030,7 @@ const EN_TRANSLATIONS: Record<string, string> = {
     'The watercolours are printed by a Provençal printer on high-quality paper.',
   'Les tarifs varient en fonction du nombre d’illustrations, d’éléments de papeterie différents et de la quantité d’éléments à imprimer.\n\nTarifs exprimés en euros nets. TVA non applicable, article 293 B du CGI.':
     'Prices vary according to the number of illustrations, different stationery items and quantities to print.\n\nPrices in euros net. VAT not applicable, article 293 B of the French tax code.',
-  // Services — toiles
+
   Toiles: 'Paintings',
   'Une toile créée en direct, sous vos yeux et ceux de vos invités.':
     'A canvas created live, before your eyes and those of your guests.',
@@ -1123,7 +1045,7 @@ const EN_TRANSLATIONS: Record<string, string> = {
   "Conservez l'émotion d'un instant unique.": 'Keep the emotion of a unique moment.',
   'Regardez votre souvenir prendre vie sous vos yeux et ceux de vos invités.\nVotre toile peut aussi être réalisée dans l’intimité de mon atelier.':
     'Watch your memory come to life before your eyes and those of your guests.\nYour canvas can also be created in the privacy of my studio.',
-  // Services — toiles (owner copy)
+
   "Le jour de votre mariage est une succession de moments fugaces : une lumière particulière, un regard, un lieu qui vous est cher, l'énergie de vos proches réunis. Grâce à la peinture acrylique, je transforme cette émotion en une œuvre unique, en live painting pendant votre mariage ou a posteriori dans mon atelier.":
     'Your wedding day is a succession of fleeting moments: a particular light, a glance, a place dear to you, the energy of those closest to you gathered together. Through acrylic painting, I transform that emotion into a unique work, live painting during your wedding or afterwards in my studio.',
   'Live Painting Mariage — Toile Personnalisée': 'Wedding Live Painting — Personalised Canvas',
@@ -1147,7 +1069,7 @@ const EN_TRANSLATIONS: Record<string, string> = {
     'A work created in the intimacy of my studio',
   'Les frais de déplacements sont à la charge du client.\n\nAu-delà de 50 km autour de l’atelier (Vaucluse), un hébergement est à prévoir et sera ajouté aux frais de déplacements.':
     "Travel costs are the client's responsibility.\n\nBeyond 50 km from the studio (Vaucluse), accommodation must be planned and will be added to the travel costs.",
-  // Services — papeterie
+
   'Papeterie de mariage': 'Wedding stationery',
   Papeterie: 'Stationery',
   'Faire-part et papeterie de mariage, dessinés sur mesure.':
@@ -1161,7 +1083,7 @@ const EN_TRANSLATIONS: Record<string, string> = {
   'De l’illustration unique à la papeterie complète, chaque création est pensée sur mesure autour de votre univers.':
     'From a single illustration to a complete stationery suite, every creation is thoughtfully designed around your world.',
   'Papeterie sur mesure pour Mariage': 'Bespoke Wedding Stationery — Illustrated Invitation',
-  // Services — papeterie (owner copy)
+
   "Chaque mariage découle d’une histoire unique, la vôtre. À travers l'aquarelle, je réalise une papeterie qui vous ressemble, où chaque illustration représente une partie de votre univers.\n\nDu faire-part au carton de remerciement, ces créations accompagneront vos invités pendant votre mariage et en prolongeront le souvenir.":
     'Every wedding grows out of a unique story, yours. Through watercolour, I create stationery that reflects who you are, where every illustration represents part of your world.\n\nFrom the invitation to the thank-you card, these creations will accompany your guests throughout your wedding and prolong its memory.',
   'Papeterie de Mariage sur Mesure — Faire-part illustré':
@@ -1188,14 +1110,14 @@ const EN_TRANSLATIONS: Record<string, string> = {
   'Une illustration unique pour votre papeterie': 'A unique illustration for your stationery',
   'Un faire-part élégant sur mesure': 'An elegant bespoke invitation',
   'Une collection pour l’ensemble de votre mariage': 'A collection for your whole wedding',
-  // Testimonials (demo)
+
   'Une toile magnifique, merci !': 'A magnificent canvas, thank you!',
   'Un moment inoubliable pendant notre mariage.': 'An unforgettable moment during our wedding.',
   'Nous la regardons chaque jour avec bonheur.': 'We look at it every day with joy.',
   'Une papeterie à notre image, merci !': 'Stationery that looks like us, thank you!',
   'Des détails que nos invités ont adorés.': 'Details our guests loved.',
   'Tout était parfait, du début à la fin.': 'Everything was perfect, from start to finish.',
-  // Testimonials (owner)
+
   'Merci beaucoup Chloé pour cette magnifique toile. Un souvenir unique, qui nous fait sourire tous les jours.':
     'Thank you so much Chloé for this magnificent canvas. A unique keepsake that makes us smile every day.',
   "Un grand merci à Chloé qui, grâce à son talent, a retranscrit l'émotion de ce moment très précieux pour nous.":
@@ -1204,7 +1126,7 @@ const EN_TRANSLATIONS: Record<string, string> = {
     'Thanks to her wide range of skills, Chloé elevated our invitations and created magnificent watercolours that aptly captured the emotions of the big day.',
   'Sakina et Nicolas - mai 2026': 'Sakina and Nicolas — May 2026',
   'Julie et Thomas - décembre 2026': 'Julie and Thomas — December 2026',
-  // Gallery demo + owner paintings
+
   'Exemple de galerie': 'Sample gallery',
   'Un exemple de démonstration — remplacez-le depuis le CMS.':
     'A demo example, replace it from the CMS.',
@@ -1215,7 +1137,6 @@ const EN_TRANSLATIONS: Record<string, string> = {
   'Toile de mariage réalisée en direct': 'Wedding canvas painted live',
 };
 
-// Localized slugs get natural English URLs; everything else keeps its slug.
 const EN_SLUG_OVERRIDES: Record<string, string> = {
   toiles: 'paintings',
   papeterie: 'stationery',
@@ -1225,8 +1146,6 @@ const EN_SLUG_OVERRIDES: Record<string, string> = {
   galerie: 'gallery',
 };
 
-// Owner long-form pages: full translations keyed by French slug (the string
-// map above cannot hold these without brittleness). Owner corrects in admin.
 const EN_PAGE_OVERRIDES: Record<string, { title: string; content: string }> = {
   'a-propos': {
     title: 'Getting to know each other',
@@ -1240,8 +1159,6 @@ const EN_PAGE_OVERRIDES: Record<string, { title: string; content: string }> = {
   },
 };
 
-// Mirror of the schemas' localized attributes (keep in sync with
-// pluginOptions.i18n.localized in cms/src/api/*/schema.json).
 const LOCALIZED_FIELDS: Record<string, string[]> = {
   'api::contact.contact': [
     'title',
@@ -1312,9 +1229,6 @@ const LOCALIZED_FIELDS: Record<string, string[]> = {
   'api::wedding.wedding': ['title', 'place'],
 };
 
-// Component attributes copied (and string-translated) into the English
-// entry; populated components carry no __component marker outside dynamic
-// zones, so they are listed explicitly per type.
 const COMPONENT_FIELDS: Record<string, string[]> = {
   'api::contact.contact': ['fields', 'acknowledgementEmail'],
   'api::global.global': ['socialLinks'],
@@ -1349,8 +1263,6 @@ function mediaRef(file: DocRecord): string | number | undefined {
   return (file.id as string | number | undefined) ?? (file.documentId as string | undefined);
 }
 
-// Deep-copy a populated value for the English entry: strings go through the
-// translation map, media files become bare references, ids/timestamps drop.
 function localizeValue(value: unknown): unknown {
   if (typeof value === 'string') return EN_TRANSLATIONS[value] ?? value;
   if (Array.isArray(value)) return value.map(localizeValue);
@@ -1383,10 +1295,6 @@ interface LocalesService {
   setDefaultLocale(data: { code: string }): Promise<unknown>;
 }
 
-// Runs before any seeding: on a fresh database Strapi auto-creates an 'en'
-// default locale, which would label the French demo seed as English. Pin
-// fr-FR as default (no-op where it already is, e.g. production), then make
-// sure the English locale exists for seedLocalizations.
 async function ensureLocales({ strapi }: { strapi: Core.Strapi }) {
   const locales = strapi.service('plugin::i18n.locales') as unknown as LocalesService;
   const existing = await locales.find();
@@ -1420,10 +1328,6 @@ async function createEnglishVersion(strapi: Core.Strapi, uid: string, source: Do
     }
   }
 
-  // Locale versions share the source documentId: create under it with
-  // locale 'en' (bare creates make orphan documents instead). Only
-  // localized fields are sent — publishing copies every shared field
-  // (media, relations, order…) from the French sibling, same documentId.
   data.documentId = source.documentId;
   const docs = docsOf(strapi, uid);
   await docs.create({ data, locale: EN_LOCALE_CODE });
@@ -1467,10 +1371,6 @@ async function ensureTypeLocalizations(
   }
 }
 
-// English versions created before the formules populate fix have no
-// formule images (the source fetch did not populate nested media, so
-// the refs never reached the create payload). Copy them over from the
-// French sibling by index whenever missing; idempotent.
 async function backfillFormuleImages(strapi: Core.Strapi) {
   const docs = docsOf(strapi, 'api::service.service');
   const populate = { formules: { populate: ['image'] } };
@@ -1519,10 +1419,6 @@ async function backfillFormuleImages(strapi: Core.Strapi) {
   }
 }
 
-// English acknowledgement emails created before the owner strings were
-// added to EN_TRANSLATIONS still carry French intro/outro (the subject
-// matched an older dict entry, so it translated). Rewrite any field
-// whose current value is an exact dict key; idempotent.
 async function backfillAckEmail(strapi: Core.Strapi) {
   const docs = docsOf(strapi, 'api::contact.contact');
   const fr = (await docs.findFirst({
@@ -1563,8 +1459,6 @@ async function backfillAckEmail(strapi: Core.Strapi) {
 
 async function seedLocalizations({ strapi }: { strapi: Core.Strapi }) {
   try {
-    // Relations (painting -> wedding etc.) resolve per-locale by shared
-    // documentId at publish time, so no manual wiring is needed.
     await ensureTypeLocalizations(strapi, 'api::wedding.wedding', {
       localizations: true,
       paintings: true,
@@ -1646,7 +1540,6 @@ async function seedLocalizations({ strapi }: { strapi: Core.Strapi }) {
       localizations: true,
     });
   } catch (err) {
-    // Localization must never kill the boot (same guard as the demo seed).
     strapi.log.warn(`English localizations skipped: ${(err as Error).message}`);
   }
 }
@@ -1654,7 +1547,6 @@ async function seedLocalizations({ strapi }: { strapi: Core.Strapi }) {
 const DEV_MCP_TOKEN_NAME = 'local-mcp';
 const DEV_MCP_TOKEN_VALUE = 'atelier-limoun-dev-mcp-token';
 
-// Dev-only token value is public by design; never created in production.
 async function seedDevMcpToken({ strapi }: { strapi: Core.Strapi }) {
   const existing = await strapi.db
     .query('admin::api-token')
@@ -1720,15 +1612,8 @@ async function seedDevMcpToken({ strapi }: { strapi: Core.Strapi }) {
 import { triggerIndexNow } from './api/shared/indexnow';
 import { triggerSiteRebuild } from './api/shared/rebuild';
 
-// Types whose changes must never rebuild the site (machine-written, not content).
 const NO_REBUILD_UIDS = new Set(['api::contact-message.contact-message']);
 
-// One subscriber for every content type, present and future. Replaces the old
-// per-type lifecycles.ts files (which silently missed new types).
-// - entry.publish fires for draft-and-publish types (Page, Gallery,
-//   Service, and the Home, Global, Contact singletons). Draft saves carry
-//   no publishedAt, so the create/update guard below skips them: saving a
-//   draft never rebuilds, only Publish does.
 async function subscribePublishRebuild({ strapi }: { strapi: Core.Strapi }) {
   strapi.eventHub.on(
     'entry.publish',
@@ -1752,11 +1637,6 @@ async function subscribePublishRebuild({ strapi }: { strapi: Core.Strapi }) {
   }
 }
 
-// Announce a fresh build so CI rebuilds the site against this CMS version,
-// not the previous one. Fires at most once per build: the announced SHA is
-// stored in core_store (no schema change), so plain restarts stay silent.
-// Local builds have no baked BUILD_SHA and never announce. A failed dispatch
-// never blocks boot — the next boot retries.
 async function announceBuild({ strapi }: { strapi: Core.Strapi }) {
   const buildSha = process.env.BUILD_SHA;
   if (!buildSha || buildSha === 'unknown') return;
@@ -1765,7 +1645,7 @@ async function announceBuild({ strapi }: { strapi: Core.Strapi }) {
   try {
     if ((await store.get()) === buildSha) return;
 
-    if (!(await triggerSiteRebuild())) return; // already logs why it skipped/failed
+    if (!(await triggerSiteRebuild())) return;
     await store.set({ value: buildSha });
     strapi.log.info(`Announced build ${buildSha} for site rebuild`);
   } catch (err) {

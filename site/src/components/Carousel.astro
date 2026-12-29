@@ -13,12 +13,10 @@ interface Props {
 }
 
 const { paintings, title, linkLabel, linkHref } = Astro.props;
-// One card per painting. Titles/captions come ready-made from the caller
-// (roomsFromGalleries for galleries, matching the museum wall).
+
 const cards = paintings
   .map((painting) => ({
-    // Card-sized display: the Strapi medium format when available, else
-    // the original (the museum wall keeps originals for its zoom view).
+
     cover: painting.thumbSrc ?? painting.src,
     srcset: painting.srcset,
     title: painting.title,
@@ -26,7 +24,6 @@ const cards = paintings
   }))
   .slice(0, 6);
 ---
-
 {
   cards.length > 0 && (
     <section aria-label={title}>
@@ -36,11 +33,7 @@ const cards = paintings
           <span class="arrow-glyph">‹</span>
         </button>
         <div class="overflow-x-auto flex-1 min-w-0" data-carousel-viewport>
-          {/* Stepped loop: the set is hung twice and the script advances one
-              card at a time, wrapping by half the track (invisible, both
-              halves identical) — unlike a CSS translate, every rest shows
-              whole paintings. Pauses on hover, focus and touch; reduced
-              motion disables it, buttons still scroll. */}
+
           <ul
             class="gallery-marquee flex overflow-x-auto snap-x list-none m-0 p-0 pb-4"
             data-carousel-list
@@ -77,7 +70,7 @@ const cards = paintings
           <span class="arrow-glyph">›</span>
         </button>
       </div>
-      {/* Gold pill button, mirroring the Penpot Gallery Button. */}
+
       <p class="text-center mt-8">
         <a
           href={linkHref}
@@ -89,9 +82,7 @@ const cards = paintings
     </section>
   )
 }
-
-<script>
-  import { onPageCleanup, pageSignal } from '../lib/page-lifecycle';
+<script>  import { onPageCleanup, pageSignal } from '../lib/page-lifecycle';
 
   const initCarousels = () => {
     for (const wrap of document.querySelectorAll('[data-carousel]')) {
@@ -102,22 +93,16 @@ const cards = paintings
     const list = wrap.querySelector('[data-carousel-list]');
     if (!(viewport instanceof HTMLElement) || !(list instanceof HTMLElement)) continue;
     const marquee = list.classList.contains('gallery-marquee');
-    // Stepped auto-advance (one painting per beat) with an invisible wrap:
-    // the set is hung twice, so jumping back by half the track shows the
-    // same content — unlike a CSS translate, every rest shows whole
-    // paintings. Hover, focus and touch suspend it; it resumes after a
-    // quiet spell. Reduced motion: no auto-advance, buttons jump instantly.
+
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    // One painting per step: first card width plus the trailing gap.
+
     const step = () => {
       const card = list.querySelector(':scope > li');
       if (card instanceof HTMLElement) return card.getBoundingClientRect().width + GAP;
       return viewport.clientWidth * 0.8;
     };
     let poke = () => {};
-    // Whole paintings only: size cards so an exact count fits the viewport
-    // (3 / 2 / 1 by width). Applied always — static rests look intentional
-    // with or without the auto-advance.
+
     const GAP = 20;
     const sizeCards = () => {
       const vpW = viewport.clientWidth;
@@ -172,9 +157,7 @@ const cards = paintings
     }
     for (const btn of wrap.querySelectorAll('[data-scroll]')) {
       btn.addEventListener('click', () => {
-        // The list itself is the scroller (it overflows the viewport).
-        // Backward from the start wraps around the half-track first, so
-        // both directions loop instead of hitting a wall.
+
         const dir = (btn as HTMLElement).dataset.scroll === 'prev' ? -1 : 1;
         if (dir < 0 && list.scrollLeft <= step() / 2) {
           list.scrollTo({ left: list.scrollLeft + Math.max(list.scrollWidth / 2, step()), behavior: 'auto' });

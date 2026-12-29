@@ -10,7 +10,6 @@ interface Props {
 const { name, required, label } = Astro.props;
 const t = stringsFor(localeOf(Astro.currentLocale));
 ---
-
 <div data-datepicker>
   <input type="hidden" name={name} required={required} data-datepicker-value />
   <div class="flex items-center justify-between gap-4">
@@ -27,9 +26,7 @@ const t = stringsFor(localeOf(Astro.currentLocale));
     </div>
   </fieldset>
 </div>
-
-<script>
-  const initDatePickers = () => {
+<script>  const initDatePickers = () => {
     for (const root of document.querySelectorAll('[data-datepicker]')) {
       if (!(root instanceof HTMLElement) || root.dataset.datepickerBound) continue;
       root.dataset.datepickerBound = '1';
@@ -38,8 +35,6 @@ const t = stringsFor(localeOf(Astro.currentLocale));
     const output = root.querySelector<HTMLInputElement>('[data-datepicker-value]');
     if (!(grid instanceof HTMLElement) || !(label instanceof HTMLElement) || !output) continue;
 
-    // SNCF-style range: first click = start day, second click = end day
-    // (everything between is selected), next click starts a new range.
     let anchor: string | null = null;
     let rangeComplete = false;
     const selected = new Set<string>();
